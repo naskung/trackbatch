@@ -20,7 +20,11 @@ function send(response, status, payload) {
 }
 
 export function startMockProviders({ port = 0 } = {}) {
-  const calls = { thailandpost: [], seventeen: [] };
+  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [] };
+  const flashKey = 100235;
+  const jtKey = 100271;
+  const detect = (ref) => ref.carrier ?? (ref.number.startsWith("TH") ? flashKey : jtKey);
+  const undetectable = (ref) => ref.carrier === undefined && ref.number.includes("0011");
   const rejectedOnce = new Set();
 
   const flashEvent = (number, delivered) => ({
@@ -55,14 +59,26 @@ export function startMockProviders({ port = 0 } = {}) {
       return send(response, 200, { response: { items }, message: "successful", status: true });
     }
     if (url.pathname === "/track/v2.4/register") {
-      return send(response, 200, { code: 0, data: { accepted: (body ?? []).map((item) => ({ number: item.number, carrier: item.carrier })), rejected: [] } });
+      const refs = body ?? [];
+      return send(response, 200, {
+        code: 0,
+        data: {
+          accepted: refs.filter((ref) => !undetectable(ref)).map((ref) => ({ number: ref.number, carrier: detect(ref) })),
+          rejected: refs.filter(undetectable).map((ref) => ({ number: ref.number, error: { code: -18019903, message: "mock carrier not detected" } })),
+        },
+      });
     }
     if (url.pathname === "/track/v2.4/gettrackinfo") {
       const refs = body ?? [];
       calls.seventeen.push(refs.map((ref) => ref.number));
+      calls.seventeenRefs.push(...refs);
       const accepted = [];
       const rejected = [];
       for (const ref of refs) {
+        if (undetectable(ref)) {
+          rejected.push({ number: ref.number, error: { code: -18019902, message: "mock not registered" } });
+          continue;
+        }
         if (ref.number.includes("0004") && !rejectedOnce.has(ref.number)) {
           rejectedOnce.add(ref.number);
           rejected.push({ number: ref.number, error: { code: -18019999, message: "mock rejection" } });
@@ -71,7 +87,7 @@ export function startMockProviders({ port = 0 } = {}) {
         const delivered = !ref.number.includes("0002");
         accepted.push({
           number: ref.number,
-          carrier: ref.carrier,
+          carrier: detect(ref),
           track_info: {
             latest_status: { status: delivered ? "Delivered" : "InTransit", sub_status: "" },
             latest_event: flashEvent(ref.number, delivered),

@@ -58,7 +58,7 @@ class ParcelEntryEdited extends BillImportEvent {
 
   final String entryId;
   final String trackingNumber;
-  final Carrier? carrier;
+  final Carrier carrier;
 
   @override
   List<Object?> get props => [entryId, trackingNumber, carrier];

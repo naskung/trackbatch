@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/carriers/carrier.dart';
 import '../../../core/carriers/tracking_key.dart';
 import '../../bill_import/domain/bill_source.dart';
 import '../../bill_import/domain/parcel_entry.dart';
@@ -28,6 +29,13 @@ class ResultRow extends Equatable {
   final TrackingKey? key;
 
   bool get checkable => key != null;
+
+  Carrier get carrier {
+    final detected = result?.detectedCarrier;
+    return entry.carrier == Carrier.other && detected != null
+        ? detected
+        : entry.carrier;
+  }
 
   TrackingResult? get result => record?.result;
 

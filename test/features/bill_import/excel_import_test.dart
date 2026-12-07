@@ -33,7 +33,7 @@ void main() {
     expect(rows[3]!.carrier, Carrier.thailandPost);
     expect(rows[4]!.trackingNumber, 'TH10007SYN0007');
     expect(rows[4]!.originalText, 'th10007syn0007');
-    expect(rows[5]!.carrier, isNull);
+    expect(rows[5]!.carrier, Carrier.kex);
     expect(rows[5]!.carrierLabel, 'Kerry Express');
     expect(rows[7]!.carrier, Carrier.thailandPost);
     expect(rows[7]!.carrierLabel, isNull);
@@ -50,8 +50,8 @@ void main() {
       expect(mapping.carrierColumn, isNull);
       final inferred = builder.build(sheet, mapping).parcels;
       expect(inferred.map((p) => p.carrier), [
-        Carrier.flash,
-        Carrier.flash,
+        Carrier.other,
+        Carrier.other,
         Carrier.thailandPost,
       ]);
       final forced = builder.build(
@@ -77,7 +77,7 @@ void main() {
     expect(parcels[3].flags, {EntryFlag.leadingZerosMaybeLost});
     expect(
       parcels.every(
-        (p) => p.carrier == null && p.carrierLabel == 'J&T Express',
+        (p) => p.carrier == Carrier.jt && p.carrierLabel == 'J&T Express',
       ),
       isTrue,
     );

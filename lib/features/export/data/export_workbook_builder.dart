@@ -81,7 +81,7 @@ class ExportWorkbookBuilder {
         XlsxOutCell.number(index + 1),
         XlsxOutCell.text(row.entry.trackingNumber),
         XlsxOutCell.text(
-          labels.carrierName(row.entry.carrier, row.entry.carrierLabel),
+          labels.carrierName(row.carrier, row.entry.carrierLabel),
         ),
         XlsxOutCell.text(row.entry.carrierLabel ?? ''),
         XlsxOutCell.text(source.fileName),

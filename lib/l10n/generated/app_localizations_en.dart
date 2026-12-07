@@ -343,11 +343,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carrierThailandPost => 'Thailand Post';
 
   @override
-  String get carrierUnknown => 'Unknown carrier';
+  String get carrierKex => 'KEX Express (Kerry)';
 
   @override
-  String carrierUnsupported(String label) {
-    return '$label (not supported)';
+  String get carrierJt => 'J&T Express';
+
+  @override
+  String get carrierSpx => 'Shopee Express (SPX)';
+
+  @override
+  String get carrierLex => 'Lazada Express (LEX)';
+
+  @override
+  String get carrierNinjaVan => 'Ninja Van';
+
+  @override
+  String get carrierBest => 'BEST Express';
+
+  @override
+  String get carrierNim => 'Nim Express';
+
+  @override
+  String get carrierOther => 'Detect carrier automatically';
+
+  @override
+  String carrierOtherWithLabel(String label) {
+    return '$label (detect automatically)';
   }
 
   @override
@@ -402,6 +423,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorUnsupportedCarrier => 'This carrier is not supported';
 
   @override
+  String get errorCarrierNotDetected => 'The carrier of this number could not be detected. Choose a carrier for this row and check again.';
+
+  @override
   String get errorNotConfigured => 'Tracking service is not set up';
 
   @override
@@ -430,14 +454,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Something went wrong';
-
-  @override
-  String get issueUnknownCarrier => 'Unknown carrier, choose one for this row';
-
-  @override
-  String issueUnsupportedCarrier(String label) {
-    return 'Carrier $label cannot be checked yet';
-  }
 
   @override
   String get issueInvalidNumber => 'The number does not match the chosen carrier';
@@ -563,7 +579,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noDirectLinkHint => 'No direct link for this carrier. Copy the number and paste it on the official search page.';
 
   @override
-  String get carrierLinksUnavailable => 'No website link for this carrier yet';
+  String get carrierLinksUnavailable => 'The carrier of this number is not known yet. Copy the number and search on the carrier\'s website.';
 
   @override
   String get noEntriesTitle => 'No tracking numbers yet';

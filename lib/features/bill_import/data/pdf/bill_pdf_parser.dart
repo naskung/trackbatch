@@ -1,3 +1,4 @@
+import '../../../../core/carriers/carrier.dart';
 import '../../../../core/carriers/carrier_label.dart';
 import '../../../../core/carriers/tracking_number.dart';
 import '../../domain/parsed_parcel.dart';
@@ -66,7 +67,7 @@ class BillPdfParser {
       if (found.isNotEmpty) {
         parcels.addAll(found);
       } else if (block.record) {
-        final fallback = _unsupportedRecord(block);
+        final fallback = _labelledRecord(block);
         if (fallback != null) {
           parcels.add(fallback);
         } else {
@@ -109,7 +110,7 @@ class BillPdfParser {
     return parcels;
   }
 
-  ParsedParcel? _unsupportedRecord(_Block block) {
+  ParsedParcel? _labelledRecord(_Block block) {
     final labels = [
       for (final line in block.lines) ...findCarrierLabels(line.text),
     ];
@@ -120,7 +121,7 @@ class BillPdfParser {
     final body = first.text.replaceFirst(RegExp(r'^\d{1,4}\s*[.)]\s*'), '');
     for (final match in _run.allMatches(_fold(body))) {
       final code = match.group(0)!;
-      if (code.length >= 8 && digitCount(code) >= 4) {
+      if (isLabelledCandidate(code)) {
         return _resolve(code, code, labels.first, first.page);
       }
     }
@@ -157,12 +158,14 @@ class BillPdfParser {
       return ParsedParcel(
         trackingNumber: number,
         originalText: original,
-        carrier: inferred,
+        carrier: inferred ?? Carrier.other,
         page: page,
       );
     }
     final mismatch =
-        label.carrier != null && inferred != null && inferred != label.carrier;
+        label.carrier != Carrier.other &&
+        inferred != null &&
+        inferred != label.carrier;
     return ParsedParcel(
       trackingNumber: number,
       originalText: original,

@@ -273,9 +273,16 @@
   "columnSource": "ที่มา",
   "carrierFlash": "Flash Express",
   "carrierThailandPost": "ไปรษณีย์ไทย",
-  "carrierUnknown": "ไม่ทราบขนส่ง",
-  "carrierUnsupported": "{label} (ยังไม่รองรับ)",
-  "@carrierUnsupported": {
+  "carrierKex": "KEX Express (Kerry)",
+  "carrierJt": "J&T Express",
+  "carrierSpx": "Shopee Express (SPX)",
+  "carrierLex": "Lazada Express (LEX)",
+  "carrierNinjaVan": "Ninja Van",
+  "carrierBest": "BEST Express",
+  "carrierNim": "Nim Express",
+  "carrierOther": "ให้ระบบหาขนส่ง",
+  "carrierOtherWithLabel": "{label} (ให้ระบบหาขนส่ง)",
+  "@carrierOtherWithLabel": {
     "placeholders": {
       "label": {
         "type": "String"
@@ -299,6 +306,7 @@
   "statusNeedsReview": "ต้องตรวจ",
   "errorInvalidNumber": "รูปแบบเลขพัสดุไม่ถูกต้อง",
   "errorUnsupportedCarrier": "ขนส่งนี้ยังไม่รองรับ",
+  "errorCarrierNotDetected": "ระบบหาขนส่งของเลขนี้ไม่เจอ เลือกขนส่งให้แถวนี้แล้วเช็กอีกครั้ง",
   "errorNotConfigured": "ยังไม่ได้ตั้งค่าบริการติดตาม",
   "errorQuotaExceeded": "เกินโควตาวันนี้",
   "errorProviderUnavailable": "บริการติดตามขัดข้อง",
@@ -309,15 +317,6 @@
   "errorNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
   "errorRateLimited": "ส่งคำขอถี่เกินไป",
   "errorUnknown": "เกิดข้อผิดพลาด",
-  "issueUnknownCarrier": "ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้",
-  "issueUnsupportedCarrier": "ขนส่ง {label} ยังไม่รองรับการเช็ก",
-  "@issueUnsupportedCarrier": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "issueInvalidNumber": "รูปแบบเลขไม่ตรงกับขนส่งที่เลือก",
   "issueCarrierMismatch": "ป้ายขนส่งในไฟล์ ({label}) ไม่ตรงกับรูปแบบเลข",
   "@issueCarrierMismatch": {
@@ -408,7 +407,7 @@
   },
   "closeButton": "ปิด",
   "noDirectLinkHint": "ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ",
-  "carrierLinksUnavailable": "ยังไม่มีลิงก์เว็บของขนส่งนี้",
+  "carrierLinksUnavailable": "ยังไม่รู้ว่าเลขนี้เป็นของขนส่งเจ้าไหน คัดลอกเลขไปค้นในเว็บขนส่งได้",
   "noEntriesTitle": "ยังไม่มีเลขพัสดุ",
   "noEntriesBody": "ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ",
   "exportFailed": "สร้างไฟล์ Excel ไม่สำเร็จ",

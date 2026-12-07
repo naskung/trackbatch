@@ -339,11 +339,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get carrierThailandPost => '泰国邮政';
 
   @override
-  String get carrierUnknown => '未知快递公司';
+  String get carrierKex => 'KEX Express（Kerry）';
 
   @override
-  String carrierUnsupported(String label) {
-    return '$label（暂不支持）';
+  String get carrierJt => 'J&T Express';
+
+  @override
+  String get carrierSpx => 'Shopee Express（SPX）';
+
+  @override
+  String get carrierLex => 'Lazada Express（LEX）';
+
+  @override
+  String get carrierNinjaVan => 'Ninja Van';
+
+  @override
+  String get carrierBest => 'BEST Express';
+
+  @override
+  String get carrierNim => 'Nim Express';
+
+  @override
+  String get carrierOther => '自动识别快递公司';
+
+  @override
+  String carrierOtherWithLabel(String label) {
+    return '$label（自动识别）';
   }
 
   @override
@@ -398,6 +419,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorUnsupportedCarrier => '暂不支持此快递公司';
 
   @override
+  String get errorCarrierNotDetected => '无法识别此单号的快递公司，请为此行选择快递公司后重新查询';
+
+  @override
   String get errorNotConfigured => '尚未设置物流查询服务';
 
   @override
@@ -426,14 +450,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorUnknown => '发生错误';
-
-  @override
-  String get issueUnknownCarrier => '未知快递公司，请为此行选择';
-
-  @override
-  String issueUnsupportedCarrier(String label) {
-    return '暂不支持查询快递公司 $label';
-  }
 
   @override
   String get issueInvalidNumber => '单号格式与所选快递公司不符';
@@ -559,7 +575,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noDirectLinkHint => '此快递公司没有直达链接，请复制单号后粘贴到官方查询页。';
 
   @override
-  String get carrierLinksUnavailable => '暂无此快递公司的网站链接';
+  String get carrierLinksUnavailable => '尚不知道此单号属于哪家快递公司，可复制单号到快递官网查询';
 
   @override
   String get noEntriesTitle => '还没有单号';

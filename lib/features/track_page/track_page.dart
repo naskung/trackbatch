@@ -115,7 +115,7 @@ class _TrackPageState extends State<TrackPage> {
   }
 
   void _openCarrier(ResultRow row) {
-    final url = carrierUrlFor(row.entry);
+    final url = carrierUrlFor(row.carrier, row.entry.trackingNumber);
     if (url != null) {
       _services.linkOpener.openInNewTab(url);
     }
@@ -279,9 +279,10 @@ class _TrackBody extends StatelessWidget {
     final retryKeys = uniqueKeys(rows, trackable: trackable, onlyFailed: true);
     final unavailable = {
       for (final row in rows)
-        if (row.entry.carrier case final carrier?)
-          if (info != null && info.trackingConfigured && !trackable(carrier))
-            carrier,
+        if (info != null &&
+            info.trackingConfigured &&
+            !trackable(row.entry.carrier))
+          row.entry.carrier,
     };
     final batchSize = math.min(
       info?.maxItemsPerRequest ?? TrackingCheckBloc.maxBatchSize,
@@ -405,6 +406,7 @@ class _TrackBody extends StatelessWidget {
             ResultsToolbar(
               filter: filter,
               sources: imports.sources,
+              carriers: {for (final row in rows) row.carrier},
               onSearch: context.read<ResultsFilterCubit>().search,
               onSourceSelected: context.read<ResultsFilterCubit>().selectSource,
               onCarrierSelected:

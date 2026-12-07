@@ -321,7 +321,19 @@ function assertPrivacy(requests, numbers) {
   }
 }
 
-const syntheticNumbers = ["TH10001SYN0001", "TH10002SYN0002", "TH10004SYN0004", "EF000000001TH", "EF000000002TH", "EF000000003TH"];
+const syntheticNumbers = [
+  "TH10001SYN0001",
+  "TH10002SYN0002",
+  "TH10004SYN0004",
+  "EF000000001TH",
+  "EF000000002TH",
+  "EF000000003TH",
+  "KEXSYN000000001",
+  "KEXSYN000000002",
+  "TH10010SYN0010",
+  "TH10011SYN0011",
+];
+const kexKey = 101405;
 
 await mkdir(out, { recursive: true });
 assert(existsSync(path.join(webDir, "index.html")), "build/web is missing: run flutter build web first");
@@ -380,13 +392,15 @@ try {
     const { page, requests, errors } = await openTrack(browser, live.base);
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 8 }));
-    await waitForText(page, format(th.checkFinished, { done: 8, total: 8 }));
+    await click(page, format(th.checkAllButton, { count: 10 }));
+    await waitForText(page, format(th.checkFinished, { done: 10, total: 10 }));
     await waitForText(page, format(th.retryFailedButton, { count: 1 }));
-    const flashCalls = mock.calls.seventeen.flat();
+    const seventeenCalls = mock.calls.seventeen.flat();
     const postCalls = mock.calls.thailandpost.flat();
-    assert(new Set(flashCalls).size === 4 && flashCalls.length === 4, `flash lookups ${flashCalls}`);
+    assert(new Set(seventeenCalls).size === 6 && seventeenCalls.length === 6, `17track lookups ${seventeenCalls}`);
     assert(new Set(postCalls).size === 4 && postCalls.length === 4, `post lookups ${postCalls}`);
+    const kexRefs = mock.calls.seventeenRefs.filter((ref) => ref.number.startsWith("KEX"));
+    assert(kexRefs.length === 2 && kexRefs.every((ref) => ref.carrier === kexKey), `KEX refs ${JSON.stringify(kexRefs)}`);
     await click(page, format(th.retryFailedButton, { count: 1 }));
     await waitForText(page, format(th.checkFinished, { done: 1, total: 1 }));
     assert(mock.calls.seventeen.at(-1).join() === "TH10004SYN0004", "retry should only send the failed item");
@@ -419,13 +433,45 @@ try {
     await page.close();
   });
 
+  await scenario("rows without a carrier are detected by the tracking service", async () => {
+    const { page, requests, errors } = await openTrack(browser, live.base);
+    await upload(page, th.pickFilesButton, [path.join(fixtures, "orders_no_carrier.xlsx")]);
+    await findText(page, "TH10010SYN0010");
+    await waitForText(page, th.carrierOther);
+    const before = mock.calls.seventeenRefs.length;
+    await click(page, format(th.checkAllButton, { count: 3 }));
+    await waitForText(page, format(th.checkFinished, { done: 3, total: 3 }));
+    await waitForText(page, th.errorCarrierNotDetected);
+    const refs = mock.calls.seventeenRefs.slice(before);
+    assert(refs.length > 0 && refs.every((ref) => ref.carrier === undefined), `auto-detect refs ${JSON.stringify(refs)}`);
+    assert(!refs.some((ref) => ref.number === "EF000000005TH"), "Thailand Post numbers should not go to 17TRACK");
+    await page.evaluate(() => {
+      window.__opened = [];
+      window.open = (url) => {
+        window.__opened.push(String(url));
+        return null;
+      };
+    });
+    await click(page, "TH10010SYN0010");
+    await waitForText(page, th.detailTimeline);
+    await waitForText(page, th.carrierFlash);
+    await click(page, th.openCarrierWebsite, { exact: true });
+    const opened = await page.evaluate(() => window.__opened);
+    assert(opened.at(-1) === "https://www.flashexpress.co.th/fle/tracking?se=TH10010SYN0010", `opened ${opened}`);
+    await page.screenshot({ path: path.join(out, "detected-desktop.png") });
+    assertPrivacy(requests, syntheticNumbers);
+    assert(!live.log().includes("TH10010SYN0010") && !live.log().includes("TH10011SYN0011"), "tracking numbers found in server log");
+    assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+    await page.close();
+  });
+
   await scenario("quota exceeded keeps checked items and explains the limit", async () => {
     const { page } = await openTrack(browser, limited.base, { viewport: "mobile" });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 5 }));
+    await click(page, format(th.checkAllButton, { count: 6 }));
     await waitForText(page, th.blockingQuotaExceeded);
-    await waitForText(page, format(th.retryFailedButton, { count: 2 }));
+    await waitForText(page, format(th.retryFailedButton, { count: 3 }));
     await page.screenshot({ path: path.join(out, "quota-mobile.png") });
     await page.close();
   });
@@ -440,8 +486,8 @@ try {
     });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 5 }));
-    await waitForText(page, format(th.checkFinished, { done: 5, total: 5 }), 60000);
+    await click(page, format(th.checkAllButton, { count: 6 }));
+    await waitForText(page, format(th.checkFinished, { done: 6, total: 6 }), 60000);
     assert(statuses.includes(429), `expected the server to rate limit at least once, got ${statuses.join(",")}`);
     assert(statuses.filter((status) => status === 200).length === 3, `expected 3 successful batches, got ${statuses.join(",")}`);
     assert(!(await semanticsText(page)).includes(th.blockingRateLimited), "rate limit banner should not appear");

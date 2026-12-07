@@ -1,6 +1,8 @@
 import 'carrier.dart';
 
-final _flashCandidate = RegExp(r'^TH[0-9A-Z]{10,14}$');
+final _thCandidate = RegExp(r'^TH[0-9A-Z]{10,14}$');
+final _phone = RegExp(r'^0[0-9]{8,9}$');
+final _generic = RegExp(r'^[A-Z0-9]{8,30}$');
 final _s10 = RegExp(r'^[A-Z]{2}[0-9]{9}[A-Z]{2}$');
 final _digit = RegExp(r'[0-9]');
 
@@ -24,20 +26,20 @@ String normalizeTrackingNumber(String raw) {
 
 int digitCount(String value) => _digit.allMatches(value).length;
 
-bool looksLikeFlashNumber(String number) =>
-    _flashCandidate.hasMatch(number) && digitCount(number.substring(2)) >= 4;
+bool looksLikeThNumber(String number) =>
+    _thCandidate.hasMatch(number) && digitCount(number.substring(2)) >= 4;
 
 bool looksLikeS10Number(String number) => _s10.hasMatch(number);
 
 bool isTrackingCandidate(String number) =>
-    looksLikeS10Number(number) || looksLikeFlashNumber(number);
+    looksLikeS10Number(number) || looksLikeThNumber(number);
 
-Carrier? inferCarrier(String number) {
-  if (looksLikeS10Number(number)) {
-    return number.endsWith('TH') ? Carrier.thailandPost : null;
-  }
-  if (looksLikeFlashNumber(number)) {
-    return Carrier.flash;
-  }
-  return null;
-}
+bool isLabelledCandidate(String number) =>
+    _generic.hasMatch(number) &&
+    digitCount(number) >= 4 &&
+    !_phone.hasMatch(number);
+
+Carrier? inferCarrier(String number) =>
+    looksLikeS10Number(number) && number.endsWith('TH')
+        ? Carrier.thailandPost
+        : null;

@@ -339,11 +339,32 @@ class AppLocalizationsTh extends AppLocalizations {
   String get carrierThailandPost => 'ไปรษณีย์ไทย';
 
   @override
-  String get carrierUnknown => 'ไม่ทราบขนส่ง';
+  String get carrierKex => 'KEX Express (Kerry)';
 
   @override
-  String carrierUnsupported(String label) {
-    return '$label (ยังไม่รองรับ)';
+  String get carrierJt => 'J&T Express';
+
+  @override
+  String get carrierSpx => 'Shopee Express (SPX)';
+
+  @override
+  String get carrierLex => 'Lazada Express (LEX)';
+
+  @override
+  String get carrierNinjaVan => 'Ninja Van';
+
+  @override
+  String get carrierBest => 'BEST Express';
+
+  @override
+  String get carrierNim => 'Nim Express';
+
+  @override
+  String get carrierOther => 'ให้ระบบหาขนส่ง';
+
+  @override
+  String carrierOtherWithLabel(String label) {
+    return '$label (ให้ระบบหาขนส่ง)';
   }
 
   @override
@@ -398,6 +419,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get errorUnsupportedCarrier => 'ขนส่งนี้ยังไม่รองรับ';
 
   @override
+  String get errorCarrierNotDetected => 'ระบบหาขนส่งของเลขนี้ไม่เจอ เลือกขนส่งให้แถวนี้แล้วเช็กอีกครั้ง';
+
+  @override
   String get errorNotConfigured => 'ยังไม่ได้ตั้งค่าบริการติดตาม';
 
   @override
@@ -426,14 +450,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get errorUnknown => 'เกิดข้อผิดพลาด';
-
-  @override
-  String get issueUnknownCarrier => 'ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้';
-
-  @override
-  String issueUnsupportedCarrier(String label) {
-    return 'ขนส่ง $label ยังไม่รองรับการเช็ก';
-  }
 
   @override
   String get issueInvalidNumber => 'รูปแบบเลขไม่ตรงกับขนส่งที่เลือก';
@@ -559,7 +575,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get noDirectLinkHint => 'ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ';
 
   @override
-  String get carrierLinksUnavailable => 'ยังไม่มีลิงก์เว็บของขนส่งนี้';
+  String get carrierLinksUnavailable => 'ยังไม่รู้ว่าเลขนี้เป็นของขนส่งเจ้าไหน คัดลอกเลขไปค้นในเว็บขนส่งได้';
 
   @override
   String get noEntriesTitle => 'ยังไม่มีเลขพัสดุ';

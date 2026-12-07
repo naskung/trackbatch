@@ -8,11 +8,11 @@ class CarrierLabelMatch {
   });
 
   final String text;
-  final Carrier? carrier;
+  final Carrier carrier;
   final int start;
 }
 
-final List<(RegExp, Carrier?)> _rules = [
+final List<(RegExp, Carrier)> _rules = [
   (RegExp(r'(?<![A-Z])FLASH(?:\s*EXPRESS)?(?![A-Z])'), Carrier.flash),
   (RegExp(r'แฟลช(?:\s*เอ็กซ์เพรส)?'), Carrier.flash),
   (RegExp(r'(?<![A-Z])EMS(?![A-Z])'), Carrier.thailandPost),
@@ -21,18 +21,40 @@ final List<(RegExp, Carrier?)> _rules = [
   (RegExp(r'อีเอ็มเอส|ลงทะเบียน'), Carrier.thailandPost),
   (RegExp(r'(?<![A-Z])REGISTERED(?:\s*MAIL)?(?![A-Z])'), Carrier.thailandPost),
   (RegExp(r'泰国邮政'), Carrier.thailandPost),
-  (RegExp(r'(?<![A-Z])(?:KERRY(?:\s*EXPRESS)?|KEX)(?![A-Z])'), null),
-  (RegExp(r'(?<![A-Z])J\s*&\s*T(?:\s*EXPRESS)?(?![A-Z])'), null),
+  (
+    RegExp(r'(?<![A-Z])(?:KERRY(?:\s*EXPRESS)?|KEX(?:\s*EXPRESS)?)(?![A-Z])'),
+    Carrier.kex,
+  ),
+  (RegExp(r'เคอรี่|เคอร์รี่'), Carrier.kex),
+  (RegExp(r'(?<![A-Z])J\s*&\s*T(?:\s*EXPRESS)?(?![A-Z])'), Carrier.jt),
+  (RegExp(r'เจแอนด์ที'), Carrier.jt),
   (
     RegExp(
-      r'(?<![A-Z])(?:NINJA\s*VAN|BEST\s*EXPRESS|SCG\s*EXPRESS|DHL(?:\s*ECOMMERCE)?|SPX(?:\s*EXPRESS)?|SHOPEE\s*EXPRESS|LAZADA\s*EXPRESS|NIM\s*EXPRESS|INTER\s*EXPRESS|ALPHA\s*FAST|DPEX)(?![A-Z])',
+      r'(?<![A-Z])(?:SPX(?:\s*EXPRESS)?|SHOPEE\s*(?:EXPRESS|XPRESS))(?![A-Z])',
     ),
-    null,
+    Carrier.spx,
   ),
+  (RegExp(r'ช้อปปี้\s*เอ็กซ์เพรส'), Carrier.spx),
   (
-    RegExp(r'เคอรี่|เจแอนด์ที|นิ่มเอ็กซ์เพรส|ดีเอชแอล|ช้อปปี้\s*เอ็กซ์เพรส'),
-    null,
+    RegExp(
+      r'(?<![A-Z])(?:LAZADA\s*(?:EXPRESS|LOGISTICS)|LEX(?:\s*TH)?)(?![A-Z])',
+    ),
+    Carrier.lex,
   ),
+  (RegExp(r'ลาซาด้า\s*เอ็กซ์เพรส'), Carrier.lex),
+  (RegExp(r'(?<![A-Z])NINJA\s*VAN(?![A-Z])'), Carrier.ninjaVan),
+  (RegExp(r'นินจา\s*แวน'), Carrier.ninjaVan),
+  (RegExp(r'(?<![A-Z])BEST\s*(?:EXPRESS|INC)(?![A-Z])'), Carrier.best),
+  (RegExp(r'เบสท์\s*เอ็กซ์เพรส'), Carrier.best),
+  (RegExp(r'(?<![A-Z])NIM\s*EXPRESS(?![A-Z])'), Carrier.nim),
+  (RegExp(r'นิ่ม\s*เอ็กซ์เพรส'), Carrier.nim),
+  (
+    RegExp(
+      r'(?<![A-Z])(?:SCG\s*EXPRESS|DHL(?:\s*ECOMMERCE)?|INTER\s*EXPRESS|ALPHA\s*FAST|DPEX)(?![A-Z])',
+    ),
+    Carrier.other,
+  ),
+  (RegExp(r'ดีเอชแอล|อินเตอร์\s*เอ็กซ์เพรส'), Carrier.other),
 ];
 
 List<CarrierLabelMatch> findCarrierLabels(String text) {
@@ -78,5 +100,5 @@ CarrierLabelMatch? parseCarrierCell(String text) {
       start: 0,
     );
   }
-  return CarrierLabelMatch(text: trimmed, carrier: null, start: 0);
+  return CarrierLabelMatch(text: trimmed, carrier: Carrier.other, start: 0);
 }

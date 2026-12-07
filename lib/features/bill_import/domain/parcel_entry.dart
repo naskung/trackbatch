@@ -6,20 +6,13 @@ import '../../../core/carriers/tracking_key.dart';
 import 'parsed_parcel.dart';
 
 enum EntryIssue {
-  unknownCarrier,
-  unsupportedCarrier,
   invalidNumber,
   precisionLost,
   carrierMismatch,
   leadingZerosMaybeLost,
 }
 
-const blockingIssues = {
-  EntryIssue.unknownCarrier,
-  EntryIssue.unsupportedCarrier,
-  EntryIssue.invalidNumber,
-  EntryIssue.precisionLost,
-};
+const blockingIssues = {EntryIssue.invalidNumber, EntryIssue.precisionLost};
 
 class ParcelEntry extends Equatable {
   const ParcelEntry({
@@ -27,7 +20,7 @@ class ParcelEntry extends Equatable {
     required this.sourceId,
     required this.trackingNumber,
     required this.originalText,
-    this.carrier,
+    this.carrier = Carrier.other,
     this.carrierLabel,
     this.page,
     this.row,
@@ -55,42 +48,30 @@ class ParcelEntry extends Equatable {
   final String sourceId;
   final String trackingNumber;
   final String originalText;
-  final Carrier? carrier;
+  final Carrier carrier;
   final String? carrierLabel;
   final int? page;
   final int? row;
   final Set<EntryFlag> flags;
   final bool edited;
 
-  List<EntryIssue> get issues {
-    final carrier = this.carrier;
-    return [
-      if (carrier == null && carrierLabel == null) EntryIssue.unknownCarrier,
-      if (carrier == null && carrierLabel != null)
-        EntryIssue.unsupportedCarrier,
-      if (carrier != null &&
-          !CarrierCatalog.of(carrier).accepts(trackingNumber))
-        EntryIssue.invalidNumber,
-      if (flags.contains(EntryFlag.precisionLost)) EntryIssue.precisionLost,
-      if (flags.contains(EntryFlag.labelMismatch)) EntryIssue.carrierMismatch,
-      if (flags.contains(EntryFlag.leadingZerosMaybeLost))
-        EntryIssue.leadingZerosMaybeLost,
-    ];
-  }
+  List<EntryIssue> get issues => [
+    if (!CarrierCatalog.of(carrier).accepts(trackingNumber))
+      EntryIssue.invalidNumber,
+    if (flags.contains(EntryFlag.precisionLost)) EntryIssue.precisionLost,
+    if (flags.contains(EntryFlag.labelMismatch)) EntryIssue.carrierMismatch,
+    if (flags.contains(EntryFlag.leadingZerosMaybeLost))
+      EntryIssue.leadingZerosMaybeLost,
+  ];
 
   bool get isCheckable => !issues.any(blockingIssues.contains);
 
-  TrackingKey? get trackingKey {
-    final carrier = this.carrier;
-    if (carrier == null || !isCheckable) {
-      return null;
-    }
-    return TrackingKey(carrier, trackingNumber);
-  }
+  TrackingKey? get trackingKey =>
+      isCheckable ? TrackingKey(carrier, trackingNumber) : null;
 
   ParcelEntry corrected({
     required String trackingNumber,
-    required Carrier? carrier,
+    required Carrier carrier,
   }) => ParcelEntry(
     id: id,
     sourceId: sourceId,

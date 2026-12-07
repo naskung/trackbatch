@@ -15,7 +15,13 @@ const notConfigured = ServiceInfo(
   availableCarriers: {},
 );
 
-const configured = ServiceInfo(
+final configured = ServiceInfo(
+  trackingConfigured: true,
+  maxItemsPerRequest: 50,
+  availableCarriers: Carrier.values.toSet(),
+);
+
+const flashAndPostOnly = ServiceInfo(
   trackingConfigured: true,
   maxItemsPerRequest: 50,
   availableCarriers: {Carrier.flash, Carrier.thailandPost},
@@ -59,7 +65,7 @@ void main() {
           expect(find.text('synthetic_bill.pdf'), findsWidgets);
           expect(find.textContaining(l10n.skippedRows(2)), findsOneWidget);
 
-          final checkLabel = find.text(l10n.checkAllButton(8));
+          final checkLabel = find.text(l10n.checkAllButton(10));
           await reveal(tester, checkLabel);
           final check = find.ancestor(
             of: checkLabel,
@@ -97,9 +103,9 @@ void main() {
       'orders_with_carrier.xlsx',
     ], l10n.pickFilesButton);
 
-    await tapVisible(tester, find.text(l10n.checkAllButton(8)));
-    expect(repository.requests.expand((r) => r).length, 8);
-    expect(find.text(l10n.checkFinished(8, 8)), findsOneWidget);
+    await tapVisible(tester, find.text(l10n.checkAllButton(10)));
+    expect(repository.requests.expand((r) => r).length, 10);
+    expect(find.text(l10n.checkFinished(10, 10)), findsOneWidget);
 
     await tapVisible(tester, find.text('TH10001SYN0001'));
     expect(find.text(l10n.detailTimeline), findsOneWidget);
@@ -115,12 +121,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('edits an unsupported row so it can be checked', (tester) async {
+  testWidgets('a carrier without a tracking service can be edited to one', (
+    tester,
+  ) async {
     final browser = FakeBrowser();
     await pumpTrackApp(
       tester,
       browser: browser,
-      repository: FakeTrackingRepository(info: configured),
+      repository: FakeTrackingRepository(info: flashAndPostOnly),
     );
     final l10n = lookupAppLocalizations(AppLanguage.en.locale);
     final thai = lookupAppLocalizations(AppLanguage.th.locale);
@@ -138,13 +146,23 @@ void main() {
     await importFiles(tester, browser, [
       'synthetic_bill.pdf',
     ], l10n.pickFilesButton);
+    expect(
+      find.text(l10n.trackingPartiallyConfigured(l10n.carrierKex)),
+      findsOneWidget,
+    );
     await reveal(tester, find.text(l10n.checkAllButton(5)));
     await tapVisible(tester, find.text('KEXSYN000000001'));
-    expect(find.text(l10n.issueUnsupportedCarrier('KERRY')), findsWidgets);
+    expect(find.text(l10n.carrierKex), findsWidgets);
+    expect(find.text(l10n.noDirectLinkHint), findsOneWidget);
+    await tester.tap(find.text(l10n.openOfficialSearch));
+    expect(
+      browser.links.opened.single.toString(),
+      'https://th.kex-express.com/th/track/',
+    );
     await tester.tap(find.text(l10n.editButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'th10009syn0009');
-    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.tap(find.byType(DropdownButtonFormField<Carrier>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.carrierFlash).last);
     await tester.pumpAndSettle();
@@ -154,6 +172,10 @@ void main() {
     await tester.tap(find.byTooltip(l10n.closeButton).last);
     await tester.pumpAndSettle();
     await reveal(tester, find.text(l10n.checkAllButton(6)));
+    expect(
+      find.text(l10n.trackingPartiallyConfigured(l10n.carrierKex)),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 

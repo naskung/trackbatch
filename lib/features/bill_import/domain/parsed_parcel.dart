@@ -13,7 +13,7 @@ class ParsedParcel extends Equatable {
   const ParsedParcel({
     required this.trackingNumber,
     required this.originalText,
-    this.carrier,
+    this.carrier = Carrier.other,
     this.carrierLabel,
     this.page,
     this.row,
@@ -22,7 +22,7 @@ class ParsedParcel extends Equatable {
 
   final String trackingNumber;
   final String originalText;
-  final Carrier? carrier;
+  final Carrier carrier;
   final String? carrierLabel;
   final int? page;
   final int? row;

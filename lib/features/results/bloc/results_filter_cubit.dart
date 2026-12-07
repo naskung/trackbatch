@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/carriers/carrier.dart';
 import '../domain/result_row.dart';
 import '../domain/results_filter.dart';
 
@@ -11,8 +12,8 @@ class ResultsFilterCubit extends Cubit<ResultsFilter> {
   void selectSource(String? sourceId) =>
       emit(state.copyWith(sourceId: () => sourceId));
 
-  void selectCarrier(CarrierFilter carrier) =>
-      emit(state.copyWith(carrier: carrier));
+  void selectCarrier(Carrier? carrier) =>
+      emit(state.copyWith(carrier: () => carrier));
 
   void selectGroup(StatusGroup? group) =>
       emit(state.copyWith(group: () => group));

@@ -51,6 +51,13 @@ void main() {
                   'errorCode': 'provider_unavailable',
                   'cached': false,
                 },
+                {
+                  'carrier': 'other',
+                  'trackingNumber': 'SYN00000009',
+                  'ok': true,
+                  'status': 'in_transit',
+                  'detectedCarrier': 'jt',
+                },
               ],
               'quota': {
                 'dailyLimit': 10,
@@ -67,11 +74,13 @@ void main() {
       final response = await repository.check(const [
         TrackingKey(Carrier.flash, 'TH10001SYN0001'),
         TrackingKey(Carrier.thailandPost, 'EF000000001TH'),
+        TrackingKey(Carrier.other, 'SYN00000009'),
       ]);
       expect(sent, {
         'items': [
           {'carrier': 'flash', 'trackingNumber': 'TH10001SYN0001'},
           {'carrier': 'thailandpost', 'trackingNumber': 'EF000000001TH'},
+          {'carrier': 'other', 'trackingNumber': 'SYN00000009'},
         ],
       });
       final delivered = response.results.first;
@@ -82,11 +91,14 @@ void main() {
         delivered.latestEvent!.time!.toUtc(),
         DateTime.utc(2026, 1, 2, 3, 15),
       );
-      expect(response.results.last.ok, isFalse);
+      expect(delivered.detectedCarrier, isNull);
+      expect(response.results[1].ok, isFalse);
       expect(
-        response.results.last.errorCode,
+        response.results[1].errorCode,
         TrackingErrorCode.providerUnavailable,
       );
+      expect(response.results.last.carrier, Carrier.other);
+      expect(response.results.last.detectedCarrier, Carrier.jt);
       expect(response.quota!.clientLimit, 5);
     },
   );

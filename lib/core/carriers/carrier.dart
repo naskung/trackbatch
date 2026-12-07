@@ -1,6 +1,14 @@
 enum Carrier {
   flash('flash'),
-  thailandPost('thailandpost');
+  thailandPost('thailandpost'),
+  kex('kex'),
+  jt('jt'),
+  spx('spx'),
+  lex('lex'),
+  ninjaVan('ninjavan'),
+  best('best'),
+  nim('nim'),
+  other('other');
 
   const Carrier(this.code);
 

@@ -112,6 +112,24 @@
 - ไฟล์: `README.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/SHARED_WIDGETS.md`, `docs/WORK_LOG.md`, `.claude/skills/flutter-feature/SKILL.md`
 - ตรวจกับโค้ดแล้วแก้จุดที่ร่างผิด: ข้อความแถบเมื่อไม่มี API, ชื่อคีย์ของ dialog ล้างทั้งหมด, ลายเซ็นของ `buildResultRows`/`uniqueKeys`, ตารางการใช้ widget กลาง
 
+## 16. รองรับทุกขนส่ง
+
+- ที่มา: ผู้ใช้ต้องการให้เช็กได้ทุกขนส่ง ไม่ใช่แค่ไปรษณีย์ไทยกับ Flash
+- ไฟล์: `lib/core/carriers/{carrier,carrier_catalog,carrier_label,tracking_number}.dart`, `lib/core/l10n/carrier_names.dart`, `lib/features/bill_import/{domain,data,bloc,widgets}`, `lib/features/results/{domain,bloc,widgets}`, `lib/features/tracking/domain/{tracking_result,shipment_status}.dart`, `lib/features/export/data/`, `lib/features/track_page/track_page.dart`, ARB ทั้งสามไฟล์, เทสต์ที่เกี่ยวข้อง, `e2e/mock_providers.mjs`, `e2e/run.mjs`, `README.md`, `docs/ARCHITECTURE.md`
+- ทำ
+  - `Carrier` เพิ่ม `kex`, `jt`, `spx`, `lex`, `ninjaVan`, `best`, `nim`, `other` ให้ตรงกับ `internal/carrier/carrier.go` ขนส่งใหม่มีแค่หน้าค้นหาทางการ ไม่มีลิงก์ตรง เพราะยังไม่ได้ยืนยันรูปแบบลิงก์ `other` ไม่มีลิงก์เลย
+  - ป้ายในบิลและคอลัมน์ Excel จับคู่ได้ทุกขนส่ง ป้ายนอกรายการ (DHL, SCG ฯลฯ) และเลขที่ไม่รู้ขนส่งเป็น `other` ("ให้ระบบหาขนส่ง") จึงไม่มีรายการที่ติด "ไม่รู้ขนส่ง/ขนส่งไม่รองรับ" อีก (ลบ `EntryIssue.unknownCarrier` และ `unsupportedCarrier`)
+  - เลิกเดาว่าเลข `TH...` ที่ไม่มีป้ายเป็น Flash เพราะ SPX ก็ใช้เลขขึ้นต้น `TH` เลขแบบนี้เป็น `other` แล้วให้ 17TRACK หาขนส่ง ส่วน S10 ที่ลงท้าย `TH` ยังเดาเป็นไปรษณีย์ไทย
+  - รายการ PDF ที่มีป้ายแต่ไม่มีเลขรูปแบบ S10/`TH...` ใช้ `isLabelledCandidate` (8–30 ตัว ตัวเลข ≥ 4 ตัว ไม่ใช่เบอร์โทร)
+  - `TrackingResult.detectedCarrier` อ่านจาก API `ResultRow.carrier` ใช้ขนส่งที่หาเจอในตาราง รายละเอียด ลิงก์ ตัวกรอง และไฟล์ส่งออก ข้อผิดพลาด `carrier_not_detected` มีข้อความทั้งสามภาษา
+  - ตัวกรองขนส่งแสดงเฉพาะขนส่งที่อยู่ในผล ช่องเลือกขนส่งในหน้าต่างแก้ไขและ Excel แสดงทุกขนส่ง
+  - ARB: เพิ่ม `carrierKex`, `carrierJt`, `carrierSpx`, `carrierLex`, `carrierNinjaVan`, `carrierBest`, `carrierNim`, `carrierOther`, `carrierOtherWithLabel`, `errorCarrierNotDetected` ลบ `carrierUnknown`, `carrierUnsupported`, `issueUnknownCarrier`, `issueUnsupportedCarrier` แก้ข้อความ `carrierLinksUnavailable`
+  - E2E: mock 17TRACK หาขนส่งเองเมื่อไม่ได้ส่ง `carrier` (เลข `TH...` → Flash, อื่น ๆ → J&T, เลขที่มี `0011` → `-18019903`) เพิ่มสถานการณ์ "rows without a carrier are detected by the tracking service" และตรวจว่าเลข KEX ส่งไปพร้อมรหัส 101405
+- ปัญหาและการแก้
+  - ตรวจก่อนว่าบิลจริง "2315" มีป้าย FLASH ทุกรายการ (นับจาก dump ชั่วคราวนอก repo ได้ FLASH 26, EMS 1) จึงเลิกเดา Flash จากรูปแบบเลขได้โดยผลบิลจริงไม่เปลี่ยน
+  - ตัวเลขในเทสต์เปลี่ยนตามจริง: KERRY ในบิลสังเคราะห์และ Excel เช็กได้แล้ว จำนวนที่เช็กใน widget test และ E2E จาก 8 เป็น 10 และจาก 5 เป็น 6 เทสต์โควตาจึงเหลือรายการล้มเหลว 3 แทน 2
+  - เทสต์ส่งออกเดิมคาดว่าแถว KERRY "Needs review" เปลี่ยนเป็น "Delivered" ตามพฤติกรรมใหม่
+
 ## ผลการทดสอบล่าสุด (2026-12-07)
 
 ```text
@@ -119,7 +137,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-+63 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++70 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ TRACKBATCH_REAL_BILL_JSON=<ไฟล์ชั่วคราวนอก repo> flutter test test/features/bill_import/real_bill_test.dart
 +1: All tests passed!
@@ -135,6 +153,7 @@ PASS en desktop: import, review and export without a tracking service
 PASS zh-Hans mobile: import, review and export without a tracking service
 PASS zh-Hans desktop: import, review and export without a tracking service
 PASS check all, partial failure, retry failed only, details and carrier link
+PASS rows without a carrier are detected by the tracking service
 PASS quota exceeded keeps checked items and explains the limit
 PASS rate-limited checks wait for Retry-After and finish every batch
 PASS unreadable and scanned files are reported per file and page
@@ -142,14 +161,15 @@ PASS direct /track/ links and refresh load the app
 PASS language choice is shared between site pages and the app
 PASS real bill: 26 Flash, 1 Thailand Post, 2 non-parcel rows skipped
 
-13/13 scenarios passed
+14/14 scenarios passed
 ```
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test ./...` 51 test functions ผ่าน
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test ./...` 57 test functions ผ่าน
 
 ## งานค้าง
 
 - ทดสอบกับบริการติดตามจริงเมื่อได้คีย์ (ตอนนี้ทดสอบกับ mock เท่านั้น) และตรวจว่าข้อความเหตุการณ์จริงแสดงผลดีทั้งสามภาษา
 - ทดสอบบน Windows จริง (ขั้นตอนใน README เขียนตามเครื่องมือมาตรฐานแต่ยังไม่ได้รันบน Windows) และบน Safari/Firefox (E2E ใช้ Chrome)
 - ทดสอบกับบิลจริงรูปแบบอื่นนอกจาก "2315" และไฟล์ Excel จริงจากร้านค้า
-- repo ยังไม่มี commit แรก
+- ยืนยันรูปแบบลิงก์ตรงของ KEX, J&T, SPX, LEX, Ninja Van, BEST และ Nim จากเว็บทางการ ถ้ายืนยันได้ค่อยเพิ่ม `directUrlTemplate` ทั้งสองฝั่ง
+- ทดสอบการหาขนส่งอัตโนมัติของ 17TRACK กับเลขจริงหลายขนส่ง (ตอนนี้ทดสอบกับ mock)

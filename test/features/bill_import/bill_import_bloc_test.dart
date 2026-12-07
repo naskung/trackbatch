@@ -9,7 +9,6 @@ import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
-import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 
 import '../../helpers/fakes.dart';
 import '../../helpers/fixtures.dart';
@@ -95,8 +94,10 @@ void main() {
     tearDown(() => bloc.close());
 
     test('edits a row and clears its flags', () async {
-      final kerry = loaded.entries.firstWhere((e) => e.carrier == null);
-      expect(kerry.issues, [EntryIssue.unsupportedCarrier]);
+      final kerry = loaded.entries.firstWhere((e) => e.carrier == Carrier.kex);
+      expect(kerry.carrierLabel, 'Kerry Express');
+      expect(kerry.issues, isEmpty);
+      expect(kerry.isCheckable, isTrue);
       bloc.add(
         ParcelEntryEdited(
           entryId: kerry.id,

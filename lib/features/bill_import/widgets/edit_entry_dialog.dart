@@ -14,7 +14,7 @@ class EntryCorrection {
   const EntryCorrection({required this.trackingNumber, required this.carrier});
 
   final String trackingNumber;
-  final Carrier? carrier;
+  final Carrier carrier;
 }
 
 class EditEntryDialog extends StatefulWidget {
@@ -38,7 +38,7 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
   late final TextEditingController _number = TextEditingController(
     text: widget.entry.trackingNumber,
   );
-  late Carrier? _carrier = widget.entry.carrier;
+  late Carrier _carrier = widget.entry.carrier;
   String? _error;
 
   @override
@@ -65,9 +65,7 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
     final carrier = _carrier;
     final number = normalizeTrackingNumber(_number.text);
     final mismatch =
-        carrier != null &&
-        number.isNotEmpty &&
-        !CarrierCatalog.of(carrier).accepts(number);
+        number.isNotEmpty && !CarrierCatalog.of(carrier).accepts(number);
     return AlertDialog(
       title: Text(l10n.editEntryTitle),
       content: ConstrainedBox(
@@ -87,25 +85,18 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
               onSubmitted: (_) => _save(),
             ),
             const SizedBox(height: AppSpacing.lg),
-            DropdownButtonFormField<String>(
-              value: carrier?.code ?? '',
+            DropdownButtonFormField<Carrier>(
+              value: carrier,
               isExpanded: true,
               decoration: InputDecoration(labelText: l10n.editCarrierLabel),
               items: [
                 for (final option in Carrier.values)
                   DropdownMenuItem(
-                    value: option.code,
+                    value: option,
                     child: Text(l10n.carrierName(option)),
                   ),
-                DropdownMenuItem(
-                  value: '',
-                  child: Text(
-                    l10n.carrierDisplay(null, widget.entry.carrierLabel),
-                  ),
-                ),
               ],
-              onChanged:
-                  (value) => setState(() => _carrier = Carrier.fromCode(value)),
+              onChanged: (value) => setState(() => _carrier = value ?? carrier),
             ),
             if (mismatch) ...[
               const SizedBox(height: AppSpacing.sm),

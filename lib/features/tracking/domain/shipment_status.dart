@@ -33,6 +33,7 @@ enum ShipmentStatus {
 abstract final class TrackingErrorCode {
   static const invalidNumber = 'invalid_number';
   static const unsupportedCarrier = 'unsupported_carrier';
+  static const carrierNotDetected = 'carrier_not_detected';
   static const notConfigured = 'not_configured';
   static const quotaExceeded = 'quota_exceeded';
   static const providerUnavailable = 'provider_unavailable';

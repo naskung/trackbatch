@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/carriers/carrier.dart';
+import '../../../core/l10n/carrier_names.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/atoms/app_text_field.dart';
@@ -13,6 +15,7 @@ class ResultsToolbar extends StatefulWidget {
     super.key,
     required this.filter,
     required this.sources,
+    required this.carriers,
     required this.onSearch,
     required this.onSourceSelected,
     required this.onCarrierSelected,
@@ -22,9 +25,10 @@ class ResultsToolbar extends StatefulWidget {
 
   final ResultsFilter filter;
   final List<BillSource> sources;
+  final Set<Carrier> carriers;
   final ValueChanged<String> onSearch;
   final ValueChanged<String?> onSourceSelected;
-  final ValueChanged<CarrierFilter> onCarrierSelected;
+  final ValueChanged<Carrier?> onCarrierSelected;
   final ValueChanged<StatusGroup?> onGroupSelected;
   final ValueChanged<ResultsView> onViewSelected;
 
@@ -105,24 +109,25 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
         ),
         SizedBox(
           width: fieldWidth,
-          child: DropdownButtonFormField<CarrierFilter>(
-            value: filter.carrier,
+          child: DropdownButtonFormField<String>(
+            value: filter.carrier?.code ?? '',
             isExpanded: true,
             decoration: InputDecoration(labelText: l10n.filterCarrierLabel),
             items: [
-              for (final option in CarrierFilter.values)
-                DropdownMenuItem(
-                  value: option,
-                  child: Text(switch (option) {
-                    CarrierFilter.all => l10n.filterAll,
-                    CarrierFilter.flash => l10n.carrierFlash,
-                    CarrierFilter.thailandPost => l10n.carrierThailandPost,
-                    CarrierFilter.other => l10n.carrierUnknown,
-                  }),
-                ),
+              DropdownMenuItem(value: '', child: Text(l10n.filterAll)),
+              for (final carrier in Carrier.values)
+                if (widget.carriers.contains(carrier) ||
+                    carrier == filter.carrier)
+                  DropdownMenuItem(
+                    value: carrier.code,
+                    child: Text(
+                      l10n.carrierName(carrier),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
             ],
             onChanged:
-                (value) => widget.onCarrierSelected(value ?? CarrierFilter.all),
+                (value) => widget.onCarrierSelected(Carrier.fromCode(value)),
           ),
         ),
         SizedBox(

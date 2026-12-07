@@ -1,3 +1,4 @@
+import '../../../../core/carriers/carrier.dart';
 import '../../../../core/carriers/carrier_label.dart';
 import '../../../../core/carriers/tracking_number.dart';
 import '../../../../core/xlsx/xlsx_models.dart';
@@ -62,14 +63,14 @@ class ExcelEntryBuilder {
           ParsedParcel(
             trackingNumber: number,
             originalText: original,
-            carrier: mapping.defaultCarrier ?? inferred,
+            carrier: mapping.defaultCarrier ?? inferred ?? Carrier.other,
             row: row,
             flags: flags,
           ),
         );
         continue;
       }
-      if (label.carrier != null &&
+      if (label.carrier != Carrier.other &&
           inferred != null &&
           inferred != label.carrier) {
         flags.add(EntryFlag.labelMismatch);

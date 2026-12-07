@@ -96,8 +96,9 @@ void main() {
     expect(pdf.textAt(1, 8), isNotEmpty);
     expect(pdf.textAt(3, 6), 'Check failed');
     expect(pdf.textAt(3, 7), 'Tracking service unavailable');
-    expect(pdf.textAt(4, 2), 'KERRY (not supported)');
-    expect(pdf.textAt(4, 6), 'Needs review');
+    expect(pdf.textAt(4, 2), 'KEX Express (Kerry)');
+    expect(pdf.textAt(4, 3), 'KERRY');
+    expect(pdf.textAt(4, 6), 'Delivered');
     expect(pdf.textAt(6, 5), '2');
 
     final noCarrier = book.sheets[1];
@@ -123,7 +124,8 @@ void main() {
     expect(orders.textAt(2, 6), 'Delivered');
     expect(orders.textAt(2, 10), contains('2 rows'));
     expect(orders.textAt(4, 2), 'th10007syn0007');
-    expect(orders.textAt(5, 6), 'Needs review');
+    expect(orders.textAt(5, 2), 'KEXSYN000000002');
+    expect(orders.textAt(5, 6), 'Delivered');
     expect(orders.textAt(8, 1), 'รวม');
     expect(orders.textAt(8, 6), '');
     expect(orders.rows, hasLength(9));

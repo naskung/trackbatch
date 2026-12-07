@@ -67,7 +67,7 @@ class ParcelDetailView extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    l10n.carrierDisplay(entry.carrier, entry.carrierLabel),
+                    l10n.carrierDisplay(row.carrier, entry.carrierLabel),
                     style: textTheme.bodyMedium,
                   ),
                 ],
@@ -152,7 +152,12 @@ class ParcelDetailView extends StatelessWidget {
           ],
         ],
         const SizedBox(height: AppSpacing.lg),
-        CarrierLinks(entry: entry, onOpen: onOpen, onCopy: onCopy),
+        CarrierLinks(
+          carrier: row.carrier,
+          trackingNumber: entry.trackingNumber,
+          onOpen: onOpen,
+          onCopy: onCopy,
+        ),
         const SizedBox(height: AppSpacing.lg),
         const Divider(),
         const SizedBox(height: AppSpacing.sm),

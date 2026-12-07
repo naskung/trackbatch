@@ -34,7 +34,7 @@ class ExportLabels {
   final String checkedAt;
   final String note;
   final String removedRow;
-  final String Function(Carrier? carrier, String? label) carrierName;
+  final String Function(Carrier carrier, String? label) carrierName;
   final String Function(ResultRow row) statusOf;
   final String Function(ResultRow row) detailOf;
   final String Function(ResultRow row) noteOf;

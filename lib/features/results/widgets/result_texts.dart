@@ -22,6 +22,7 @@ extension ResultTexts on AppLocalizations {
   String trackingError(String? code) => switch (code) {
     TrackingErrorCode.invalidNumber => errorInvalidNumber,
     TrackingErrorCode.unsupportedCarrier => errorUnsupportedCarrier,
+    TrackingErrorCode.carrierNotDetected => errorCarrierNotDetected,
     TrackingErrorCode.notConfigured => errorNotConfigured,
     TrackingErrorCode.quotaExceeded => errorQuotaExceeded,
     TrackingErrorCode.providerUnavailable => errorProviderUnavailable,
@@ -35,10 +36,6 @@ extension ResultTexts on AppLocalizations {
   };
 
   String entryIssue(EntryIssue issue, ParcelEntry entry) => switch (issue) {
-    EntryIssue.unknownCarrier => issueUnknownCarrier,
-    EntryIssue.unsupportedCarrier => issueUnsupportedCarrier(
-      entry.carrierLabel ?? '',
-    ),
     EntryIssue.invalidNumber => issueInvalidNumber,
     EntryIssue.precisionLost => issuePrecisionLost,
     EntryIssue.carrierMismatch => issueCarrierMismatch(

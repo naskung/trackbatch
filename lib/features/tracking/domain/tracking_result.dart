@@ -44,6 +44,7 @@ class TrackingResult extends Equatable {
     this.events = const [],
     this.checkedAt,
     this.cached = false,
+    this.detectedCarrier,
   });
 
   static TrackingResult? fromJson(Map<String, Object?> json) {
@@ -66,6 +67,7 @@ class TrackingResult extends Equatable {
       ],
       checkedAt: _parseTime(json['checkedAt']),
       cached: json['cached'] == true,
+      detectedCarrier: Carrier.fromCode(json['detectedCarrier'] as String?),
     );
   }
 
@@ -78,6 +80,7 @@ class TrackingResult extends Equatable {
   final List<TrackingEvent> events;
   final DateTime? checkedAt;
   final bool cached;
+  final Carrier? detectedCarrier;
 
   TrackingEvent? get latestEvent => events.isEmpty ? null : events.first;
 
@@ -92,5 +95,6 @@ class TrackingResult extends Equatable {
     events,
     checkedAt,
     cached,
+    detectedCarrier,
   ];
 }

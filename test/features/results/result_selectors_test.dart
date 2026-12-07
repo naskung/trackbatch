@@ -165,9 +165,9 @@ void main() {
     cubit.selectSource('xls');
     expect(ids(), ['4']);
     cubit.clearFilters();
-    cubit.selectCarrier(CarrierFilter.other);
+    cubit.selectCarrier(Carrier.other);
     expect(ids(), ['3']);
-    cubit.selectCarrier(CarrierFilter.all);
+    cubit.selectCarrier(null);
     cubit.selectGroup(StatusGroup.needsReview);
     expect(ids(), ['3', '5']);
     cubit.selectView(ResultsView.combined);
@@ -177,5 +177,54 @@ void main() {
     cubit.selectSource('pdf');
     cubit.sourceRemoved('pdf');
     expect(cubit.state.sourceId, isNull);
+  });
+
+  test('rows of other carriers show and filter by the detected carrier', () {
+    const key = TrackingKey(Carrier.other, 'SYN00000009');
+    final detected = buildResultRows(
+      const BillImportState(
+        sources: [
+          BillSource(id: 'xls', fileName: 'b.xlsx', kind: SourceKind.excel),
+        ],
+        entries: [
+          ParcelEntry(
+            id: '1',
+            sourceId: 'xls',
+            trackingNumber: 'SYN00000009',
+            originalText: '',
+            carrierLabel: 'ส่งเอง',
+            row: 1,
+          ),
+          ParcelEntry(
+            id: '2',
+            sourceId: 'xls',
+            trackingNumber: 'SYN00000010',
+            originalText: '',
+            row: 2,
+          ),
+        ],
+      ),
+      TrackingCheckState(
+        records: {
+          key: TrackingRecord(
+            phase: TrackingPhase.done,
+            result: TrackingResult(
+              carrier: key.carrier,
+              trackingNumber: key.trackingNumber,
+              ok: true,
+              status: ShipmentStatus.inTransit,
+              detectedCarrier: Carrier.jt,
+            ),
+          ),
+        },
+      ),
+    );
+    expect(detected.map((r) => r.key), [
+      key,
+      const TrackingKey(Carrier.other, 'SYN00000010'),
+    ]);
+    expect(detected.map((r) => r.carrier), [Carrier.jt, Carrier.other]);
+    final cubit = ResultsFilterCubit()..selectCarrier(Carrier.jt);
+    expect(filterRows(detected, cubit.state).map((r) => r.entry.id), ['1']);
   });
 }

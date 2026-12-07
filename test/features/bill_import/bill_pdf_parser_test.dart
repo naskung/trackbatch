@@ -34,7 +34,7 @@ void main() {
     expect(byNumber['EF000000002TH']!.carrier, Carrier.thailandPost);
     expect(byNumber['EF000000002TH']!.originalText, 'EF 000000002 TH');
     final kerry = byNumber['KEXSYN000000001']!;
-    expect(kerry.carrier, isNull);
+    expect(kerry.carrier, Carrier.kex);
     expect(kerry.carrierLabel, 'KERRY');
     expect(result.emptyPages, isEmpty);
   });
@@ -92,6 +92,35 @@ void main() {
     final parcel = result.parcels.single;
     expect(parcel.carrier, Carrier.flash);
     expect(parcel.flags, contains(EntryFlag.labelMismatch));
+  });
+
+  test('unlabelled TH numbers are left for the tracking service to detect', () {
+    final result = parser.parse(
+      document([
+        [item('1. TH10001SYN0001', 10, 500, width: 60)],
+      ]),
+    );
+    expect(result.parcels.single.carrier, Carrier.other);
+    expect(result.parcels.single.carrierLabel, isNull);
+  });
+
+  test('labelled records of other carriers skip phone numbers', () {
+    final result = parser.parse(
+      document([
+        [
+          item('1. ลูกค้าทดสอบ 0812345678', 10, 500, width: 80),
+          item('800000000001', 120, 500, width: 40),
+          item('J&T Express', 200, 500),
+        ],
+        [item('2. SYN00000009', 10, 500, width: 60), item('DHL', 100, 500)],
+      ]),
+    );
+    expect(result.parcels.map((p) => p.trackingNumber), [
+      '800000000001',
+      'SYN00000009',
+    ]);
+    expect(result.parcels.map((p) => p.carrier), [Carrier.jt, Carrier.other]);
+    expect(result.parcels.last.carrierLabel, 'DHL');
   });
 
   test('numbers outside numbered records are read line by line', () {

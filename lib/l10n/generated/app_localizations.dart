@@ -601,17 +601,59 @@ abstract class AppLocalizations {
   /// **'ไปรษณีย์ไทย'**
   String get carrierThailandPost;
 
-  /// No description provided for @carrierUnknown.
+  /// No description provided for @carrierKex.
   ///
   /// In th, this message translates to:
-  /// **'ไม่ทราบขนส่ง'**
-  String get carrierUnknown;
+  /// **'KEX Express (Kerry)'**
+  String get carrierKex;
 
-  /// No description provided for @carrierUnsupported.
+  /// No description provided for @carrierJt.
   ///
   /// In th, this message translates to:
-  /// **'{label} (ยังไม่รองรับ)'**
-  String carrierUnsupported(String label);
+  /// **'J&T Express'**
+  String get carrierJt;
+
+  /// No description provided for @carrierSpx.
+  ///
+  /// In th, this message translates to:
+  /// **'Shopee Express (SPX)'**
+  String get carrierSpx;
+
+  /// No description provided for @carrierLex.
+  ///
+  /// In th, this message translates to:
+  /// **'Lazada Express (LEX)'**
+  String get carrierLex;
+
+  /// No description provided for @carrierNinjaVan.
+  ///
+  /// In th, this message translates to:
+  /// **'Ninja Van'**
+  String get carrierNinjaVan;
+
+  /// No description provided for @carrierBest.
+  ///
+  /// In th, this message translates to:
+  /// **'BEST Express'**
+  String get carrierBest;
+
+  /// No description provided for @carrierNim.
+  ///
+  /// In th, this message translates to:
+  /// **'Nim Express'**
+  String get carrierNim;
+
+  /// No description provided for @carrierOther.
+  ///
+  /// In th, this message translates to:
+  /// **'ให้ระบบหาขนส่ง'**
+  String get carrierOther;
+
+  /// No description provided for @carrierOtherWithLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'{label} (ให้ระบบหาขนส่ง)'**
+  String carrierOtherWithLabel(String label);
 
   /// No description provided for @statusInfoReceived.
   ///
@@ -715,6 +757,12 @@ abstract class AppLocalizations {
   /// **'ขนส่งนี้ยังไม่รองรับ'**
   String get errorUnsupportedCarrier;
 
+  /// No description provided for @errorCarrierNotDetected.
+  ///
+  /// In th, this message translates to:
+  /// **'ระบบหาขนส่งของเลขนี้ไม่เจอ เลือกขนส่งให้แถวนี้แล้วเช็กอีกครั้ง'**
+  String get errorCarrierNotDetected;
+
   /// No description provided for @errorNotConfigured.
   ///
   /// In th, this message translates to:
@@ -774,18 +822,6 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'เกิดข้อผิดพลาด'**
   String get errorUnknown;
-
-  /// No description provided for @issueUnknownCarrier.
-  ///
-  /// In th, this message translates to:
-  /// **'ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้'**
-  String get issueUnknownCarrier;
-
-  /// No description provided for @issueUnsupportedCarrier.
-  ///
-  /// In th, this message translates to:
-  /// **'ขนส่ง {label} ยังไม่รองรับการเช็ก'**
-  String issueUnsupportedCarrier(String label);
 
   /// No description provided for @issueInvalidNumber.
   ///
@@ -994,7 +1030,7 @@ abstract class AppLocalizations {
   /// No description provided for @carrierLinksUnavailable.
   ///
   /// In th, this message translates to:
-  /// **'ยังไม่มีลิงก์เว็บของขนส่งนี้'**
+  /// **'ยังไม่รู้ว่าเลขนี้เป็นของขนส่งเจ้าไหน คัดลอกเลขไปค้นในเว็บขนส่งได้'**
   String get carrierLinksUnavailable;
 
   /// No description provided for @noEntriesTitle.

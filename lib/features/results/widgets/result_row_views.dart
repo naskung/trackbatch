@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/atoms/status_badge.dart';
 import '../domain/result_row.dart';
+import 'carrier_links.dart';
 import 'result_texts.dart';
 
 const _numberStyle = TextStyle(
@@ -113,10 +114,7 @@ class ResultTableRow extends StatelessWidget {
               Expanded(
                 flex: 12,
                 child: Text(
-                  l10n.carrierDisplay(
-                    row.entry.carrier,
-                    row.entry.carrierLabel,
-                  ),
+                  l10n.carrierDisplay(row.carrier, row.entry.carrierLabel),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -175,7 +173,11 @@ class ResultTableRow extends StatelessWidget {
                 child: IconButton(
                   tooltip: l10n.openCarrierWebsite,
                   icon: const Icon(Icons.open_in_new, size: 18),
-                  onPressed: row.entry.carrier == null ? null : onOpenCarrier,
+                  onPressed:
+                      carrierUrlFor(row.carrier, row.entry.trackingNumber) ==
+                              null
+                          ? null
+                          : onOpenCarrier,
                 ),
               ),
             ],
@@ -208,7 +210,7 @@ class ResultListTile extends StatelessWidget {
     final detail = l10n.rowDetail(row);
     final eventTime = row.latestEvent?.time;
     final meta = [
-      l10n.carrierDisplay(row.entry.carrier, row.entry.carrierLabel),
+      l10n.carrierDisplay(row.carrier, row.entry.carrierLabel),
       l10n.rowOrigin(row),
       if (showSource) _sourceText(row),
       if (eventTime != null) formats.dateTime(eventTime),
