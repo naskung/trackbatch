@@ -1,0 +1,113 @@
+import 'package:equatable/equatable.dart';
+
+import '../../../core/carriers/tracking_key.dart';
+import '../../bill_import/domain/bill_source.dart';
+import '../../bill_import/domain/parcel_entry.dart';
+import '../../tracking/bloc/tracking_check_state.dart';
+import '../../tracking/domain/shipment_status.dart';
+import '../../tracking/domain/tracking_result.dart';
+
+enum StatusGroup { delivered, inTransit, needsReview, notChecked }
+
+enum RowPhase { needsReview, notChecked, checking, failed, tracked }
+
+class ResultRow extends Equatable {
+  ResultRow({
+    required this.entry,
+    required this.source,
+    required this.record,
+    required this.duplicateCount,
+  }) : issues = entry.issues,
+       key = entry.trackingKey;
+
+  final ParcelEntry entry;
+  final BillSource source;
+  final TrackingRecord? record;
+  final int duplicateCount;
+  final List<EntryIssue> issues;
+  final TrackingKey? key;
+
+  bool get checkable => key != null;
+
+  TrackingResult? get result => record?.result;
+
+  TrackingEvent? get latestEvent => result?.latestEvent;
+
+  RowPhase get phase {
+    if (!checkable) {
+      return RowPhase.needsReview;
+    }
+    return switch (record?.phase) {
+      null => RowPhase.notChecked,
+      TrackingPhase.checking => RowPhase.checking,
+      TrackingPhase.failed => RowPhase.failed,
+      TrackingPhase.done => RowPhase.tracked,
+    };
+  }
+
+  ShipmentStatus? get status =>
+      phase == RowPhase.tracked ? result?.status : null;
+
+  StatusGroup get group {
+    switch (phase) {
+      case RowPhase.needsReview:
+      case RowPhase.failed:
+        return StatusGroup.needsReview;
+      case RowPhase.notChecked:
+      case RowPhase.checking:
+        return StatusGroup.notChecked;
+      case RowPhase.tracked:
+        final status = this.status ?? ShipmentStatus.unknown;
+        if (status == ShipmentStatus.delivered) {
+          return StatusGroup.delivered;
+        }
+        return status.isMoving
+            ? StatusGroup.inTransit
+            : StatusGroup.needsReview;
+    }
+  }
+
+  @override
+  List<Object?> get props => [entry, source, record, duplicateCount];
+}
+
+class StatusSummary extends Equatable {
+  const StatusSummary({
+    this.total = 0,
+    this.delivered = 0,
+    this.inTransit = 0,
+    this.needsReview = 0,
+    this.notChecked = 0,
+  });
+
+  factory StatusSummary.of(Iterable<ResultRow> rows) {
+    var total = 0;
+    final counts = {for (final group in StatusGroup.values) group: 0};
+    for (final row in rows) {
+      total++;
+      counts[row.group] = counts[row.group]! + 1;
+    }
+    return StatusSummary(
+      total: total,
+      delivered: counts[StatusGroup.delivered]!,
+      inTransit: counts[StatusGroup.inTransit]!,
+      needsReview: counts[StatusGroup.needsReview]!,
+      notChecked: counts[StatusGroup.notChecked]!,
+    );
+  }
+
+  final int total;
+  final int delivered;
+  final int inTransit;
+  final int needsReview;
+  final int notChecked;
+
+  @override
+  List<Object?> get props => [
+    total,
+    delivered,
+    inTransit,
+    needsReview,
+    notChecked,
+  ];
+}

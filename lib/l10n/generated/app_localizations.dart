@@ -1,0 +1,1134 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_th.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('th'),
+    Locale('zh')
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กยกบิล'**
+  String get appTitle;
+
+  /// No description provided for @navHome.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้าแรก'**
+  String get navHome;
+
+  /// No description provided for @navGuide.
+  ///
+  /// In th, this message translates to:
+  /// **'คู่มือ'**
+  String get navGuide;
+
+  /// No description provided for @navPrivacy.
+  ///
+  /// In th, this message translates to:
+  /// **'ความเป็นส่วนตัว'**
+  String get navPrivacy;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ภาษา'**
+  String get languageLabel;
+
+  /// No description provided for @menuTooltip.
+  ///
+  /// In th, this message translates to:
+  /// **'เมนู'**
+  String get menuTooltip;
+
+  /// No description provided for @dropZoneTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่'**
+  String get dropZoneTitle;
+
+  /// No description provided for @dropZoneSubtitle.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx'**
+  String get dropZoneSubtitle;
+
+  /// No description provided for @dropZoneActive.
+  ///
+  /// In th, this message translates to:
+  /// **'ปล่อยไฟล์เพื่อเพิ่ม'**
+  String get dropZoneActive;
+
+  /// No description provided for @pickFilesButton.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกไฟล์'**
+  String get pickFilesButton;
+
+  /// No description provided for @addMoreFilesButton.
+  ///
+  /// In th, this message translates to:
+  /// **'เพิ่มไฟล์'**
+  String get addMoreFilesButton;
+
+  /// No description provided for @clearAllButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ล้างทั้งหมด'**
+  String get clearAllButton;
+
+  /// No description provided for @clearAllConfirmTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ล้างข้อมูลทั้งหมด?'**
+  String get clearAllConfirmTitle;
+
+  /// No description provided for @clearAllConfirmBody.
+  ///
+  /// In th, this message translates to:
+  /// **'รายการและผลเช็กทั้งหมดในหน้านี้จะถูกลบ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง'**
+  String get clearAllConfirmBody;
+
+  /// No description provided for @privacyNote.
+  ///
+  /// In th, this message translates to:
+  /// **'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ'**
+  String get privacyNote;
+
+  /// No description provided for @readingFiles.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{กำลังอ่าน {count} ไฟล์…}}'**
+  String readingFiles(int count);
+
+  /// No description provided for @fileUnsupported.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: รองรับเฉพาะไฟล์ .pdf และ .xlsx'**
+  String fileUnsupported(String fileName);
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: ไฟล์ใหญ่เกิน {limitMb} MB'**
+  String fileTooLarge(String fileName, int limitMb);
+
+  /// No description provided for @fileReadFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: อ่านไฟล์ไม่ได้'**
+  String fileReadFailed(String fileName);
+
+  /// No description provided for @pdfPasswordProtected.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: PDF ติดรหัสผ่าน บันทึกใหม่โดยไม่ใส่รหัสผ่านก่อน'**
+  String pdfPasswordProtected(String fileName);
+
+  /// No description provided for @pdfUnreadable.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: เปิด PDF ไม่ได้'**
+  String pdfUnreadable(String fileName);
+
+  /// No description provided for @pdfNoText.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)'**
+  String pdfNoText(String fileName);
+
+  /// No description provided for @pdfPageNoText.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName} หน้า {page}: ไม่มีข้อความ อาจเป็นภาพสแกน'**
+  String pdfPageNoText(String fileName, int page);
+
+  /// No description provided for @pdfPageUnreadable.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName} หน้า {page}: อ่านหน้านี้ไม่ได้'**
+  String pdfPageUnreadable(String fileName, int page);
+
+  /// No description provided for @pdfNoTrackingNumbers.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: ไม่พบเลขพัสดุที่รองรับ'**
+  String pdfNoTrackingNumbers(String fileName);
+
+  /// No description provided for @xlsxUnreadable.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: เปิดไฟล์ Excel ไม่ได้ (รองรับ .xlsx)'**
+  String xlsxUnreadable(String fileName);
+
+  /// No description provided for @xlsxNoSheets.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: ไม่มีชีตที่มีข้อมูล'**
+  String xlsxNoSheets(String fileName);
+
+  /// No description provided for @skippedRows.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ข้ามรายการที่ไม่ใช่พัสดุ {count} แถว}}'**
+  String skippedRows(int count);
+
+  /// No description provided for @sourcePdfLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'PDF · {pages, plural, other{{pages} หน้า}}'**
+  String sourcePdfLabel(int pages);
+
+  /// No description provided for @sourceExcelLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'Excel · ชีต {sheet}'**
+  String sourceExcelLabel(String sheet);
+
+  /// No description provided for @removeSourceTooltip.
+  ///
+  /// In th, this message translates to:
+  /// **'นำบิลนี้ออก'**
+  String get removeSourceTooltip;
+
+  /// No description provided for @summaryTotal.
+  ///
+  /// In th, this message translates to:
+  /// **'ทั้งหมด'**
+  String get summaryTotal;
+
+  /// No description provided for @summaryDelivered.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งถึงแล้ว'**
+  String get summaryDelivered;
+
+  /// No description provided for @summaryInTransit.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังส่ง'**
+  String get summaryInTransit;
+
+  /// No description provided for @summaryNeedsAttention.
+  ///
+  /// In th, this message translates to:
+  /// **'ต้องตรวจ'**
+  String get summaryNeedsAttention;
+
+  /// No description provided for @summaryNotChecked.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่เช็ก'**
+  String get summaryNotChecked;
+
+  /// No description provided for @excelMappingTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ตั้งค่าคอลัมน์'**
+  String get excelMappingTitle;
+
+  /// No description provided for @excelSheetLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ชีต'**
+  String get excelSheetLabel;
+
+  /// No description provided for @excelHeaderRowLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'แถวหัวตาราง'**
+  String get excelHeaderRowLabel;
+
+  /// No description provided for @excelNoHeaderRow.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีหัวตาราง'**
+  String get excelNoHeaderRow;
+
+  /// No description provided for @excelRowNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'แถว {row}'**
+  String excelRowNumber(int row);
+
+  /// No description provided for @excelTrackingColumnLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'คอลัมน์เลขพัสดุ'**
+  String get excelTrackingColumnLabel;
+
+  /// No description provided for @excelCarrierColumnLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'คอลัมน์ขนส่ง'**
+  String get excelCarrierColumnLabel;
+
+  /// No description provided for @excelNoCarrierColumn.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีคอลัมน์ขนส่ง'**
+  String get excelNoCarrierColumn;
+
+  /// No description provided for @excelNoColumnSelected.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้เลือก'**
+  String get excelNoColumnSelected;
+
+  /// No description provided for @excelDefaultCarrierLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งสำหรับทั้งไฟล์'**
+  String get excelDefaultCarrierLabel;
+
+  /// No description provided for @excelDefaultCarrierNone.
+  ///
+  /// In th, this message translates to:
+  /// **'เดาจากรูปแบบเลข'**
+  String get excelDefaultCarrierNone;
+
+  /// No description provided for @excelColumnOption.
+  ///
+  /// In th, this message translates to:
+  /// **'{column}: {header}'**
+  String excelColumnOption(String column, String header);
+
+  /// No description provided for @excelChooseTrackingColumn.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกคอลัมน์เลขพัสดุเพื่อเริ่มอ่านรายการ'**
+  String get excelChooseTrackingColumn;
+
+  /// No description provided for @sectionBills.
+  ///
+  /// In th, this message translates to:
+  /// **'บิลที่นำเข้า'**
+  String get sectionBills;
+
+  /// No description provided for @sectionParcels.
+  ///
+  /// In th, this message translates to:
+  /// **'รายการพัสดุ'**
+  String get sectionParcels;
+
+  /// No description provided for @checkAllButton.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เช็กสถานะทั้งหมด ({count})}}'**
+  String checkAllButton(int count);
+
+  /// No description provided for @retryFailedButton.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เช็กซ้ำเฉพาะที่ไม่สำเร็จ ({count})}}'**
+  String retryFailedButton(int count);
+
+  /// No description provided for @downloadExcelButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ดาวน์โหลด Excel'**
+  String get downloadExcelButton;
+
+  /// No description provided for @checkingProgress.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังเช็ก {done}/{total}'**
+  String checkingProgress(int done, int total);
+
+  /// No description provided for @checkFinished.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กแล้ว {done}/{total}'**
+  String checkFinished(int done, int total);
+
+  /// No description provided for @nothingToCheck.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน'**
+  String get nothingToCheck;
+
+  /// No description provided for @trackingNotConfiguredBanner.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ'**
+  String get trackingNotConfiguredBanner;
+
+  /// No description provided for @trackingPartiallyConfigured.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ {carriers}'**
+  String trackingPartiallyConfigured(String carriers);
+
+  /// No description provided for @serviceInfoFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้'**
+  String get serviceInfoFailed;
+
+  /// No description provided for @retryButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ลองอีกครั้ง'**
+  String get retryButton;
+
+  /// No description provided for @blockingQuotaExceeded.
+  ///
+  /// In th, this message translates to:
+  /// **'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป'**
+  String get blockingQuotaExceeded;
+
+  /// No description provided for @blockingRateLimited.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ'**
+  String get blockingRateLimited;
+
+  /// No description provided for @blockingServiceUnavailable.
+  ///
+  /// In th, this message translates to:
+  /// **'บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง'**
+  String get blockingServiceUnavailable;
+
+  /// No description provided for @blockingNetwork.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'**
+  String get blockingNetwork;
+
+  /// No description provided for @quotaInfo.
+  ///
+  /// In th, this message translates to:
+  /// **'ใช้โควตาวันนี้ {used}/{limit}'**
+  String quotaInfo(int used, int limit);
+
+  /// No description provided for @searchHint.
+  ///
+  /// In th, this message translates to:
+  /// **'ค้นหาเลขพัสดุ'**
+  String get searchHint;
+
+  /// No description provided for @filterBillLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'บิล'**
+  String get filterBillLabel;
+
+  /// No description provided for @filterCarrierLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่ง'**
+  String get filterCarrierLabel;
+
+  /// No description provided for @filterStatusLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'สถานะ'**
+  String get filterStatusLabel;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In th, this message translates to:
+  /// **'ทั้งหมด'**
+  String get filterAll;
+
+  /// No description provided for @viewGroupedByBill.
+  ///
+  /// In th, this message translates to:
+  /// **'แยกตามบิล'**
+  String get viewGroupedByBill;
+
+  /// No description provided for @viewAllInOne.
+  ///
+  /// In th, this message translates to:
+  /// **'ลิสต์รวม'**
+  String get viewAllInOne;
+
+  /// No description provided for @noResultsForFilter.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีรายการที่ตรงกับตัวกรอง'**
+  String get noResultsForFilter;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In th, this message translates to:
+  /// **'ล้างตัวกรอง'**
+  String get clearFilters;
+
+  /// No description provided for @resultsCount.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{{count} รายการ}}'**
+  String resultsCount(int count);
+
+  /// No description provided for @columnTrackingNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'เลขพัสดุ'**
+  String get columnTrackingNumber;
+
+  /// No description provided for @columnCarrier.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่ง'**
+  String get columnCarrier;
+
+  /// No description provided for @columnStatus.
+  ///
+  /// In th, this message translates to:
+  /// **'สถานะ'**
+  String get columnStatus;
+
+  /// No description provided for @columnEventTime.
+  ///
+  /// In th, this message translates to:
+  /// **'เวลาเหตุการณ์'**
+  String get columnEventTime;
+
+  /// No description provided for @columnCheckedAt.
+  ///
+  /// In th, this message translates to:
+  /// **'เวลาที่เช็ก'**
+  String get columnCheckedAt;
+
+  /// No description provided for @columnSource.
+  ///
+  /// In th, this message translates to:
+  /// **'ที่มา'**
+  String get columnSource;
+
+  /// No description provided for @carrierFlash.
+  ///
+  /// In th, this message translates to:
+  /// **'Flash Express'**
+  String get carrierFlash;
+
+  /// No description provided for @carrierThailandPost.
+  ///
+  /// In th, this message translates to:
+  /// **'ไปรษณีย์ไทย'**
+  String get carrierThailandPost;
+
+  /// No description provided for @carrierUnknown.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่ทราบขนส่ง'**
+  String get carrierUnknown;
+
+  /// No description provided for @carrierUnsupported.
+  ///
+  /// In th, this message translates to:
+  /// **'{label} (ยังไม่รองรับ)'**
+  String carrierUnsupported(String label);
+
+  /// No description provided for @statusInfoReceived.
+  ///
+  /// In th, this message translates to:
+  /// **'รับข้อมูลพัสดุแล้ว'**
+  String get statusInfoReceived;
+
+  /// No description provided for @statusInTransit.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังขนส่ง'**
+  String get statusInTransit;
+
+  /// No description provided for @statusOutForDelivery.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังนำจ่าย'**
+  String get statusOutForDelivery;
+
+  /// No description provided for @statusAwaitingPickup.
+  ///
+  /// In th, this message translates to:
+  /// **'รอรับที่จุดบริการ'**
+  String get statusAwaitingPickup;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งถึงแล้ว'**
+  String get statusDelivered;
+
+  /// No description provided for @statusDeliveryFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'นำจ่ายไม่สำเร็จ'**
+  String get statusDeliveryFailed;
+
+  /// No description provided for @statusReturning.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังตีกลับ'**
+  String get statusReturning;
+
+  /// No description provided for @statusException.
+  ///
+  /// In th, this message translates to:
+  /// **'มีปัญหา'**
+  String get statusException;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อมูลหมดอายุ'**
+  String get statusExpired;
+
+  /// No description provided for @statusNotFound.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่พบข้อมูล'**
+  String get statusNotFound;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่ทราบสถานะ'**
+  String get statusUnknown;
+
+  /// No description provided for @statusNotChecked.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้เช็ก'**
+  String get statusNotChecked;
+
+  /// No description provided for @statusChecking.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังเช็ก'**
+  String get statusChecking;
+
+  /// No description provided for @statusCheckFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กไม่สำเร็จ'**
+  String get statusCheckFailed;
+
+  /// No description provided for @statusNeedsReview.
+  ///
+  /// In th, this message translates to:
+  /// **'ต้องตรวจ'**
+  String get statusNeedsReview;
+
+  /// No description provided for @errorInvalidNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปแบบเลขพัสดุไม่ถูกต้อง'**
+  String get errorInvalidNumber;
+
+  /// No description provided for @errorUnsupportedCarrier.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งนี้ยังไม่รองรับ'**
+  String get errorUnsupportedCarrier;
+
+  /// No description provided for @errorNotConfigured.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้ตั้งค่าบริการติดตาม'**
+  String get errorNotConfigured;
+
+  /// No description provided for @errorQuotaExceeded.
+  ///
+  /// In th, this message translates to:
+  /// **'เกินโควตาวันนี้'**
+  String get errorQuotaExceeded;
+
+  /// No description provided for @errorProviderUnavailable.
+  ///
+  /// In th, this message translates to:
+  /// **'บริการติดตามขัดข้อง'**
+  String get errorProviderUnavailable;
+
+  /// No description provided for @errorProviderRejected.
+  ///
+  /// In th, this message translates to:
+  /// **'ผู้ให้บริการไม่รับเลขนี้'**
+  String get errorProviderRejected;
+
+  /// No description provided for @errorProviderRateLimited.
+  ///
+  /// In th, this message translates to:
+  /// **'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง'**
+  String get errorProviderRateLimited;
+
+  /// No description provided for @errorProviderPending.
+  ///
+  /// In th, this message translates to:
+  /// **'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง'**
+  String get errorProviderPending;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In th, this message translates to:
+  /// **'หมดเวลารอผล'**
+  String get errorTimeout;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In th, this message translates to:
+  /// **'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'**
+  String get errorNetwork;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งคำขอถี่เกินไป'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In th, this message translates to:
+  /// **'เกิดข้อผิดพลาด'**
+  String get errorUnknown;
+
+  /// No description provided for @issueUnknownCarrier.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้'**
+  String get issueUnknownCarrier;
+
+  /// No description provided for @issueUnsupportedCarrier.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่ง {label} ยังไม่รองรับการเช็ก'**
+  String issueUnsupportedCarrier(String label);
+
+  /// No description provided for @issueInvalidNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปแบบเลขไม่ตรงกับขนส่งที่เลือก'**
+  String get issueInvalidNumber;
+
+  /// No description provided for @issueCarrierMismatch.
+  ///
+  /// In th, this message translates to:
+  /// **'ป้ายขนส่งในไฟล์ ({label}) ไม่ตรงกับรูปแบบเลข'**
+  String issueCarrierMismatch(String label);
+
+  /// No description provided for @issuePrecisionLost.
+  ///
+  /// In th, this message translates to:
+  /// **'Excel ปัดตัวเลขจนข้อมูลหาย ตรวจเลขกับต้นฉบับแล้วแก้ไข'**
+  String get issuePrecisionLost;
+
+  /// No description provided for @issueLeadingZerosMaybeLost.
+  ///
+  /// In th, this message translates to:
+  /// **'เลขอาจหายศูนย์ข้างหน้า ตรวจกับต้นฉบับ'**
+  String get issueLeadingZerosMaybeLost;
+
+  /// No description provided for @issueLeadingZerosRestored.
+  ///
+  /// In th, this message translates to:
+  /// **'กู้เลขศูนย์ข้างหน้าจากรูปแบบเซลล์แล้ว'**
+  String get issueLeadingZerosRestored;
+
+  /// No description provided for @issueDuplicate.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เลขนี้อยู่ใน {count} แถว เช็กครั้งเดียว}}'**
+  String issueDuplicate(int count);
+
+  /// No description provided for @originPdfPage.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้า {page}'**
+  String originPdfPage(int page);
+
+  /// No description provided for @originExcelRow.
+  ///
+  /// In th, this message translates to:
+  /// **'แถว {row}'**
+  String originExcelRow(int row);
+
+  /// No description provided for @editEntryTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'แก้ไขรายการ'**
+  String get editEntryTitle;
+
+  /// No description provided for @editTrackingNumberLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'เลขพัสดุ'**
+  String get editTrackingNumberLabel;
+
+  /// No description provided for @editCarrierLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่ง'**
+  String get editCarrierLabel;
+
+  /// No description provided for @saveButton.
+  ///
+  /// In th, this message translates to:
+  /// **'บันทึก'**
+  String get saveButton;
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ยกเลิก'**
+  String get cancelButton;
+
+  /// No description provided for @editButton.
+  ///
+  /// In th, this message translates to:
+  /// **'แก้ไข'**
+  String get editButton;
+
+  /// No description provided for @removeEntryConfirmTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบรายการนี้?'**
+  String get removeEntryConfirmTitle;
+
+  /// No description provided for @removeEntryConfirmBody.
+  ///
+  /// In th, this message translates to:
+  /// **'{trackingNumber} จะไม่ถูกเช็กและไม่อยู่ในรายการส่งออกจาก PDF'**
+  String removeEntryConfirmBody(String trackingNumber);
+
+  /// No description provided for @removeButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ลบ'**
+  String get removeButton;
+
+  /// No description provided for @trackingNumberRequired.
+  ///
+  /// In th, this message translates to:
+  /// **'กรอกเลขพัสดุ'**
+  String get trackingNumberRequired;
+
+  /// No description provided for @detailTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'รายละเอียดพัสดุ'**
+  String get detailTitle;
+
+  /// No description provided for @detailSource.
+  ///
+  /// In th, this message translates to:
+  /// **'ที่มา'**
+  String get detailSource;
+
+  /// No description provided for @detailCurrentStatus.
+  ///
+  /// In th, this message translates to:
+  /// **'สถานะปัจจุบัน'**
+  String get detailCurrentStatus;
+
+  /// No description provided for @detailTimeline.
+  ///
+  /// In th, this message translates to:
+  /// **'ลำดับเหตุการณ์'**
+  String get detailTimeline;
+
+  /// No description provided for @detailOnlyLatest.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งส่งมาเฉพาะเหตุการณ์ล่าสุด'**
+  String get detailOnlyLatest;
+
+  /// No description provided for @detailNoEvents.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีเหตุการณ์จากขนส่ง'**
+  String get detailNoEvents;
+
+  /// No description provided for @detailNotCheckedYet.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้เช็กสถานะ กด “เช็กสถานะทั้งหมด” เพื่อดูผล'**
+  String get detailNotCheckedYet;
+
+  /// No description provided for @detailCheckedAt.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กเมื่อ {time}'**
+  String detailCheckedAt(String time);
+
+  /// No description provided for @detailFromCache.
+  ///
+  /// In th, this message translates to:
+  /// **'ผลจากแคช'**
+  String get detailFromCache;
+
+  /// No description provided for @detailStatusFromCarrier.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อความจากขนส่ง: {text}'**
+  String detailStatusFromCarrier(String text);
+
+  /// No description provided for @openCarrierWebsite.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิดเว็บขนส่ง'**
+  String get openCarrierWebsite;
+
+  /// No description provided for @openOfficialSearch.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิดหน้าค้นหาทางการ'**
+  String get openOfficialSearch;
+
+  /// No description provided for @copyTrackingNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'คัดลอกเลข'**
+  String get copyTrackingNumber;
+
+  /// No description provided for @copiedTrackingNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'คัดลอก {trackingNumber} แล้ว'**
+  String copiedTrackingNumber(String trackingNumber);
+
+  /// No description provided for @closeButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ปิด'**
+  String get closeButton;
+
+  /// No description provided for @noDirectLinkHint.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ'**
+  String get noDirectLinkHint;
+
+  /// No description provided for @carrierLinksUnavailable.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีลิงก์เว็บของขนส่งนี้'**
+  String get carrierLinksUnavailable;
+
+  /// No description provided for @noEntriesTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีเลขพัสดุ'**
+  String get noEntriesTitle;
+
+  /// No description provided for @noEntriesBody.
+  ///
+  /// In th, this message translates to:
+  /// **'ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ'**
+  String get noEntriesBody;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In th, this message translates to:
+  /// **'สร้างไฟล์ Excel ไม่สำเร็จ'**
+  String get exportFailed;
+
+  /// No description provided for @exportReady.
+  ///
+  /// In th, this message translates to:
+  /// **'ดาวน์โหลด {fileName} แล้ว'**
+  String exportReady(String fileName);
+
+  /// No description provided for @exportColumnNo.
+  ///
+  /// In th, this message translates to:
+  /// **'ลำดับ'**
+  String get exportColumnNo;
+
+  /// No description provided for @exportColumnBill.
+  ///
+  /// In th, this message translates to:
+  /// **'บิล'**
+  String get exportColumnBill;
+
+  /// No description provided for @exportColumnPage.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้า'**
+  String get exportColumnPage;
+
+  /// No description provided for @exportColumnBillLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ป้ายขนส่งในบิล'**
+  String get exportColumnBillLabel;
+
+  /// No description provided for @exportColumnStatus.
+  ///
+  /// In th, this message translates to:
+  /// **'สถานะ'**
+  String get exportColumnStatus;
+
+  /// No description provided for @exportColumnDetail.
+  ///
+  /// In th, this message translates to:
+  /// **'รายละเอียด'**
+  String get exportColumnDetail;
+
+  /// No description provided for @exportColumnEventTime.
+  ///
+  /// In th, this message translates to:
+  /// **'เวลาเหตุการณ์ล่าสุด'**
+  String get exportColumnEventTime;
+
+  /// No description provided for @exportColumnCheckedAt.
+  ///
+  /// In th, this message translates to:
+  /// **'เวลาที่เช็ก'**
+  String get exportColumnCheckedAt;
+
+  /// No description provided for @exportColumnNote.
+  ///
+  /// In th, this message translates to:
+  /// **'หมายเหตุ'**
+  String get exportColumnNote;
+
+  /// No description provided for @exportEditedNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'แก้เลขเป็น {trackingNumber}'**
+  String exportEditedNumber(String trackingNumber);
+
+  /// No description provided for @exportRemovedRow.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่ถูกเช็ก (ลบออกจากรายการ)'**
+  String get exportRemovedRow;
+
+  /// No description provided for @loading.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังโหลด…'**
+  String get loading;
+
+  /// No description provided for @noValue.
+  ///
+  /// In th, this message translates to:
+  /// **'—'**
+  String get noValue;
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['en', 'th', 'zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en': return AppLocalizationsEn();
+    case 'th': return AppLocalizationsTh();
+    case 'zh': return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.'
+  );
+}

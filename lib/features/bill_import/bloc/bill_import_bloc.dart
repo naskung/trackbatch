@@ -1,0 +1,263 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/carriers/tracking_number.dart';
+import '../data/bill_file_reader.dart';
+import '../data/excel/excel_column_guesser.dart';
+import '../data/excel/excel_entry_builder.dart';
+import '../domain/bill_source.dart';
+import '../domain/parcel_entry.dart';
+import '../domain/parsed_parcel.dart';
+import 'bill_import_event.dart';
+import 'bill_import_state.dart';
+
+export 'bill_import_event.dart';
+export 'bill_import_state.dart';
+
+class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
+  BillImportBloc({
+    required BillFileReader reader,
+    ExcelEntryBuilder entryBuilder = const ExcelEntryBuilder(),
+    ExcelColumnGuesser columnGuesser = const ExcelColumnGuesser(),
+  }) : _reader = reader,
+       _entryBuilder = entryBuilder,
+       _columnGuesser = columnGuesser,
+       super(const BillImportState()) {
+    on<BillFilesAdded>(_onFilesAdded, transformer: sequential());
+    on<BillSourceRemoved>(_onSourceRemoved);
+    on<ExcelSheetSelected>(_onSheetSelected);
+    on<ExcelMappingChanged>(_onMappingChanged);
+    on<ParcelEntryEdited>(_onEntryEdited);
+    on<ParcelEntryRemoved>(_onEntryRemoved);
+    on<ImportNoticesDismissed>(
+      (event, emit) => emit(state.copyWith(notices: const [])),
+    );
+    on<ImportCleared>(_onCleared);
+  }
+
+  final BillFileReader _reader;
+  final ExcelEntryBuilder _entryBuilder;
+  final ExcelColumnGuesser _columnGuesser;
+  var _nextId = 0;
+  var _generation = 0;
+
+  String _id(String prefix) => '$prefix${_nextId++}';
+
+  List<ParcelEntry> _toEntries(String sourceId, List<ParsedParcel> parcels) => [
+    for (final parcel in parcels)
+      ParcelEntry.fromParsed(parcel, id: _id('e'), sourceId: sourceId),
+  ];
+
+  Future<void> _onFilesAdded(
+    BillFilesAdded event,
+    Emitter<BillImportState> emit,
+  ) async {
+    if (event.files.isEmpty) {
+      return;
+    }
+    final generation = _generation;
+    emit(state.copyWith(readingCount: state.readingCount + event.files.length));
+    for (final file in event.files) {
+      final result = await _reader.read(file);
+      if (generation != _generation) {
+        return;
+      }
+      final remaining = state.readingCount - 1;
+      switch (result) {
+        case BillReadFailed(:final notices):
+          emit(
+            state.copyWith(
+              notices: [...state.notices, ...notices],
+              readingCount: remaining,
+            ),
+          );
+        case PdfBillRead(:final result, :final notices):
+          final source = BillSource(
+            id: _id('s'),
+            fileName: file.name,
+            kind: SourceKind.pdf,
+            pageCount: result.pageCount,
+            skippedRows: result.skippedRows,
+            notices: notices,
+          );
+          emit(
+            state.copyWith(
+              sources: [...state.sources, source],
+              entries: [
+                ...state.entries,
+                ..._toEntries(source.id, result.parcels),
+              ],
+              readingCount: remaining,
+            ),
+          );
+        case ExcelBillRead(:final workbook, :final mapping):
+          final source = BillSource(
+            id: _id('s'),
+            fileName: file.name,
+            kind: SourceKind.excel,
+            workbook: workbook,
+            mapping: mapping,
+          );
+          final built = _entryBuilder.build(source.sheet!, mapping);
+          emit(
+            state.copyWith(
+              sources: [
+                ...state.sources,
+                source.copyWith(skippedRows: built.skippedRows),
+              ],
+              entries: [
+                ...state.entries,
+                ..._toEntries(source.id, built.parcels),
+              ],
+              readingCount: remaining,
+            ),
+          );
+      }
+    }
+  }
+
+  void _onSourceRemoved(
+    BillSourceRemoved event,
+    Emitter<BillImportState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        sources: [
+          for (final source in state.sources)
+            if (source.id != event.sourceId) source,
+        ],
+        entries: [
+          for (final entry in state.entries)
+            if (entry.sourceId != event.sourceId) entry,
+        ],
+      ),
+    );
+  }
+
+  void _onSheetSelected(
+    ExcelSheetSelected event,
+    Emitter<BillImportState> emit,
+  ) {
+    final source = state.sourceById(event.sourceId);
+    final workbook = source?.workbook;
+    if (source == null ||
+        workbook == null ||
+        event.sheetIndex < 0 ||
+        event.sheetIndex >= workbook.sheets.length) {
+      return;
+    }
+    _rebuild(
+      source,
+      _columnGuesser.guess(workbook.sheets[event.sheetIndex], event.sheetIndex),
+      emit,
+    );
+  }
+
+  void _onMappingChanged(
+    ExcelMappingChanged event,
+    Emitter<BillImportState> emit,
+  ) {
+    final source = state.sourceById(event.sourceId);
+    if (source == null || source.kind != SourceKind.excel) {
+      return;
+    }
+    _rebuild(source, event.mapping, emit);
+  }
+
+  void _rebuild(
+    BillSource source,
+    ExcelMapping mapping,
+    Emitter<BillImportState> emit,
+  ) {
+    final updated = source.copyWith(mapping: mapping, removedRows: const {});
+    final built = _entryBuilder.build(updated.sheet!, mapping);
+    final fresh = _toEntries(source.id, built.parcels);
+    final entries = <ParcelEntry>[];
+    var inserted = false;
+    for (final entry in state.entries) {
+      if (entry.sourceId == source.id) {
+        if (!inserted) {
+          entries.addAll(fresh);
+          inserted = true;
+        }
+        continue;
+      }
+      entries.add(entry);
+    }
+    if (!inserted) {
+      final sourceIndex = state.sources.indexOf(source);
+      final insertAt = entries.indexWhere(
+        (entry) =>
+            state.sources.indexWhere((s) => s.id == entry.sourceId) >
+            sourceIndex,
+      );
+      entries.insertAll(insertAt < 0 ? entries.length : insertAt, fresh);
+    }
+    emit(
+      state.copyWith(
+        sources: [
+          for (final item in state.sources)
+            item.id == source.id
+                ? updated.copyWith(skippedRows: built.skippedRows)
+                : item,
+        ],
+        entries: entries,
+      ),
+    );
+  }
+
+  void _onEntryEdited(ParcelEntryEdited event, Emitter<BillImportState> emit) {
+    final number = normalizeTrackingNumber(event.trackingNumber);
+    if (number.isEmpty) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        entries: [
+          for (final entry in state.entries)
+            entry.id == event.entryId
+                ? entry.corrected(
+                  trackingNumber: number,
+                  carrier: event.carrier,
+                )
+                : entry,
+        ],
+      ),
+    );
+  }
+
+  void _onEntryRemoved(
+    ParcelEntryRemoved event,
+    Emitter<BillImportState> emit,
+  ) {
+    ParcelEntry? removed;
+    for (final entry in state.entries) {
+      if (entry.id == event.entryId) {
+        removed = entry;
+      }
+    }
+    if (removed == null) {
+      return;
+    }
+    final row = removed.row;
+    emit(
+      state.copyWith(
+        entries: [
+          for (final entry in state.entries)
+            if (entry.id != event.entryId) entry,
+        ],
+        sources: [
+          for (final source in state.sources)
+            source.id == removed.sourceId && row != null
+                ? source.copyWith(removedRows: {...source.removedRows, row})
+                : source,
+        ],
+      ),
+    );
+  }
+
+  void _onCleared(ImportCleared event, Emitter<BillImportState> emit) {
+    _generation++;
+    emit(const BillImportState());
+  }
+}

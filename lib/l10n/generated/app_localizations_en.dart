@@ -1,0 +1,622 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'TrackBatch';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navGuide => 'Guide';
+
+  @override
+  String get navPrivacy => 'Privacy';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get menuTooltip => 'Menu';
+
+  @override
+  String get dropZoneTitle => 'Drop PDF or Excel bills here';
+
+  @override
+  String get dropZoneSubtitle => 'Pick several files at once. Supports .pdf and .xlsx';
+
+  @override
+  String get dropZoneActive => 'Release to add the files';
+
+  @override
+  String get pickFilesButton => 'Choose files';
+
+  @override
+  String get addMoreFilesButton => 'Add files';
+
+  @override
+  String get clearAllButton => 'Clear all';
+
+  @override
+  String get clearAllConfirmTitle => 'Clear everything?';
+
+  @override
+  String get clearAllConfirmBody => 'All items and results on this page will be removed. Files on your device are not touched.';
+
+  @override
+  String get privacyNote => 'Files are read in your browser. Only the carrier and tracking number are sent to check the status.';
+
+  @override
+  String readingFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reading $count files…',
+      one: 'Reading 1 file…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileUnsupported(String fileName) {
+    return '$fileName: only .pdf and .xlsx files are supported';
+  }
+
+  @override
+  String fileTooLarge(String fileName, int limitMb) {
+    return '$fileName: the file is larger than $limitMb MB';
+  }
+
+  @override
+  String fileReadFailed(String fileName) {
+    return '$fileName: the file could not be read';
+  }
+
+  @override
+  String pdfPasswordProtected(String fileName) {
+    return '$fileName: the PDF is password protected. Save it again without a password.';
+  }
+
+  @override
+  String pdfUnreadable(String fileName) {
+    return '$fileName: the PDF could not be opened';
+  }
+
+  @override
+  String pdfNoText(String fileName) {
+    return '$fileName: no text found, it may be a scanned image (OCR is not supported yet)';
+  }
+
+  @override
+  String pdfPageNoText(String fileName, int page) {
+    return '$fileName page $page: no text, it may be a scanned image';
+  }
+
+  @override
+  String pdfPageUnreadable(String fileName, int page) {
+    return '$fileName page $page: the page could not be read';
+  }
+
+  @override
+  String pdfNoTrackingNumbers(String fileName) {
+    return '$fileName: no supported tracking numbers found';
+  }
+
+  @override
+  String xlsxUnreadable(String fileName) {
+    return '$fileName: the Excel file could not be opened (.xlsx is supported)';
+  }
+
+  @override
+  String xlsxNoSheets(String fileName) {
+    return '$fileName: no sheet contains data';
+  }
+
+  @override
+  String skippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Skipped $count non-parcel rows',
+      one: 'Skipped 1 non-parcel row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sourcePdfLabel(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    return 'PDF · $_temp0';
+  }
+
+  @override
+  String sourceExcelLabel(String sheet) {
+    return 'Excel · sheet $sheet';
+  }
+
+  @override
+  String get removeSourceTooltip => 'Remove this bill';
+
+  @override
+  String get summaryTotal => 'Total';
+
+  @override
+  String get summaryDelivered => 'Delivered';
+
+  @override
+  String get summaryInTransit => 'On the way';
+
+  @override
+  String get summaryNeedsAttention => 'Needs review';
+
+  @override
+  String get summaryNotChecked => 'Not checked';
+
+  @override
+  String get excelMappingTitle => 'Column settings';
+
+  @override
+  String get excelSheetLabel => 'Sheet';
+
+  @override
+  String get excelHeaderRowLabel => 'Header row';
+
+  @override
+  String get excelNoHeaderRow => 'No header row';
+
+  @override
+  String excelRowNumber(int row) {
+    return 'Row $row';
+  }
+
+  @override
+  String get excelTrackingColumnLabel => 'Tracking number column';
+
+  @override
+  String get excelCarrierColumnLabel => 'Carrier column';
+
+  @override
+  String get excelNoCarrierColumn => 'No carrier column';
+
+  @override
+  String get excelNoColumnSelected => 'Not selected';
+
+  @override
+  String get excelDefaultCarrierLabel => 'Carrier for the whole file';
+
+  @override
+  String get excelDefaultCarrierNone => 'Guess from the number format';
+
+  @override
+  String excelColumnOption(String column, String header) {
+    return '$column: $header';
+  }
+
+  @override
+  String get excelChooseTrackingColumn => 'Choose the tracking number column to read the items';
+
+  @override
+  String get sectionBills => 'Imported bills';
+
+  @override
+  String get sectionParcels => 'Parcels';
+
+  @override
+  String checkAllButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check all statuses ($count)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retryFailedButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Retry failed items ($count)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadExcelButton => 'Download Excel';
+
+  @override
+  String checkingProgress(int done, int total) {
+    return 'Checking $done/$total';
+  }
+
+  @override
+  String checkFinished(int done, int total) {
+    return 'Checked $done/$total';
+  }
+
+  @override
+  String get nothingToCheck => 'Nothing is ready to check. Fix the items that need review first.';
+
+  @override
+  String get trackingNotConfiguredBanner => 'Tracking service is not set up. You can still import, review, export Excel and open carrier websites.';
+
+  @override
+  String trackingPartiallyConfigured(String carriers) {
+    return 'Tracking service is not set up for $carriers';
+  }
+
+  @override
+  String get serviceInfoFailed => 'Cannot reach the server. You can still import and export files.';
+
+  @override
+  String get retryButton => 'Try again';
+
+  @override
+  String get blockingQuotaExceeded => 'Today\'s check quota is used up. Checked items stay on screen. Try the rest tomorrow.';
+
+  @override
+  String get blockingRateLimited => 'Too many requests. Wait a moment and retry.';
+
+  @override
+  String get blockingServiceUnavailable => 'The tracking service is temporarily unavailable. Retry the failed items later.';
+
+  @override
+  String get blockingNetwork => 'Cannot reach the server. Check your connection and try again.';
+
+  @override
+  String quotaInfo(int used, int limit) {
+    return 'Quota used today $used/$limit';
+  }
+
+  @override
+  String get searchHint => 'Search tracking number';
+
+  @override
+  String get filterBillLabel => 'Bill';
+
+  @override
+  String get filterCarrierLabel => 'Carrier';
+
+  @override
+  String get filterStatusLabel => 'Status';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get viewGroupedByBill => 'By bill';
+
+  @override
+  String get viewAllInOne => 'One list';
+
+  @override
+  String get noResultsForFilter => 'No items match the filters';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String resultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get columnTrackingNumber => 'Tracking number';
+
+  @override
+  String get columnCarrier => 'Carrier';
+
+  @override
+  String get columnStatus => 'Status';
+
+  @override
+  String get columnEventTime => 'Event time';
+
+  @override
+  String get columnCheckedAt => 'Checked at';
+
+  @override
+  String get columnSource => 'Source';
+
+  @override
+  String get carrierFlash => 'Flash Express';
+
+  @override
+  String get carrierThailandPost => 'Thailand Post';
+
+  @override
+  String get carrierUnknown => 'Unknown carrier';
+
+  @override
+  String carrierUnsupported(String label) {
+    return '$label (not supported)';
+  }
+
+  @override
+  String get statusInfoReceived => 'Info received';
+
+  @override
+  String get statusInTransit => 'In transit';
+
+  @override
+  String get statusOutForDelivery => 'Out for delivery';
+
+  @override
+  String get statusAwaitingPickup => 'Awaiting pickup';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusDeliveryFailed => 'Delivery failed';
+
+  @override
+  String get statusReturning => 'Returning to sender';
+
+  @override
+  String get statusException => 'Exception';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get statusNotFound => 'Not found';
+
+  @override
+  String get statusUnknown => 'Unknown status';
+
+  @override
+  String get statusNotChecked => 'Not checked';
+
+  @override
+  String get statusChecking => 'Checking';
+
+  @override
+  String get statusCheckFailed => 'Check failed';
+
+  @override
+  String get statusNeedsReview => 'Needs review';
+
+  @override
+  String get errorInvalidNumber => 'Invalid tracking number';
+
+  @override
+  String get errorUnsupportedCarrier => 'This carrier is not supported';
+
+  @override
+  String get errorNotConfigured => 'Tracking service is not set up';
+
+  @override
+  String get errorQuotaExceeded => 'Daily quota exceeded';
+
+  @override
+  String get errorProviderUnavailable => 'Tracking service unavailable';
+
+  @override
+  String get errorProviderRejected => 'The provider rejected this number';
+
+  @override
+  String get errorProviderRateLimited => 'The provider is rate limiting, try again';
+
+  @override
+  String get errorProviderPending => 'The provider is still fetching data, retry soon';
+
+  @override
+  String get errorTimeout => 'Timed out';
+
+  @override
+  String get errorNetwork => 'Cannot reach the server';
+
+  @override
+  String get errorRateLimited => 'Too many requests';
+
+  @override
+  String get errorUnknown => 'Something went wrong';
+
+  @override
+  String get issueUnknownCarrier => 'Unknown carrier, choose one for this row';
+
+  @override
+  String issueUnsupportedCarrier(String label) {
+    return 'Carrier $label cannot be checked yet';
+  }
+
+  @override
+  String get issueInvalidNumber => 'The number does not match the chosen carrier';
+
+  @override
+  String issueCarrierMismatch(String label) {
+    return 'The carrier label in the file ($label) does not match the number';
+  }
+
+  @override
+  String get issuePrecisionLost => 'Excel rounded this number and lost digits. Compare with the original and fix it.';
+
+  @override
+  String get issueLeadingZerosMaybeLost => 'Leading zeros may be missing. Compare with the original.';
+
+  @override
+  String get issueLeadingZerosRestored => 'Leading zeros were restored from the cell format';
+
+  @override
+  String issueDuplicate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This number is on $count rows and is checked once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originPdfPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String originExcelRow(int row) {
+    return 'Row $row';
+  }
+
+  @override
+  String get editEntryTitle => 'Edit item';
+
+  @override
+  String get editTrackingNumberLabel => 'Tracking number';
+
+  @override
+  String get editCarrierLabel => 'Carrier';
+
+  @override
+  String get saveButton => 'Save';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get editButton => 'Edit';
+
+  @override
+  String get removeEntryConfirmTitle => 'Remove this item?';
+
+  @override
+  String removeEntryConfirmBody(String trackingNumber) {
+    return '$trackingNumber will not be checked and will not appear in the PDF export';
+  }
+
+  @override
+  String get removeButton => 'Remove';
+
+  @override
+  String get trackingNumberRequired => 'Enter a tracking number';
+
+  @override
+  String get detailTitle => 'Parcel details';
+
+  @override
+  String get detailSource => 'Source';
+
+  @override
+  String get detailCurrentStatus => 'Current status';
+
+  @override
+  String get detailTimeline => 'Event history';
+
+  @override
+  String get detailOnlyLatest => 'The carrier only provided the latest event';
+
+  @override
+  String get detailNoEvents => 'No events from the carrier yet';
+
+  @override
+  String get detailNotCheckedYet => 'Not checked yet. Use “Check all statuses” to see the result.';
+
+  @override
+  String detailCheckedAt(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String get detailFromCache => 'From cache';
+
+  @override
+  String detailStatusFromCarrier(String text) {
+    return 'Carrier says: $text';
+  }
+
+  @override
+  String get openCarrierWebsite => 'Open carrier website';
+
+  @override
+  String get openOfficialSearch => 'Open official search page';
+
+  @override
+  String get copyTrackingNumber => 'Copy number';
+
+  @override
+  String copiedTrackingNumber(String trackingNumber) {
+    return 'Copied $trackingNumber';
+  }
+
+  @override
+  String get closeButton => 'Close';
+
+  @override
+  String get noDirectLinkHint => 'No direct link for this carrier. Copy the number and paste it on the official search page.';
+
+  @override
+  String get carrierLinksUnavailable => 'No website link for this carrier yet';
+
+  @override
+  String get noEntriesTitle => 'No tracking numbers yet';
+
+  @override
+  String get noEntriesBody => 'Check the notes on each file, or see the guide for fixes';
+
+  @override
+  String get exportFailed => 'Could not create the Excel file';
+
+  @override
+  String exportReady(String fileName) {
+    return 'Downloaded $fileName';
+  }
+
+  @override
+  String get exportColumnNo => 'No.';
+
+  @override
+  String get exportColumnBill => 'Bill';
+
+  @override
+  String get exportColumnPage => 'Page';
+
+  @override
+  String get exportColumnBillLabel => 'Carrier label on bill';
+
+  @override
+  String get exportColumnStatus => 'Status';
+
+  @override
+  String get exportColumnDetail => 'Details';
+
+  @override
+  String get exportColumnEventTime => 'Latest event time';
+
+  @override
+  String get exportColumnCheckedAt => 'Checked at';
+
+  @override
+  String get exportColumnNote => 'Note';
+
+  @override
+  String exportEditedNumber(String trackingNumber) {
+    return 'Number corrected to $trackingNumber';
+  }
+
+  @override
+  String get exportRemovedRow => 'Not checked (removed from the list)';
+
+  @override
+  String get loading => 'Loading…';
+
+  @override
+  String get noValue => '—';
+}

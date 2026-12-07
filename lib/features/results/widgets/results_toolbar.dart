@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/atoms/app_text_field.dart';
+import '../../bill_import/domain/bill_source.dart';
+import '../domain/result_row.dart';
+import '../domain/results_filter.dart';
+import 'result_texts.dart';
+
+class ResultsToolbar extends StatefulWidget {
+  const ResultsToolbar({
+    super.key,
+    required this.filter,
+    required this.sources,
+    required this.onSearch,
+    required this.onSourceSelected,
+    required this.onCarrierSelected,
+    required this.onGroupSelected,
+    required this.onViewSelected,
+  });
+
+  final ResultsFilter filter;
+  final List<BillSource> sources;
+  final ValueChanged<String> onSearch;
+  final ValueChanged<String?> onSourceSelected;
+  final ValueChanged<CarrierFilter> onCarrierSelected;
+  final ValueChanged<StatusGroup?> onGroupSelected;
+  final ValueChanged<ResultsView> onViewSelected;
+
+  @override
+  State<ResultsToolbar> createState() => _ResultsToolbarState();
+}
+
+class _ResultsToolbarState extends State<ResultsToolbar> {
+  late final TextEditingController _search = TextEditingController(
+    text: widget.filter.query,
+  );
+
+  @override
+  void didUpdateWidget(ResultsToolbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filter.query != _search.text) {
+      _search.text = widget.filter.query;
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  String _sourceName(BillSource source) => switch (source.kind) {
+    SourceKind.pdf => source.fileName,
+    SourceKind.excel => '${source.fileName} · ${source.sheetName ?? ''}',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final filter = widget.filter;
+    final desktop = AppBreakpoints.isDesktop(context);
+    final fieldWidth = desktop ? 200.0 : double.infinity;
+    final sourceIds = {for (final source in widget.sources) source.id};
+    final selectedSource =
+        sourceIds.contains(filter.sourceId) ? filter.sourceId ?? '' : '';
+
+    return Wrap(
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.md,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SizedBox(
+          width: desktop ? 240 : double.infinity,
+          child: AppTextField(
+            controller: _search,
+            hint: l10n.searchHint,
+            prefixIcon: Icons.search,
+            onChanged: widget.onSearch,
+          ),
+        ),
+        SizedBox(
+          width: fieldWidth,
+          child: DropdownButtonFormField<String>(
+            value: selectedSource,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.filterBillLabel),
+            items: [
+              DropdownMenuItem(value: '', child: Text(l10n.filterAll)),
+              for (final source in widget.sources)
+                DropdownMenuItem(
+                  value: source.id,
+                  child: Text(
+                    _sourceName(source),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged:
+                (value) => widget.onSourceSelected(
+                  value == null || value.isEmpty ? null : value,
+                ),
+          ),
+        ),
+        SizedBox(
+          width: fieldWidth,
+          child: DropdownButtonFormField<CarrierFilter>(
+            value: filter.carrier,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.filterCarrierLabel),
+            items: [
+              for (final option in CarrierFilter.values)
+                DropdownMenuItem(
+                  value: option,
+                  child: Text(switch (option) {
+                    CarrierFilter.all => l10n.filterAll,
+                    CarrierFilter.flash => l10n.carrierFlash,
+                    CarrierFilter.thailandPost => l10n.carrierThailandPost,
+                    CarrierFilter.other => l10n.carrierUnknown,
+                  }),
+                ),
+            ],
+            onChanged:
+                (value) => widget.onCarrierSelected(value ?? CarrierFilter.all),
+          ),
+        ),
+        SizedBox(
+          width: fieldWidth,
+          child: DropdownButtonFormField<String>(
+            value: filter.group?.name ?? '',
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.filterStatusLabel),
+            items: [
+              DropdownMenuItem(value: '', child: Text(l10n.filterAll)),
+              for (final group in StatusGroup.values)
+                DropdownMenuItem(
+                  value: group.name,
+                  child: Text(l10n.groupLabel(group)),
+                ),
+            ],
+            onChanged:
+                (value) => widget.onGroupSelected(
+                  StatusGroup.values
+                      .where((group) => group.name == value)
+                      .firstOrNull,
+                ),
+          ),
+        ),
+        SegmentedButton<ResultsView>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: ResultsView.bySource,
+              icon: const Icon(Icons.view_agenda_outlined, size: 18),
+              label: Text(l10n.viewGroupedByBill),
+            ),
+            ButtonSegment(
+              value: ResultsView.combined,
+              icon: const Icon(Icons.list, size: 18),
+              label: Text(l10n.viewAllInOne),
+            ),
+          ],
+          selected: {filter.view},
+          onSelectionChanged:
+              (selection) => widget.onViewSelected(selection.first),
+        ),
+      ],
+    );
+  }
+}

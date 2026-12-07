@@ -1,0 +1,618 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => '整单查件';
+
+  @override
+  String get navHome => '首页';
+
+  @override
+  String get navGuide => '使用指南';
+
+  @override
+  String get navPrivacy => '隐私';
+
+  @override
+  String get languageLabel => '语言';
+
+  @override
+  String get menuTooltip => '菜单';
+
+  @override
+  String get dropZoneTitle => '把 PDF 或 Excel 账单拖到这里';
+
+  @override
+  String get dropZoneSubtitle => '可一次选择多个文件，支持 .pdf 和 .xlsx';
+
+  @override
+  String get dropZoneActive => '松开即可添加文件';
+
+  @override
+  String get pickFilesButton => '选择文件';
+
+  @override
+  String get addMoreFilesButton => '添加文件';
+
+  @override
+  String get clearAllButton => '全部清除';
+
+  @override
+  String get clearAllConfirmTitle => '清除全部数据？';
+
+  @override
+  String get clearAllConfirmBody => '本页的所有项目和查询结果都会被清除，你设备上的文件不受影响。';
+
+  @override
+  String get privacyNote => '文件在浏览器中读取，只发送快递公司和单号用于查询状态。';
+
+  @override
+  String readingFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在读取 $count 个文件…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileUnsupported(String fileName) {
+    return '$fileName：只支持 .pdf 和 .xlsx 文件';
+  }
+
+  @override
+  String fileTooLarge(String fileName, int limitMb) {
+    return '$fileName：文件超过 $limitMb MB';
+  }
+
+  @override
+  String fileReadFailed(String fileName) {
+    return '$fileName：无法读取文件';
+  }
+
+  @override
+  String pdfPasswordProtected(String fileName) {
+    return '$fileName：PDF 有密码，请先另存为无密码文件';
+  }
+
+  @override
+  String pdfUnreadable(String fileName) {
+    return '$fileName：无法打开 PDF';
+  }
+
+  @override
+  String pdfNoText(String fileName) {
+    return '$fileName：没有可读取的文字，可能是扫描图片（暂不支持 OCR）';
+  }
+
+  @override
+  String pdfPageNoText(String fileName, int page) {
+    return '$fileName 第 $page 页：没有文字，可能是扫描图片';
+  }
+
+  @override
+  String pdfPageUnreadable(String fileName, int page) {
+    return '$fileName 第 $page 页：无法读取此页';
+  }
+
+  @override
+  String pdfNoTrackingNumbers(String fileName) {
+    return '$fileName：未找到支持的单号';
+  }
+
+  @override
+  String xlsxUnreadable(String fileName) {
+    return '$fileName：无法打开 Excel 文件（支持 .xlsx）';
+  }
+
+  @override
+  String xlsxNoSheets(String fileName) {
+    return '$fileName：没有包含数据的工作表';
+  }
+
+  @override
+  String skippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已跳过 $count 行非包裹项目',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sourcePdfLabel(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages 页',
+    );
+    return 'PDF · $_temp0';
+  }
+
+  @override
+  String sourceExcelLabel(String sheet) {
+    return 'Excel · 工作表 $sheet';
+  }
+
+  @override
+  String get removeSourceTooltip => '移除此账单';
+
+  @override
+  String get summaryTotal => '全部';
+
+  @override
+  String get summaryDelivered => '已签收';
+
+  @override
+  String get summaryInTransit => '运输中';
+
+  @override
+  String get summaryNeedsAttention => '需核对';
+
+  @override
+  String get summaryNotChecked => '未查询';
+
+  @override
+  String get excelMappingTitle => '列设置';
+
+  @override
+  String get excelSheetLabel => '工作表';
+
+  @override
+  String get excelHeaderRowLabel => '表头行';
+
+  @override
+  String get excelNoHeaderRow => '无表头';
+
+  @override
+  String excelRowNumber(int row) {
+    return '第 $row 行';
+  }
+
+  @override
+  String get excelTrackingColumnLabel => '单号列';
+
+  @override
+  String get excelCarrierColumnLabel => '快递公司列';
+
+  @override
+  String get excelNoCarrierColumn => '没有快递公司列';
+
+  @override
+  String get excelNoColumnSelected => '未选择';
+
+  @override
+  String get excelDefaultCarrierLabel => '整个文件使用的快递公司';
+
+  @override
+  String get excelDefaultCarrierNone => '按单号格式推断';
+
+  @override
+  String excelColumnOption(String column, String header) {
+    return '$column：$header';
+  }
+
+  @override
+  String get excelChooseTrackingColumn => '请选择单号列以读取项目';
+
+  @override
+  String get sectionBills => '已导入的账单';
+
+  @override
+  String get sectionParcels => '包裹列表';
+
+  @override
+  String checkAllButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '查询全部状态（$count）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retryFailedButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仅重试失败项（$count）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadExcelButton => '下载 Excel';
+
+  @override
+  String checkingProgress(int done, int total) {
+    return '正在查询 $done/$total';
+  }
+
+  @override
+  String checkFinished(int done, int total) {
+    return '已查询 $done/$total';
+  }
+
+  @override
+  String get nothingToCheck => '没有可查询的项目，请先修改需核对的项目。';
+
+  @override
+  String get trackingNotConfiguredBanner => '尚未设置物流查询服务。你仍可导入、核对、导出 Excel 并打开快递官网。';
+
+  @override
+  String trackingPartiallyConfigured(String carriers) {
+    return '尚未为 $carriers 设置物流查询服务';
+  }
+
+  @override
+  String get serviceInfoFailed => '无法连接服务器，仍可导入和导出文件。';
+
+  @override
+  String get retryButton => '重试';
+
+  @override
+  String get blockingQuotaExceeded => '今日查询额度已用完。已查询的项目会继续显示，其余项目请明天再试。';
+
+  @override
+  String get blockingRateLimited => '请求过于频繁，请稍后重试。';
+
+  @override
+  String get blockingServiceUnavailable => '物流查询服务暂时不可用，请稍后重试失败项。';
+
+  @override
+  String get blockingNetwork => '无法连接服务器，请检查网络后重试。';
+
+  @override
+  String quotaInfo(int used, int limit) {
+    return '今日已用额度 $used/$limit';
+  }
+
+  @override
+  String get searchHint => '搜索单号';
+
+  @override
+  String get filterBillLabel => '账单';
+
+  @override
+  String get filterCarrierLabel => '快递公司';
+
+  @override
+  String get filterStatusLabel => '状态';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get viewGroupedByBill => '按账单';
+
+  @override
+  String get viewAllInOne => '合并列表';
+
+  @override
+  String get noResultsForFilter => '没有符合筛选条件的项目';
+
+  @override
+  String get clearFilters => '清除筛选';
+
+  @override
+  String resultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get columnTrackingNumber => '单号';
+
+  @override
+  String get columnCarrier => '快递公司';
+
+  @override
+  String get columnStatus => '状态';
+
+  @override
+  String get columnEventTime => '事件时间';
+
+  @override
+  String get columnCheckedAt => '查询时间';
+
+  @override
+  String get columnSource => '来源';
+
+  @override
+  String get carrierFlash => 'Flash Express';
+
+  @override
+  String get carrierThailandPost => '泰国邮政';
+
+  @override
+  String get carrierUnknown => '未知快递公司';
+
+  @override
+  String carrierUnsupported(String label) {
+    return '$label（暂不支持）';
+  }
+
+  @override
+  String get statusInfoReceived => '已收到信息';
+
+  @override
+  String get statusInTransit => '运输中';
+
+  @override
+  String get statusOutForDelivery => '派送中';
+
+  @override
+  String get statusAwaitingPickup => '待自提';
+
+  @override
+  String get statusDelivered => '已签收';
+
+  @override
+  String get statusDeliveryFailed => '派送失败';
+
+  @override
+  String get statusReturning => '退回中';
+
+  @override
+  String get statusException => '异常';
+
+  @override
+  String get statusExpired => '信息过期';
+
+  @override
+  String get statusNotFound => '查无信息';
+
+  @override
+  String get statusUnknown => '状态未知';
+
+  @override
+  String get statusNotChecked => '未查询';
+
+  @override
+  String get statusChecking => '查询中';
+
+  @override
+  String get statusCheckFailed => '查询失败';
+
+  @override
+  String get statusNeedsReview => '需核对';
+
+  @override
+  String get errorInvalidNumber => '单号格式无效';
+
+  @override
+  String get errorUnsupportedCarrier => '暂不支持此快递公司';
+
+  @override
+  String get errorNotConfigured => '尚未设置物流查询服务';
+
+  @override
+  String get errorQuotaExceeded => '超出今日额度';
+
+  @override
+  String get errorProviderUnavailable => '物流查询服务不可用';
+
+  @override
+  String get errorProviderRejected => '服务商拒绝了此单号';
+
+  @override
+  String get errorProviderRateLimited => '服务商限制频率，请重试';
+
+  @override
+  String get errorProviderPending => '服务商正在获取数据，请稍后重试';
+
+  @override
+  String get errorTimeout => '请求超时';
+
+  @override
+  String get errorNetwork => '无法连接服务器';
+
+  @override
+  String get errorRateLimited => '请求过于频繁';
+
+  @override
+  String get errorUnknown => '发生错误';
+
+  @override
+  String get issueUnknownCarrier => '未知快递公司，请为此行选择';
+
+  @override
+  String issueUnsupportedCarrier(String label) {
+    return '暂不支持查询快递公司 $label';
+  }
+
+  @override
+  String get issueInvalidNumber => '单号格式与所选快递公司不符';
+
+  @override
+  String issueCarrierMismatch(String label) {
+    return '文件中的快递标签（$label）与单号格式不符';
+  }
+
+  @override
+  String get issuePrecisionLost => 'Excel 已对该数字四舍五入导致数据丢失，请对照原始数据修改。';
+
+  @override
+  String get issueLeadingZerosMaybeLost => '可能缺少前导 0，请对照原始数据。';
+
+  @override
+  String get issueLeadingZerosRestored => '已根据单元格格式恢复前导 0';
+
+  @override
+  String issueDuplicate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '此单号出现在 $count 行，只查询一次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originPdfPage(int page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String originExcelRow(int row) {
+    return '第 $row 行';
+  }
+
+  @override
+  String get editEntryTitle => '编辑项目';
+
+  @override
+  String get editTrackingNumberLabel => '单号';
+
+  @override
+  String get editCarrierLabel => '快递公司';
+
+  @override
+  String get saveButton => '保存';
+
+  @override
+  String get cancelButton => '取消';
+
+  @override
+  String get editButton => '编辑';
+
+  @override
+  String get removeEntryConfirmTitle => '删除此项目？';
+
+  @override
+  String removeEntryConfirmBody(String trackingNumber) {
+    return '$trackingNumber 将不会被查询，也不会出现在 PDF 导出中';
+  }
+
+  @override
+  String get removeButton => '删除';
+
+  @override
+  String get trackingNumberRequired => '请输入单号';
+
+  @override
+  String get detailTitle => '包裹详情';
+
+  @override
+  String get detailSource => '来源';
+
+  @override
+  String get detailCurrentStatus => '当前状态';
+
+  @override
+  String get detailTimeline => '物流轨迹';
+
+  @override
+  String get detailOnlyLatest => '快递公司只提供了最新事件';
+
+  @override
+  String get detailNoEvents => '快递公司暂无事件';
+
+  @override
+  String get detailNotCheckedYet => '尚未查询，点击“查询全部状态”查看结果。';
+
+  @override
+  String detailCheckedAt(String time) {
+    return '查询于 $time';
+  }
+
+  @override
+  String get detailFromCache => '来自缓存';
+
+  @override
+  String detailStatusFromCarrier(String text) {
+    return '快递公司信息：$text';
+  }
+
+  @override
+  String get openCarrierWebsite => '打开快递官网';
+
+  @override
+  String get openOfficialSearch => '打开官方查询页';
+
+  @override
+  String get copyTrackingNumber => '复制单号';
+
+  @override
+  String copiedTrackingNumber(String trackingNumber) {
+    return '已复制 $trackingNumber';
+  }
+
+  @override
+  String get closeButton => '关闭';
+
+  @override
+  String get noDirectLinkHint => '此快递公司没有直达链接，请复制单号后粘贴到官方查询页。';
+
+  @override
+  String get carrierLinksUnavailable => '暂无此快递公司的网站链接';
+
+  @override
+  String get noEntriesTitle => '还没有单号';
+
+  @override
+  String get noEntriesBody => '请查看每个文件的提示，或参阅使用指南';
+
+  @override
+  String get exportFailed => '无法生成 Excel 文件';
+
+  @override
+  String exportReady(String fileName) {
+    return '已下载 $fileName';
+  }
+
+  @override
+  String get exportColumnNo => '序号';
+
+  @override
+  String get exportColumnBill => '账单';
+
+  @override
+  String get exportColumnPage => '页码';
+
+  @override
+  String get exportColumnBillLabel => '账单上的快递标签';
+
+  @override
+  String get exportColumnStatus => '状态';
+
+  @override
+  String get exportColumnDetail => '详情';
+
+  @override
+  String get exportColumnEventTime => '最新事件时间';
+
+  @override
+  String get exportColumnCheckedAt => '查询时间';
+
+  @override
+  String get exportColumnNote => '备注';
+
+  @override
+  String exportEditedNumber(String trackingNumber) {
+    return '单号已更正为 $trackingNumber';
+  }
+
+  @override
+  String get exportRemovedRow => '未查询（已从列表删除）';
+
+  @override
+  String get loading => '加载中…';
+
+  @override
+  String get noValue => '—';
+}

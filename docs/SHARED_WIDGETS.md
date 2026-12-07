@@ -1,0 +1,86 @@
+# Widget กลาง
+
+widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/shared/widgets/` แยกเป็นสองระดับ
+
+- `atoms/` ชิ้นเล็กที่สุด ไม่รู้จักฟีเจอร์ใด รับข้อความและ callback จากภายนอก
+- `composites/` ประกอบจาก atoms เป็นรูปแบบ UI ที่ใช้ซ้ำ เช่น dialog ยืนยัน กล่องข้อผิดพลาด
+
+ค่าสี ระยะ มุมโค้ง และ breakpoint อยู่ที่ `lib/core/theme/app_theme.dart` (`AppColors`, `AppSpacing`, `AppRadius`, `AppBreakpoints.desktop = 900`) ใช้ค่าจากที่นี่แทนตัวเลขตรง ๆ
+
+## กติกา
+
+- widget กลางไม่เรียก `context.l10n` และไม่อ่าน BLoC ผู้เรียกส่งข้อความที่แปลแล้วเข้ามา ทำให้ใช้ได้ทุกฟีเจอร์และทดสอบง่าย
+- ถ้า UI แบบเดียวกันเกิดในฟีเจอร์ที่สอง ให้ย้ายมาไว้ที่นี่แทนการคัดลอก
+- widget ที่ผูกกับฟีเจอร์เดียว (เช่นแถวผลลัพธ์) อยู่ใน `features/<ฟีเจอร์>/widgets/`
+- ทุกปุ่มที่มีแค่ไอคอนต้องมี tooltip ที่แปลแล้ว เพื่อ screen reader และ E2E
+
+## Atoms
+
+| Widget | ใช้เมื่อ | พารามิเตอร์หลัก |
+| --- | --- | --- |
+| `AppButton` | ปุ่มทุกแบบในแอป | `label`, `onPressed` (null = ปิด), `icon`, `variant` (`primary`, `secondary`, `text`, `danger`), `busy` (แสดงวงหมุนและปิดปุ่ม), `expand` (เต็มความกว้าง) |
+| `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `monospace` (เลขพัสดุ), `textCapitalization` |
+| `StatusBadge` | ป้ายสถานะสั้น ๆ | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
+| `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
+
+```dart
+AppButton(
+  label: l10n.checkAllButton(count),
+  icon: Icons.local_shipping_outlined,
+  busy: progress?.running ?? false,
+  onPressed: count > 0 ? onCheck : null,
+);
+
+StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
+```
+
+## Composites
+
+| Widget | ใช้เมื่อ | พารามิเตอร์หลัก |
+| --- | --- | --- |
+| `ConfirmDialog` | ถามก่อนทำสิ่งที่ย้อนไม่ได้ | `ConfirmDialog.show(context, title:, body:, confirmLabel:, cancelLabel:, destructive:)` คืน `Future<bool>` |
+| `ErrorBox` | แถบข้อผิดพลาด คำเตือน หรือข้อมูล | `message`, `details` (รายการย่อย), `tone` (`error`, `warning`, `info`), `actionLabel` + `onAction`, `onDismiss` + `dismissTooltip` |
+| `EmptyState` | ยังไม่มีข้อมูล หรือกรองแล้วไม่พบ | `icon`, `title`, `body`, `action` |
+| `LanguageMenu<T>` | เมนูเลือกภาษา | `current`, `options` (`LanguageOption(value:, label:)`), `tooltip`, `onSelected` |
+
+```dart
+final confirmed = await ConfirmDialog.show(
+  context,
+  title: l10n.clearAllConfirmTitle,
+  body: l10n.clearAllConfirmBody,
+  confirmLabel: l10n.clearAllButton,
+  cancelLabel: l10n.cancelButton,
+  destructive: true,
+);
+
+ErrorBox(
+  message: l10n.serviceInfoFailed,
+  tone: ErrorBoxTone.warning,
+  actionLabel: l10n.retryButton,
+  onAction: () => context.read<ServiceInfoCubit>().load(),
+);
+```
+
+## ตัวอย่างการใช้ในฟีเจอร์
+
+| ฟีเจอร์ | widget กลางที่ใช้ |
+| --- | --- |
+| `bill_import/widgets/file_drop_zone.dart` | `AppButton`, `LoadingIndicator` (กำลังอ่านไฟล์) |
+| `bill_import/widgets/import_notices_panel.dart` | `ErrorBox` แสดงไฟล์และหน้าที่อ่านไม่ได้ |
+| `bill_import/widgets/edit_entry_dialog.dart` | `AppTextField`, `AppButton` |
+| `tracking/widgets/service_banner.dart` | `ErrorBox` แถบยังไม่ตั้งค่าบริการ โควตา และข้อผิดพลาด |
+| `tracking/widgets/check_actions_bar.dart` | `AppButton`, `ErrorBox` |
+| `results/widgets/result_row_views.dart` | `StatusBadge` |
+| `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา) |
+| `results/widgets/parcel_detail_view.dart` | `StatusBadge`, `AppButton`, `ErrorBox` |
+| `results/widgets/carrier_links.dart` | `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข) |
+| `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState` |
+| `track_page/widgets/track_app_bar.dart` | `LanguageMenu<AppLanguage>` |
+
+## เพิ่ม widget กลางใหม่
+
+1. เลือกระดับ: ไม่ประกอบจาก widget กลางอื่น → `atoms/` ประกอบจาก atoms หรือเป็นรูปแบบทั้งชุด → `composites/`
+2. รับข้อความทั้งหมดเป็นพารามิเตอร์ ใช้ค่าจาก `app_theme.dart`
+3. ทำงานได้ทั้งมือถือและเดสก์ท็อป (ทดสอบที่ 390 และ 1280 px)
+4. ไม่ใส่คอมเมนต์อธิบายในโค้ด ถ้าต้องอธิบายให้เพิ่มในเอกสารนี้
+5. เพิ่มแถวในตารางข้างบน

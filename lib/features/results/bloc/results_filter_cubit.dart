@@ -1,0 +1,29 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../domain/result_row.dart';
+import '../domain/results_filter.dart';
+
+class ResultsFilterCubit extends Cubit<ResultsFilter> {
+  ResultsFilterCubit() : super(const ResultsFilter());
+
+  void search(String query) => emit(state.copyWith(query: query));
+
+  void selectSource(String? sourceId) =>
+      emit(state.copyWith(sourceId: () => sourceId));
+
+  void selectCarrier(CarrierFilter carrier) =>
+      emit(state.copyWith(carrier: carrier));
+
+  void selectGroup(StatusGroup? group) =>
+      emit(state.copyWith(group: () => group));
+
+  void selectView(ResultsView view) => emit(state.copyWith(view: view));
+
+  void sourceRemoved(String sourceId) {
+    if (state.sourceId == sourceId) {
+      emit(state.copyWith(sourceId: () => null));
+    }
+  }
+
+  void clearFilters() => emit(ResultsFilter(view: state.view));
+}

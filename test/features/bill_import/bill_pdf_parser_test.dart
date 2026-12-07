@@ -1,0 +1,114 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/bill_pdf_parser.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_line_builder.dart';
+import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
+
+import '../../helpers/fixtures.dart';
+
+PdfTextItem item(String text, double x, double y, {double width = 0}) =>
+    PdfTextItem(text: text, x: x, y: y, width: width, height: 10);
+
+PdfDocumentText document(List<List<PdfTextItem>> pages) => PdfDocumentText(
+  pageCount: pages.length,
+  pages: [
+    for (var index = 0; index < pages.length; index++)
+      PdfPageText(number: index + 1, items: pages[index]),
+  ],
+);
+
+void main() {
+  const parser = BillPdfParser();
+
+  test('synthetic bill pairs numbers with labels and skips box rows', () {
+    final result = parser.parse(pdfFixtureText('synthetic_bill.pdf'));
+    final byNumber = {for (final p in result.parcels) p.trackingNumber: p};
+    expect(result.parcels, hasLength(6));
+    expect(result.skippedRows, 2);
+    expect(byNumber['TH10001SYN0001']!.carrier, Carrier.flash);
+    expect(byNumber['TH10001SYN0001']!.carrierLabel, 'FLASH');
+    expect(byNumber['TH10001SYN0001']!.page, 1);
+    expect(byNumber['EF000000001TH']!.carrier, Carrier.thailandPost);
+    expect(byNumber['TH10004SYN0004']!.page, 2);
+    expect(byNumber['EF000000002TH']!.carrier, Carrier.thailandPost);
+    expect(byNumber['EF000000002TH']!.originalText, 'EF 000000002 TH');
+    final kerry = byNumber['KEXSYN000000001']!;
+    expect(kerry.carrier, isNull);
+    expect(kerry.carrierLabel, 'KERRY');
+    expect(result.emptyPages, isEmpty);
+  });
+
+  test('image-only PDF reports no text', () {
+    final result = parser.parse(pdfFixtureText('scanned_bill.pdf'));
+    expect(result.parcels, isEmpty);
+    expect(result.hasText, isFalse);
+    expect(result.emptyPages, [1]);
+  });
+
+  test('mixed PDF keeps good pages and reports the empty page', () {
+    final result = parser.parse(pdfFixtureText('mixed_bill.pdf'));
+    expect(result.parcels.single.trackingNumber, 'TH10005SYN0005');
+    expect(result.emptyPages, [2]);
+    expect(result.hasText, isTrue);
+  });
+
+  test('line builder groups items by baseline and orders them by x', () {
+    final lines = const PdfLineBuilder().build(
+      PdfPageText(
+        number: 1,
+        items: [
+          item('FLASH', 100, 500.4),
+          item('1. TH10001SYN0001', 10, 500, width: 60),
+          item('น้ำหนัก:', 10, 488, width: 20),
+          item('1.00 Kg', 100, 488, width: 20),
+        ],
+      ),
+    );
+    expect(lines.map((l) => l.text), [
+      '1. TH10001SYN0001 FLASH',
+      'น้ำหนัก: 1.00 Kg',
+    ]);
+  });
+
+  test('tolerates uneven spacing inside numbers and between columns', () {
+    final tokens = BillPdfParser.findTrackingTokens(
+      '3.   TH10001 SYN0001      FLASH   EF 0000 00001 TH',
+    );
+    expect(tokens.map((t) => t.number), ['TH10001SYN0001', 'EF000000001TH']);
+  });
+
+  test('does not glue a trailing quantity onto a complete number', () {
+    final tokens = BillPdfParser.findTrackingTokens('TH10001SYN0001 2 ชิ้น');
+    expect(tokens.single.number, 'TH10001SYN0001');
+  });
+
+  test('label that disagrees with the number format is flagged', () {
+    final result = parser.parse(
+      document([
+        [item('1. EF000000001TH', 10, 500, width: 60), item('FLASH', 100, 500)],
+      ]),
+    );
+    final parcel = result.parcels.single;
+    expect(parcel.carrier, Carrier.flash);
+    expect(parcel.flags, contains(EntryFlag.labelMismatch));
+  });
+
+  test('numbers outside numbered records are read line by line', () {
+    final result = parser.parse(
+      document([
+        [
+          item('Tracking list', 10, 600, width: 40),
+          item('TH10001SYN0001', 10, 580, width: 60),
+          item('Flash', 100, 580),
+          item('EF000000001TH', 10, 560, width: 60),
+        ],
+      ]),
+    );
+    expect(result.parcels.map((p) => p.carrier), [
+      Carrier.flash,
+      Carrier.thailandPost,
+    ]);
+    expect(result.skippedRows, 0);
+  });
+}

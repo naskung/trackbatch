@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/l10n/app_formats.dart';
+import '../../../core/l10n/carrier_names.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/atoms/status_badge.dart';
+import '../domain/result_row.dart';
+import 'result_texts.dart';
+
+const _numberStyle = TextStyle(
+  fontWeight: FontWeight.w600,
+  fontFeatures: [FontFeature.tabularFigures()],
+  letterSpacing: 0.2,
+);
+
+String _sourceText(ResultRow row) {
+  final sheet = row.source.sheetName;
+  return sheet == null
+      ? row.source.fileName
+      : '${row.source.fileName} · $sheet';
+}
+
+class ResultsTableHeader extends StatelessWidget {
+  const ResultsTableHeader({super.key, required this.showSource});
+
+  final bool showSource;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: AppColors.muted,
+      fontWeight: FontWeight.w600,
+    );
+    Widget cell(String text, int flex) => Expanded(
+      flex: flex,
+      child: Text(text, style: style, overflow: TextOverflow.ellipsis),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm + 2,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.neutralSoft,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          cell(l10n.columnTrackingNumber, 18),
+          cell(l10n.columnCarrier, 12),
+          cell(l10n.columnStatus, 30),
+          cell(l10n.columnEventTime, 13),
+          cell(l10n.columnCheckedAt, 13),
+          if (showSource) cell(l10n.columnSource, 14),
+          const SizedBox(width: 40),
+        ],
+      ),
+    );
+  }
+}
+
+class ResultTableRow extends StatelessWidget {
+  const ResultTableRow({
+    super.key,
+    required this.row,
+    required this.showSource,
+    required this.formats,
+    required this.onTap,
+    required this.onOpenCarrier,
+  });
+
+  final ResultRow row;
+  final bool showSource;
+  final AppFormats formats;
+  final VoidCallback onTap;
+  final VoidCallback onOpenCarrier;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final (label, tone) = l10n.rowStatus(row);
+    final detail = l10n.rowDetail(row);
+    final eventTime = row.latestEvent?.time;
+    final checkedAt = row.result?.checkedAt;
+    final muted = textTheme.bodySmall;
+    return Material(
+      color: AppColors.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm + 2,
+          ),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 18,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(row.entry.trackingNumber, style: _numberStyle),
+                    Text(l10n.rowOrigin(row), style: muted),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 12,
+                child: Text(
+                  l10n.carrierDisplay(
+                    row.entry.carrier,
+                    row.entry.carrierLabel,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Expanded(
+                flex: 30,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StatusBadge(label: label, tone: tone),
+                      if (detail.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            detail,
+                            style: muted,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 13,
+                child: Text(
+                  eventTime == null
+                      ? l10n.noValue
+                      : formats.dateTime(eventTime),
+                  style: muted,
+                ),
+              ),
+              Expanded(
+                flex: 13,
+                child: Text(
+                  checkedAt == null
+                      ? l10n.noValue
+                      : formats.dateTime(checkedAt),
+                  style: muted,
+                ),
+              ),
+              if (showSource)
+                Expanded(
+                  flex: 14,
+                  child: Text(
+                    _sourceText(row),
+                    style: muted,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              SizedBox(
+                width: 40,
+                child: IconButton(
+                  tooltip: l10n.openCarrierWebsite,
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  onPressed: row.entry.carrier == null ? null : onOpenCarrier,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ResultListTile extends StatelessWidget {
+  const ResultListTile({
+    super.key,
+    required this.row,
+    required this.showSource,
+    required this.formats,
+    required this.onTap,
+  });
+
+  final ResultRow row;
+  final bool showSource;
+  final AppFormats formats;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final (label, tone) = l10n.rowStatus(row);
+    final detail = l10n.rowDetail(row);
+    final eventTime = row.latestEvent?.time;
+    final meta = [
+      l10n.carrierDisplay(row.entry.carrier, row.entry.carrierLabel),
+      l10n.rowOrigin(row),
+      if (showSource) _sourceText(row),
+      if (eventTime != null) formats.dateTime(eventTime),
+    ].where((part) => part.isNotEmpty).join(' · ');
+    return Material(
+      color: AppColors.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(row.entry.trackingNumber, style: _numberStyle),
+                        StatusBadge(label: label, tone: tone),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(meta, style: textTheme.bodySmall),
+                    if (detail.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          detail,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.ink,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SourceGroupHeader extends StatelessWidget {
+  const SourceGroupHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.medium),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: textTheme.titleSmall,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (subtitle.isNotEmpty) Text(subtitle, style: textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.sm),
+          child,
+        ],
+      ),
+    );
+  }
+}

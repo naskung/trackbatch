@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../core/browser/browser_services.dart';
+import '../core/l10n/app_language.dart';
+import '../core/l10n/l10n.dart';
+import '../core/l10n/language_cubit.dart';
+import '../core/theme/app_theme.dart';
+import '../features/bill_import/bloc/bill_import_bloc.dart';
+import '../features/export/bloc/export_cubit.dart';
+import '../features/results/bloc/results_filter_cubit.dart';
+import '../features/track_page/track_page.dart';
+import '../features/tracking/bloc/service_info_cubit.dart';
+import '../features/tracking/bloc/tracking_check_bloc.dart';
+import 'app_dependencies.dart';
+
+class TrackBatchApp extends StatelessWidget {
+  const TrackBatchApp({super.key, required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  @override
+  Widget build(BuildContext context) {
+    final browser = dependencies.browser;
+    final repository = dependencies.trackingRepository;
+    return RepositoryProvider<BrowserServices>.value(
+      value: browser,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => LanguageCubit(browser.languagePreference),
+          ),
+          BlocProvider(create: (_) => ServiceInfoCubit(repository)..load()),
+          BlocProvider(
+            create: (_) => BillImportBloc(reader: dependencies.fileReader),
+          ),
+          BlocProvider(
+            create: (_) => TrackingCheckBloc(repository: repository),
+          ),
+          BlocProvider(create: (_) => ResultsFilterCubit()),
+          BlocProvider(create: (_) => ExportCubit(saver: browser.fileSaver)),
+        ],
+        child: BlocBuilder<LanguageCubit, AppLanguage>(
+          builder:
+              (context, language) => MaterialApp(
+                debugShowCheckedModeBanner: false,
+                onGenerateTitle: (context) => context.l10n.appTitle,
+                theme: AppTheme.light(),
+                locale: language.locale,
+                supportedLocales: [
+                  for (final option in AppLanguage.values) option.locale,
+                ],
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                home: TrackPage(maxFileMb: dependencies.maxFileMb),
+              ),
+        ),
+      ),
+    );
+  }
+}

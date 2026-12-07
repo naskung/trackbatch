@@ -1,0 +1,49 @@
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
+
+import 'pdf_document_text.dart';
+import 'pdf_text_extractor.dart';
+
+PdfTextExtractor createPdfTextExtractor() => _WebPdfTextExtractor();
+
+extension type _PdfBridge._(JSObject _) implements JSObject {
+  external JSPromise<JSString> extractText(JSUint8Array data);
+}
+
+class _WebPdfTextExtractor implements PdfTextExtractor {
+  Future<_PdfBridge>? _bridge;
+
+  Future<_PdfBridge> _load() {
+    return _bridge ??= () async {
+      final url =
+          Uri.parse(web.document.baseURI).resolve('pdf_bridge.js').toString();
+      final module = await importModule(url.toJS).toDart;
+      return module as _PdfBridge;
+    }();
+  }
+
+  @override
+  Future<PdfDocumentText> extract(Uint8List bytes) async {
+    final _PdfBridge bridge;
+    try {
+      bridge = await _load();
+    } on Object {
+      _bridge = null;
+      throw const PdfExtractException(PdfFailure.unavailable);
+    }
+    final JSString result;
+    try {
+      result = await bridge.extractText(bytes.toJS).toDart;
+    } on Object {
+      throw const PdfExtractException(PdfFailure.invalid);
+    }
+    final json = jsonDecode(result.toDart);
+    if (json is! Map<String, Object?>) {
+      throw const PdfExtractException(PdfFailure.invalid);
+    }
+    return PdfDocumentText.fromJson(json);
+  }
+}

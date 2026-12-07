@@ -1,0 +1,28 @@
+import 'package:intl/intl.dart';
+
+import 'app_language.dart';
+
+class AppFormats {
+  const AppFormats(this.language);
+
+  final AppLanguage language;
+
+  String dateTime(DateTime value) {
+    final local = value.toLocal();
+    final locale = language.intlLocale;
+    final time = DateFormat.Hm(locale).format(local);
+    return switch (language) {
+      AppLanguage.th =>
+        '${DateFormat('d MMM', locale).format(local)} ${local.year + 543} $time',
+      AppLanguage.en => '${DateFormat('d MMM y', locale).format(local)}, $time',
+      AppLanguage.zhHans =>
+        '${DateFormat('y年M月d日', locale).format(local)} $time',
+    };
+  }
+
+  static String sortable(DateTime value) =>
+      DateFormat('yyyy-MM-dd HH:mm').format(value.toLocal());
+
+  String number(int value) =>
+      NumberFormat.decimalPattern(language.intlLocale).format(value);
+}

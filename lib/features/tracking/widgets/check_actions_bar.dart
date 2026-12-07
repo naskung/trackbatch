@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/atoms/app_button.dart';
+import '../../../shared/widgets/composites/error_box.dart';
+import '../bloc/tracking_check_state.dart';
+import '../domain/service_info.dart';
+
+class CheckActionsBar extends StatelessWidget {
+  const CheckActionsBar({
+    super.key,
+    required this.checkCount,
+    required this.retryCount,
+    required this.trackingEnabled,
+    required this.progress,
+    required this.blocking,
+    required this.quota,
+    required this.exporting,
+    required this.canExport,
+    required this.onCheck,
+    required this.onRetry,
+    required this.onExport,
+    required this.onClear,
+  });
+
+  final int checkCount;
+  final int retryCount;
+  final bool trackingEnabled;
+  final CheckProgress? progress;
+  final BlockingIssue? blocking;
+  final QuotaInfo? quota;
+  final bool exporting;
+  final bool canExport;
+  final VoidCallback onCheck;
+  final VoidCallback onRetry;
+  final VoidCallback onExport;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final progress = this.progress;
+    final running = progress?.running ?? false;
+    final blocking = this.blocking;
+    final quota = this.quota;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppButton(
+                  label: l10n.checkAllButton(checkCount),
+                  icon: Icons.local_shipping_outlined,
+                  busy: running,
+                  onPressed: trackingEnabled && checkCount > 0 ? onCheck : null,
+                ),
+                if (retryCount > 0 && !running)
+                  AppButton(
+                    label: l10n.retryFailedButton(retryCount),
+                    icon: Icons.refresh,
+                    variant: AppButtonVariant.secondary,
+                    onPressed: trackingEnabled ? onRetry : null,
+                  ),
+                AppButton(
+                  label: l10n.downloadExcelButton,
+                  icon: Icons.download_outlined,
+                  variant: AppButtonVariant.secondary,
+                  busy: exporting,
+                  onPressed: canExport ? onExport : null,
+                ),
+                AppButton(
+                  label: l10n.clearAllButton,
+                  icon: Icons.delete_sweep_outlined,
+                  variant: AppButtonVariant.danger,
+                  onPressed: running ? null : onClear,
+                ),
+              ],
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  running
+                      ? l10n.checkingProgress(progress.done, progress.total)
+                      : l10n.checkFinished(progress.done, progress.total),
+                  style: textTheme.bodyMedium,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress.fraction,
+                  minHeight: 6,
+                  backgroundColor: AppColors.neutralSoft,
+                ),
+              ),
+            ],
+            if (trackingEnabled && checkCount == 0 && !running) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(l10n.nothingToCheck, style: textTheme.bodySmall),
+            ],
+            if (quota != null && quota.clientLimit > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.quotaInfo(quota.clientUsedToday, quota.clientLimit),
+                style: textTheme.bodySmall,
+              ),
+            ],
+            if (blocking != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              ErrorBox(
+                message: switch (blocking) {
+                  BlockingIssue.quotaExceeded => l10n.blockingQuotaExceeded,
+                  BlockingIssue.rateLimited => l10n.blockingRateLimited,
+                  BlockingIssue.serviceUnavailable =>
+                    l10n.blockingServiceUnavailable,
+                  BlockingIssue.network => l10n.blockingNetwork,
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

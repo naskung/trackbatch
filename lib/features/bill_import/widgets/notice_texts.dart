@@ -1,0 +1,22 @@
+import '../../../core/l10n/l10n.dart';
+import '../domain/import_notice.dart';
+
+extension NoticeTexts on AppLocalizations {
+  String importNotice(ImportNotice notice, {required int maxFileMb}) {
+    final name = notice.fileName;
+    final page = notice.page ?? 0;
+    return switch (notice.kind) {
+      ImportNoticeKind.unsupportedType => fileUnsupported(name),
+      ImportNoticeKind.tooLarge => fileTooLarge(name, maxFileMb),
+      ImportNoticeKind.readFailed => fileReadFailed(name),
+      ImportNoticeKind.pdfPassword => pdfPasswordProtected(name),
+      ImportNoticeKind.pdfUnreadable => pdfUnreadable(name),
+      ImportNoticeKind.pdfNoText => pdfNoText(name),
+      ImportNoticeKind.pdfPageNoText => pdfPageNoText(name, page),
+      ImportNoticeKind.pdfPageUnreadable => pdfPageUnreadable(name, page),
+      ImportNoticeKind.pdfNoTrackingNumbers => pdfNoTrackingNumbers(name),
+      ImportNoticeKind.xlsxUnreadable => xlsxUnreadable(name),
+      ImportNoticeKind.xlsxNoSheets => xlsxNoSheets(name),
+    };
+  }
+}

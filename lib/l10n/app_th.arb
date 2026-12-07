@@ -1,0 +1,443 @@
+{
+  "@@locale": "th",
+  "appTitle": "เช็กยกบิล",
+  "navHome": "หน้าแรก",
+  "navGuide": "คู่มือ",
+  "navPrivacy": "ความเป็นส่วนตัว",
+  "languageLabel": "ภาษา",
+  "menuTooltip": "เมนู",
+  "dropZoneTitle": "ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่",
+  "dropZoneSubtitle": "เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx",
+  "dropZoneActive": "ปล่อยไฟล์เพื่อเพิ่ม",
+  "pickFilesButton": "เลือกไฟล์",
+  "addMoreFilesButton": "เพิ่มไฟล์",
+  "clearAllButton": "ล้างทั้งหมด",
+  "clearAllConfirmTitle": "ล้างข้อมูลทั้งหมด?",
+  "clearAllConfirmBody": "รายการและผลเช็กทั้งหมดในหน้านี้จะถูกลบ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง",
+  "privacyNote": "ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ",
+  "readingFiles": "{count, plural, other{กำลังอ่าน {count} ไฟล์…}}",
+  "@readingFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileUnsupported": "{fileName}: รองรับเฉพาะไฟล์ .pdf และ .xlsx",
+  "@fileUnsupported": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTooLarge": "{fileName}: ไฟล์ใหญ่เกิน {limitMb} MB",
+  "@fileTooLarge": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "limitMb": {
+        "type": "int"
+      }
+    }
+  },
+  "fileReadFailed": "{fileName}: อ่านไฟล์ไม่ได้",
+  "@fileReadFailed": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfPasswordProtected": "{fileName}: PDF ติดรหัสผ่าน บันทึกใหม่โดยไม่ใส่รหัสผ่านก่อน",
+  "@pdfPasswordProtected": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfUnreadable": "{fileName}: เปิด PDF ไม่ได้",
+  "@pdfUnreadable": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfNoText": "{fileName}: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)",
+  "@pdfNoText": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfPageNoText": "{fileName} หน้า {page}: ไม่มีข้อความ อาจเป็นภาพสแกน",
+  "@pdfPageNoText": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfPageUnreadable": "{fileName} หน้า {page}: อ่านหน้านี้ไม่ได้",
+  "@pdfPageUnreadable": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfNoTrackingNumbers": "{fileName}: ไม่พบเลขพัสดุที่รองรับ",
+  "@pdfNoTrackingNumbers": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "xlsxUnreadable": "{fileName}: เปิดไฟล์ Excel ไม่ได้ (รองรับ .xlsx)",
+  "@xlsxUnreadable": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "xlsxNoSheets": "{fileName}: ไม่มีชีตที่มีข้อมูล",
+  "@xlsxNoSheets": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "skippedRows": "{count, plural, other{ข้ามรายการที่ไม่ใช่พัสดุ {count} แถว}}",
+  "@skippedRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourcePdfLabel": "PDF · {pages, plural, other{{pages} หน้า}}",
+  "@sourcePdfLabel": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceExcelLabel": "Excel · ชีต {sheet}",
+  "@sourceExcelLabel": {
+    "placeholders": {
+      "sheet": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSourceTooltip": "นำบิลนี้ออก",
+  "summaryTotal": "ทั้งหมด",
+  "summaryDelivered": "ส่งถึงแล้ว",
+  "summaryInTransit": "กำลังส่ง",
+  "summaryNeedsAttention": "ต้องตรวจ",
+  "summaryNotChecked": "ยังไม่เช็ก",
+  "excelMappingTitle": "ตั้งค่าคอลัมน์",
+  "excelSheetLabel": "ชีต",
+  "excelHeaderRowLabel": "แถวหัวตาราง",
+  "excelNoHeaderRow": "ไม่มีหัวตาราง",
+  "excelRowNumber": "แถว {row}",
+  "@excelRowNumber": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "excelTrackingColumnLabel": "คอลัมน์เลขพัสดุ",
+  "excelCarrierColumnLabel": "คอลัมน์ขนส่ง",
+  "excelNoCarrierColumn": "ไม่มีคอลัมน์ขนส่ง",
+  "excelNoColumnSelected": "ยังไม่ได้เลือก",
+  "excelDefaultCarrierLabel": "ขนส่งสำหรับทั้งไฟล์",
+  "excelDefaultCarrierNone": "เดาจากรูปแบบเลข",
+  "excelColumnOption": "{column}: {header}",
+  "@excelColumnOption": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      },
+      "header": {
+        "type": "String"
+      }
+    }
+  },
+  "excelChooseTrackingColumn": "เลือกคอลัมน์เลขพัสดุเพื่อเริ่มอ่านรายการ",
+  "sectionBills": "บิลที่นำเข้า",
+  "sectionParcels": "รายการพัสดุ",
+  "checkAllButton": "{count, plural, other{เช็กสถานะทั้งหมด ({count})}}",
+  "@checkAllButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retryFailedButton": "{count, plural, other{เช็กซ้ำเฉพาะที่ไม่สำเร็จ ({count})}}",
+  "@retryFailedButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadExcelButton": "ดาวน์โหลด Excel",
+  "checkingProgress": "กำลังเช็ก {done}/{total}",
+  "@checkingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checkFinished": "เช็กแล้ว {done}/{total}",
+  "@checkFinished": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingToCheck": "ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน",
+  "trackingNotConfiguredBanner": "ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ",
+  "trackingPartiallyConfigured": "ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ {carriers}",
+  "@trackingPartiallyConfigured": {
+    "placeholders": {
+      "carriers": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceInfoFailed": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้",
+  "retryButton": "ลองอีกครั้ง",
+  "blockingQuotaExceeded": "เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป",
+  "blockingRateLimited": "ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ",
+  "blockingServiceUnavailable": "บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง",
+  "blockingNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง",
+  "quotaInfo": "ใช้โควตาวันนี้ {used}/{limit}",
+  "@quotaInfo": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHint": "ค้นหาเลขพัสดุ",
+  "filterBillLabel": "บิล",
+  "filterCarrierLabel": "ขนส่ง",
+  "filterStatusLabel": "สถานะ",
+  "filterAll": "ทั้งหมด",
+  "viewGroupedByBill": "แยกตามบิล",
+  "viewAllInOne": "ลิสต์รวม",
+  "noResultsForFilter": "ไม่มีรายการที่ตรงกับตัวกรอง",
+  "clearFilters": "ล้างตัวกรอง",
+  "resultsCount": "{count, plural, other{{count} รายการ}}",
+  "@resultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "columnTrackingNumber": "เลขพัสดุ",
+  "columnCarrier": "ขนส่ง",
+  "columnStatus": "สถานะ",
+  "columnEventTime": "เวลาเหตุการณ์",
+  "columnCheckedAt": "เวลาที่เช็ก",
+  "columnSource": "ที่มา",
+  "carrierFlash": "Flash Express",
+  "carrierThailandPost": "ไปรษณีย์ไทย",
+  "carrierUnknown": "ไม่ทราบขนส่ง",
+  "carrierUnsupported": "{label} (ยังไม่รองรับ)",
+  "@carrierUnsupported": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "statusInfoReceived": "รับข้อมูลพัสดุแล้ว",
+  "statusInTransit": "กำลังขนส่ง",
+  "statusOutForDelivery": "กำลังนำจ่าย",
+  "statusAwaitingPickup": "รอรับที่จุดบริการ",
+  "statusDelivered": "ส่งถึงแล้ว",
+  "statusDeliveryFailed": "นำจ่ายไม่สำเร็จ",
+  "statusReturning": "กำลังตีกลับ",
+  "statusException": "มีปัญหา",
+  "statusExpired": "ข้อมูลหมดอายุ",
+  "statusNotFound": "ไม่พบข้อมูล",
+  "statusUnknown": "ไม่ทราบสถานะ",
+  "statusNotChecked": "ยังไม่ได้เช็ก",
+  "statusChecking": "กำลังเช็ก",
+  "statusCheckFailed": "เช็กไม่สำเร็จ",
+  "statusNeedsReview": "ต้องตรวจ",
+  "errorInvalidNumber": "รูปแบบเลขพัสดุไม่ถูกต้อง",
+  "errorUnsupportedCarrier": "ขนส่งนี้ยังไม่รองรับ",
+  "errorNotConfigured": "ยังไม่ได้ตั้งค่าบริการติดตาม",
+  "errorQuotaExceeded": "เกินโควตาวันนี้",
+  "errorProviderUnavailable": "บริการติดตามขัดข้อง",
+  "errorProviderRejected": "ผู้ให้บริการไม่รับเลขนี้",
+  "errorProviderRateLimited": "ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง",
+  "errorProviderPending": "ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง",
+  "errorTimeout": "หมดเวลารอผล",
+  "errorNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
+  "errorRateLimited": "ส่งคำขอถี่เกินไป",
+  "errorUnknown": "เกิดข้อผิดพลาด",
+  "issueUnknownCarrier": "ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้",
+  "issueUnsupportedCarrier": "ขนส่ง {label} ยังไม่รองรับการเช็ก",
+  "@issueUnsupportedCarrier": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "issueInvalidNumber": "รูปแบบเลขไม่ตรงกับขนส่งที่เลือก",
+  "issueCarrierMismatch": "ป้ายขนส่งในไฟล์ ({label}) ไม่ตรงกับรูปแบบเลข",
+  "@issueCarrierMismatch": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "issuePrecisionLost": "Excel ปัดตัวเลขจนข้อมูลหาย ตรวจเลขกับต้นฉบับแล้วแก้ไข",
+  "issueLeadingZerosMaybeLost": "เลขอาจหายศูนย์ข้างหน้า ตรวจกับต้นฉบับ",
+  "issueLeadingZerosRestored": "กู้เลขศูนย์ข้างหน้าจากรูปแบบเซลล์แล้ว",
+  "issueDuplicate": "{count, plural, other{เลขนี้อยู่ใน {count} แถว เช็กครั้งเดียว}}",
+  "@issueDuplicate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originPdfPage": "หน้า {page}",
+  "@originPdfPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "originExcelRow": "แถว {row}",
+  "@originExcelRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "editEntryTitle": "แก้ไขรายการ",
+  "editTrackingNumberLabel": "เลขพัสดุ",
+  "editCarrierLabel": "ขนส่ง",
+  "saveButton": "บันทึก",
+  "cancelButton": "ยกเลิก",
+  "editButton": "แก้ไข",
+  "removeEntryConfirmTitle": "ลบรายการนี้?",
+  "removeEntryConfirmBody": "{trackingNumber} จะไม่ถูกเช็กและไม่อยู่ในรายการส่งออกจาก PDF",
+  "@removeEntryConfirmBody": {
+    "placeholders": {
+      "trackingNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "removeButton": "ลบ",
+  "trackingNumberRequired": "กรอกเลขพัสดุ",
+  "detailTitle": "รายละเอียดพัสดุ",
+  "detailSource": "ที่มา",
+  "detailCurrentStatus": "สถานะปัจจุบัน",
+  "detailTimeline": "ลำดับเหตุการณ์",
+  "detailOnlyLatest": "ขนส่งส่งมาเฉพาะเหตุการณ์ล่าสุด",
+  "detailNoEvents": "ยังไม่มีเหตุการณ์จากขนส่ง",
+  "detailNotCheckedYet": "ยังไม่ได้เช็กสถานะ กด “เช็กสถานะทั้งหมด” เพื่อดูผล",
+  "detailCheckedAt": "เช็กเมื่อ {time}",
+  "@detailCheckedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "detailFromCache": "ผลจากแคช",
+  "detailStatusFromCarrier": "ข้อความจากขนส่ง: {text}",
+  "@detailStatusFromCarrier": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "openCarrierWebsite": "เปิดเว็บขนส่ง",
+  "openOfficialSearch": "เปิดหน้าค้นหาทางการ",
+  "copyTrackingNumber": "คัดลอกเลข",
+  "copiedTrackingNumber": "คัดลอก {trackingNumber} แล้ว",
+  "@copiedTrackingNumber": {
+    "placeholders": {
+      "trackingNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "closeButton": "ปิด",
+  "noDirectLinkHint": "ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ",
+  "carrierLinksUnavailable": "ยังไม่มีลิงก์เว็บของขนส่งนี้",
+  "noEntriesTitle": "ยังไม่มีเลขพัสดุ",
+  "noEntriesBody": "ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ",
+  "exportFailed": "สร้างไฟล์ Excel ไม่สำเร็จ",
+  "exportReady": "ดาวน์โหลด {fileName} แล้ว",
+  "@exportReady": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportColumnNo": "ลำดับ",
+  "exportColumnBill": "บิล",
+  "exportColumnPage": "หน้า",
+  "exportColumnBillLabel": "ป้ายขนส่งในบิล",
+  "exportColumnStatus": "สถานะ",
+  "exportColumnDetail": "รายละเอียด",
+  "exportColumnEventTime": "เวลาเหตุการณ์ล่าสุด",
+  "exportColumnCheckedAt": "เวลาที่เช็ก",
+  "exportColumnNote": "หมายเหตุ",
+  "exportEditedNumber": "แก้เลขเป็น {trackingNumber}",
+  "@exportEditedNumber": {
+    "placeholders": {
+      "trackingNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "exportRemovedRow": "ไม่ถูกเช็ก (ลบออกจากรายการ)",
+  "loading": "กำลังโหลด…",
+  "noValue": "—"
+}

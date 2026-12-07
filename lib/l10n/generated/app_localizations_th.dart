@@ -1,0 +1,618 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Thai (`th`).
+class AppLocalizationsTh extends AppLocalizations {
+  AppLocalizationsTh([String locale = 'th']) : super(locale);
+
+  @override
+  String get appTitle => 'เช็กยกบิล';
+
+  @override
+  String get navHome => 'หน้าแรก';
+
+  @override
+  String get navGuide => 'คู่มือ';
+
+  @override
+  String get navPrivacy => 'ความเป็นส่วนตัว';
+
+  @override
+  String get languageLabel => 'ภาษา';
+
+  @override
+  String get menuTooltip => 'เมนู';
+
+  @override
+  String get dropZoneTitle => 'ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่';
+
+  @override
+  String get dropZoneSubtitle => 'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx';
+
+  @override
+  String get dropZoneActive => 'ปล่อยไฟล์เพื่อเพิ่ม';
+
+  @override
+  String get pickFilesButton => 'เลือกไฟล์';
+
+  @override
+  String get addMoreFilesButton => 'เพิ่มไฟล์';
+
+  @override
+  String get clearAllButton => 'ล้างทั้งหมด';
+
+  @override
+  String get clearAllConfirmTitle => 'ล้างข้อมูลทั้งหมด?';
+
+  @override
+  String get clearAllConfirmBody => 'รายการและผลเช็กทั้งหมดในหน้านี้จะถูกลบ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง';
+
+  @override
+  String get privacyNote => 'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ';
+
+  @override
+  String readingFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'กำลังอ่าน $count ไฟล์…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileUnsupported(String fileName) {
+    return '$fileName: รองรับเฉพาะไฟล์ .pdf และ .xlsx';
+  }
+
+  @override
+  String fileTooLarge(String fileName, int limitMb) {
+    return '$fileName: ไฟล์ใหญ่เกิน $limitMb MB';
+  }
+
+  @override
+  String fileReadFailed(String fileName) {
+    return '$fileName: อ่านไฟล์ไม่ได้';
+  }
+
+  @override
+  String pdfPasswordProtected(String fileName) {
+    return '$fileName: PDF ติดรหัสผ่าน บันทึกใหม่โดยไม่ใส่รหัสผ่านก่อน';
+  }
+
+  @override
+  String pdfUnreadable(String fileName) {
+    return '$fileName: เปิด PDF ไม่ได้';
+  }
+
+  @override
+  String pdfNoText(String fileName) {
+    return '$fileName: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)';
+  }
+
+  @override
+  String pdfPageNoText(String fileName, int page) {
+    return '$fileName หน้า $page: ไม่มีข้อความ อาจเป็นภาพสแกน';
+  }
+
+  @override
+  String pdfPageUnreadable(String fileName, int page) {
+    return '$fileName หน้า $page: อ่านหน้านี้ไม่ได้';
+  }
+
+  @override
+  String pdfNoTrackingNumbers(String fileName) {
+    return '$fileName: ไม่พบเลขพัสดุที่รองรับ';
+  }
+
+  @override
+  String xlsxUnreadable(String fileName) {
+    return '$fileName: เปิดไฟล์ Excel ไม่ได้ (รองรับ .xlsx)';
+  }
+
+  @override
+  String xlsxNoSheets(String fileName) {
+    return '$fileName: ไม่มีชีตที่มีข้อมูล';
+  }
+
+  @override
+  String skippedRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ข้ามรายการที่ไม่ใช่พัสดุ $count แถว',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sourcePdfLabel(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages หน้า',
+    );
+    return 'PDF · $_temp0';
+  }
+
+  @override
+  String sourceExcelLabel(String sheet) {
+    return 'Excel · ชีต $sheet';
+  }
+
+  @override
+  String get removeSourceTooltip => 'นำบิลนี้ออก';
+
+  @override
+  String get summaryTotal => 'ทั้งหมด';
+
+  @override
+  String get summaryDelivered => 'ส่งถึงแล้ว';
+
+  @override
+  String get summaryInTransit => 'กำลังส่ง';
+
+  @override
+  String get summaryNeedsAttention => 'ต้องตรวจ';
+
+  @override
+  String get summaryNotChecked => 'ยังไม่เช็ก';
+
+  @override
+  String get excelMappingTitle => 'ตั้งค่าคอลัมน์';
+
+  @override
+  String get excelSheetLabel => 'ชีต';
+
+  @override
+  String get excelHeaderRowLabel => 'แถวหัวตาราง';
+
+  @override
+  String get excelNoHeaderRow => 'ไม่มีหัวตาราง';
+
+  @override
+  String excelRowNumber(int row) {
+    return 'แถว $row';
+  }
+
+  @override
+  String get excelTrackingColumnLabel => 'คอลัมน์เลขพัสดุ';
+
+  @override
+  String get excelCarrierColumnLabel => 'คอลัมน์ขนส่ง';
+
+  @override
+  String get excelNoCarrierColumn => 'ไม่มีคอลัมน์ขนส่ง';
+
+  @override
+  String get excelNoColumnSelected => 'ยังไม่ได้เลือก';
+
+  @override
+  String get excelDefaultCarrierLabel => 'ขนส่งสำหรับทั้งไฟล์';
+
+  @override
+  String get excelDefaultCarrierNone => 'เดาจากรูปแบบเลข';
+
+  @override
+  String excelColumnOption(String column, String header) {
+    return '$column: $header';
+  }
+
+  @override
+  String get excelChooseTrackingColumn => 'เลือกคอลัมน์เลขพัสดุเพื่อเริ่มอ่านรายการ';
+
+  @override
+  String get sectionBills => 'บิลที่นำเข้า';
+
+  @override
+  String get sectionParcels => 'รายการพัสดุ';
+
+  @override
+  String checkAllButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เช็กสถานะทั้งหมด ($count)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retryFailedButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เช็กซ้ำเฉพาะที่ไม่สำเร็จ ($count)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadExcelButton => 'ดาวน์โหลด Excel';
+
+  @override
+  String checkingProgress(int done, int total) {
+    return 'กำลังเช็ก $done/$total';
+  }
+
+  @override
+  String checkFinished(int done, int total) {
+    return 'เช็กแล้ว $done/$total';
+  }
+
+  @override
+  String get nothingToCheck => 'ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน';
+
+  @override
+  String get trackingNotConfiguredBanner => 'ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ';
+
+  @override
+  String trackingPartiallyConfigured(String carriers) {
+    return 'ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ $carriers';
+  }
+
+  @override
+  String get serviceInfoFailed => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้';
+
+  @override
+  String get retryButton => 'ลองอีกครั้ง';
+
+  @override
+  String get blockingQuotaExceeded => 'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป';
+
+  @override
+  String get blockingRateLimited => 'ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ';
+
+  @override
+  String get blockingServiceUnavailable => 'บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง';
+
+  @override
+  String get blockingNetwork => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+
+  @override
+  String quotaInfo(int used, int limit) {
+    return 'ใช้โควตาวันนี้ $used/$limit';
+  }
+
+  @override
+  String get searchHint => 'ค้นหาเลขพัสดุ';
+
+  @override
+  String get filterBillLabel => 'บิล';
+
+  @override
+  String get filterCarrierLabel => 'ขนส่ง';
+
+  @override
+  String get filterStatusLabel => 'สถานะ';
+
+  @override
+  String get filterAll => 'ทั้งหมด';
+
+  @override
+  String get viewGroupedByBill => 'แยกตามบิล';
+
+  @override
+  String get viewAllInOne => 'ลิสต์รวม';
+
+  @override
+  String get noResultsForFilter => 'ไม่มีรายการที่ตรงกับตัวกรอง';
+
+  @override
+  String get clearFilters => 'ล้างตัวกรอง';
+
+  @override
+  String resultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get columnTrackingNumber => 'เลขพัสดุ';
+
+  @override
+  String get columnCarrier => 'ขนส่ง';
+
+  @override
+  String get columnStatus => 'สถานะ';
+
+  @override
+  String get columnEventTime => 'เวลาเหตุการณ์';
+
+  @override
+  String get columnCheckedAt => 'เวลาที่เช็ก';
+
+  @override
+  String get columnSource => 'ที่มา';
+
+  @override
+  String get carrierFlash => 'Flash Express';
+
+  @override
+  String get carrierThailandPost => 'ไปรษณีย์ไทย';
+
+  @override
+  String get carrierUnknown => 'ไม่ทราบขนส่ง';
+
+  @override
+  String carrierUnsupported(String label) {
+    return '$label (ยังไม่รองรับ)';
+  }
+
+  @override
+  String get statusInfoReceived => 'รับข้อมูลพัสดุแล้ว';
+
+  @override
+  String get statusInTransit => 'กำลังขนส่ง';
+
+  @override
+  String get statusOutForDelivery => 'กำลังนำจ่าย';
+
+  @override
+  String get statusAwaitingPickup => 'รอรับที่จุดบริการ';
+
+  @override
+  String get statusDelivered => 'ส่งถึงแล้ว';
+
+  @override
+  String get statusDeliveryFailed => 'นำจ่ายไม่สำเร็จ';
+
+  @override
+  String get statusReturning => 'กำลังตีกลับ';
+
+  @override
+  String get statusException => 'มีปัญหา';
+
+  @override
+  String get statusExpired => 'ข้อมูลหมดอายุ';
+
+  @override
+  String get statusNotFound => 'ไม่พบข้อมูล';
+
+  @override
+  String get statusUnknown => 'ไม่ทราบสถานะ';
+
+  @override
+  String get statusNotChecked => 'ยังไม่ได้เช็ก';
+
+  @override
+  String get statusChecking => 'กำลังเช็ก';
+
+  @override
+  String get statusCheckFailed => 'เช็กไม่สำเร็จ';
+
+  @override
+  String get statusNeedsReview => 'ต้องตรวจ';
+
+  @override
+  String get errorInvalidNumber => 'รูปแบบเลขพัสดุไม่ถูกต้อง';
+
+  @override
+  String get errorUnsupportedCarrier => 'ขนส่งนี้ยังไม่รองรับ';
+
+  @override
+  String get errorNotConfigured => 'ยังไม่ได้ตั้งค่าบริการติดตาม';
+
+  @override
+  String get errorQuotaExceeded => 'เกินโควตาวันนี้';
+
+  @override
+  String get errorProviderUnavailable => 'บริการติดตามขัดข้อง';
+
+  @override
+  String get errorProviderRejected => 'ผู้ให้บริการไม่รับเลขนี้';
+
+  @override
+  String get errorProviderRateLimited => 'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง';
+
+  @override
+  String get errorProviderPending => 'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง';
+
+  @override
+  String get errorTimeout => 'หมดเวลารอผล';
+
+  @override
+  String get errorNetwork => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+
+  @override
+  String get errorRateLimited => 'ส่งคำขอถี่เกินไป';
+
+  @override
+  String get errorUnknown => 'เกิดข้อผิดพลาด';
+
+  @override
+  String get issueUnknownCarrier => 'ไม่ทราบขนส่ง เลือกขนส่งให้แถวนี้';
+
+  @override
+  String issueUnsupportedCarrier(String label) {
+    return 'ขนส่ง $label ยังไม่รองรับการเช็ก';
+  }
+
+  @override
+  String get issueInvalidNumber => 'รูปแบบเลขไม่ตรงกับขนส่งที่เลือก';
+
+  @override
+  String issueCarrierMismatch(String label) {
+    return 'ป้ายขนส่งในไฟล์ ($label) ไม่ตรงกับรูปแบบเลข';
+  }
+
+  @override
+  String get issuePrecisionLost => 'Excel ปัดตัวเลขจนข้อมูลหาย ตรวจเลขกับต้นฉบับแล้วแก้ไข';
+
+  @override
+  String get issueLeadingZerosMaybeLost => 'เลขอาจหายศูนย์ข้างหน้า ตรวจกับต้นฉบับ';
+
+  @override
+  String get issueLeadingZerosRestored => 'กู้เลขศูนย์ข้างหน้าจากรูปแบบเซลล์แล้ว';
+
+  @override
+  String issueDuplicate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เลขนี้อยู่ใน $count แถว เช็กครั้งเดียว',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originPdfPage(int page) {
+    return 'หน้า $page';
+  }
+
+  @override
+  String originExcelRow(int row) {
+    return 'แถว $row';
+  }
+
+  @override
+  String get editEntryTitle => 'แก้ไขรายการ';
+
+  @override
+  String get editTrackingNumberLabel => 'เลขพัสดุ';
+
+  @override
+  String get editCarrierLabel => 'ขนส่ง';
+
+  @override
+  String get saveButton => 'บันทึก';
+
+  @override
+  String get cancelButton => 'ยกเลิก';
+
+  @override
+  String get editButton => 'แก้ไข';
+
+  @override
+  String get removeEntryConfirmTitle => 'ลบรายการนี้?';
+
+  @override
+  String removeEntryConfirmBody(String trackingNumber) {
+    return '$trackingNumber จะไม่ถูกเช็กและไม่อยู่ในรายการส่งออกจาก PDF';
+  }
+
+  @override
+  String get removeButton => 'ลบ';
+
+  @override
+  String get trackingNumberRequired => 'กรอกเลขพัสดุ';
+
+  @override
+  String get detailTitle => 'รายละเอียดพัสดุ';
+
+  @override
+  String get detailSource => 'ที่มา';
+
+  @override
+  String get detailCurrentStatus => 'สถานะปัจจุบัน';
+
+  @override
+  String get detailTimeline => 'ลำดับเหตุการณ์';
+
+  @override
+  String get detailOnlyLatest => 'ขนส่งส่งมาเฉพาะเหตุการณ์ล่าสุด';
+
+  @override
+  String get detailNoEvents => 'ยังไม่มีเหตุการณ์จากขนส่ง';
+
+  @override
+  String get detailNotCheckedYet => 'ยังไม่ได้เช็กสถานะ กด “เช็กสถานะทั้งหมด” เพื่อดูผล';
+
+  @override
+  String detailCheckedAt(String time) {
+    return 'เช็กเมื่อ $time';
+  }
+
+  @override
+  String get detailFromCache => 'ผลจากแคช';
+
+  @override
+  String detailStatusFromCarrier(String text) {
+    return 'ข้อความจากขนส่ง: $text';
+  }
+
+  @override
+  String get openCarrierWebsite => 'เปิดเว็บขนส่ง';
+
+  @override
+  String get openOfficialSearch => 'เปิดหน้าค้นหาทางการ';
+
+  @override
+  String get copyTrackingNumber => 'คัดลอกเลข';
+
+  @override
+  String copiedTrackingNumber(String trackingNumber) {
+    return 'คัดลอก $trackingNumber แล้ว';
+  }
+
+  @override
+  String get closeButton => 'ปิด';
+
+  @override
+  String get noDirectLinkHint => 'ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ';
+
+  @override
+  String get carrierLinksUnavailable => 'ยังไม่มีลิงก์เว็บของขนส่งนี้';
+
+  @override
+  String get noEntriesTitle => 'ยังไม่มีเลขพัสดุ';
+
+  @override
+  String get noEntriesBody => 'ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ';
+
+  @override
+  String get exportFailed => 'สร้างไฟล์ Excel ไม่สำเร็จ';
+
+  @override
+  String exportReady(String fileName) {
+    return 'ดาวน์โหลด $fileName แล้ว';
+  }
+
+  @override
+  String get exportColumnNo => 'ลำดับ';
+
+  @override
+  String get exportColumnBill => 'บิล';
+
+  @override
+  String get exportColumnPage => 'หน้า';
+
+  @override
+  String get exportColumnBillLabel => 'ป้ายขนส่งในบิล';
+
+  @override
+  String get exportColumnStatus => 'สถานะ';
+
+  @override
+  String get exportColumnDetail => 'รายละเอียด';
+
+  @override
+  String get exportColumnEventTime => 'เวลาเหตุการณ์ล่าสุด';
+
+  @override
+  String get exportColumnCheckedAt => 'เวลาที่เช็ก';
+
+  @override
+  String get exportColumnNote => 'หมายเหตุ';
+
+  @override
+  String exportEditedNumber(String trackingNumber) {
+    return 'แก้เลขเป็น $trackingNumber';
+  }
+
+  @override
+  String get exportRemovedRow => 'ไม่ถูกเช็ก (ลบออกจากรายการ)';
+
+  @override
+  String get loading => 'กำลังโหลด…';
+
+  @override
+  String get noValue => '—';
+}
