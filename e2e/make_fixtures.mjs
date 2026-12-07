@@ -52,6 +52,23 @@ const syntheticBill = `${style}<body>
   <div class="row"><span>ยอดสุทธิ</span><span>520.00</span></div>
 </body>`;
 
+const guideSampleBill = `${style}<body>
+  ${header}
+  ${record(1, "TH01234ABCDE5F", "FLASH")}
+  ${record(2, "EF123456789TH", "EMS")}
+  ${record(3, "5000000000123", "KERRY")}
+  ${record(4, "800000000456", "J&amp;T EXPRESS")}
+  ${record(5, "TH0000000789A", "SHOPEE EXPRESS")}
+  ${record(6, "7100000000654", "LAZADA EXPRESS")}
+  <div class="break"></div>
+  ${record(7, "7200000000321", "NINJA VAN")}
+  ${record(8, "7300000000987", "BEST EXPRESS")}
+  ${record(9, "7400000000111", "NIM EXPRESS")}
+  ${record(10, "5200000000222", "DHL")}
+  ${boxRow(11, "8850000000001", "กล่องพัสดุ 2B")}
+  <div class="row"><span>ยอดสุทธิ</span><span>1,020.00</span></div>
+</body>`;
+
 function imagePage(lines) {
   return `<canvas id="c" width="600" height="400"></canvas>
   <script>
@@ -81,6 +98,7 @@ try {
     ["synthetic_bill.pdf", syntheticBill],
     ["scanned_bill.pdf", scannedBill],
     ["mixed_bill.pdf", mixedBill],
+    ["guide_sample_bill.pdf", guideSampleBill],
   ]) {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "load" });

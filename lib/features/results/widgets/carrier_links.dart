@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/carrier_catalog.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_catalog.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 
 Uri? carrierUrlFor(Carrier carrier, String trackingNumber) {
   final profile = CarrierCatalog.of(carrier);

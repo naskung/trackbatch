@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/browser/picked_file.dart';
-import '../../../core/carriers/carrier.dart';
-import '../domain/bill_source.dart';
+import 'package:trackbatch/core/browser/picked_file.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 
 sealed class BillImportEvent extends Equatable {
   const BillImportEvent();

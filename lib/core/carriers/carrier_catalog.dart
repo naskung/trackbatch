@@ -1,5 +1,5 @@
-import 'carrier.dart';
-import 'tracking_number.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_number.dart';
 
 class CarrierProfile {
   const CarrierProfile({

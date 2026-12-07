@@ -1,5 +1,5 @@
-import '../../../core/l10n/l10n.dart';
-import '../domain/import_notice.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 
 extension NoticeTexts on AppLocalizations {
   String importNotice(ImportNotice notice, {required int maxFileMb}) {

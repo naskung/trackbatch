@@ -1,11 +1,10 @@
 import 'package:http/http.dart' as http;
-
-import '../core/browser/browser_services.dart';
-import '../core/browser/browser_services_factory.dart';
-import '../features/bill_import/data/bill_file_reader.dart';
-import '../features/bill_import/data/pdf/pdf_text_extractor.dart';
-import '../features/tracking/data/http_tracking_repository.dart';
-import '../features/tracking/data/tracking_repository.dart';
+import 'package:trackbatch/core/browser/browser_services.dart';
+import 'package:trackbatch/core/browser/browser_services_factory.dart';
+import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor.dart';
+import 'package:trackbatch/features/tracking/data/http_tracking_repository.dart';
+import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
 
 class AppDependencies {
   const AppDependencies({

@@ -1,10 +1,10 @@
-import '../../../core/l10n/app_formats.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../bill_import/domain/parcel_entry.dart';
-import '../../results/domain/result_row.dart';
-import '../../results/widgets/result_texts.dart';
-import '../data/export_labels.dart';
+import 'package:trackbatch/core/l10n/app_formats.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
+import 'package:trackbatch/features/export/data/export_labels.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/widgets/result_texts.dart';
 
 ExportLabels exportLabelsFor(AppLocalizations l10n) => ExportLabels(
   number: l10n.exportColumnNo,

@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_event.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
+import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
+import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
-import '../../../core/carriers/tracking_key.dart';
-import '../data/tracking_repository.dart';
-import '../domain/shipment_status.dart';
-import '../domain/tracking_result.dart';
-import 'tracking_check_event.dart';
-import 'tracking_check_state.dart';
-
-export 'tracking_check_event.dart';
-export 'tracking_check_state.dart';
+export 'package:trackbatch/features/tracking/bloc/tracking_check_event.dart';
+export 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
 
 class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
   TrackingCheckBloc({

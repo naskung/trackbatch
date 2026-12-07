@@ -1,6 +1,6 @@
-import '../../../core/carriers/tracking_key.dart';
-import '../domain/service_info.dart';
-import '../domain/tracking_result.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
 enum TrackingApiFailure { network, rateLimited, server, badRequest }
 

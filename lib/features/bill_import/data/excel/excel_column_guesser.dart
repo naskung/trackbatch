@@ -1,7 +1,7 @@
-import '../../../../core/carriers/carrier_label.dart';
-import '../../../../core/carriers/tracking_number.dart';
-import '../../../../core/xlsx/xlsx_models.dart';
-import '../../domain/bill_source.dart';
+import 'package:trackbatch/core/carriers/carrier_label.dart';
+import 'package:trackbatch/core/carriers/tracking_number.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 
 class ExcelColumnGuesser {
   const ExcelColumnGuesser();

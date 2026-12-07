@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/atoms/app_button.dart';
-import '../../../shared/widgets/composites/error_box.dart';
-import '../bloc/tracking_check_state.dart';
-import '../domain/service_info.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/composites/error_box.dart';
 
 class CheckActionsBar extends StatelessWidget {
   const CheckActionsBar({

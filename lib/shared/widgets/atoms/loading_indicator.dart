@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/theme/app_theme.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
 
 class LoadingIndicator extends StatelessWidget {
   const LoadingIndicator({super.key, this.label, this.value, this.size = 20});

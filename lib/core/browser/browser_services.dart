@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'picked_file.dart';
+import 'package:trackbatch/core/browser/picked_file.dart';
 
 abstract interface class FilePicker {
   Future<List<PickedFile>> pickFiles({required List<String> accept});
@@ -22,6 +22,7 @@ abstract interface class FileSaver {
 
 abstract interface class LinkOpener {
   void openInNewTab(Uri url);
+  void navigate(Uri url);
 }
 
 abstract interface class LanguagePreference {

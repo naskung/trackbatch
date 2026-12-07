@@ -1,12 +1,11 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/tracking_key.dart';
-import '../../bill_import/domain/bill_source.dart';
-import '../../bill_import/domain/parcel_entry.dart';
-import '../../tracking/bloc/tracking_check_state.dart';
-import '../../tracking/domain/shipment_status.dart';
-import '../../tracking/domain/tracking_result.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
+import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
 enum StatusGroup { delivered, inTransit, needsReview, notChecked }
 

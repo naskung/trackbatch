@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-
-import 'xlsx_models.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
 
 enum XlsxOutStyle { normal, header }
 

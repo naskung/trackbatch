@@ -43,6 +43,29 @@ sheet.append(["012345678902", "J&T Express"])
 sheet.append([12345678903, "J&T Express"])
 book.save(out / "numeric_numbers.xlsx")
 
+book = Workbook()
+sheet = book.active
+sheet.title = "Orders"
+sheet.append(["ลำดับ", "เลขออเดอร์", "ชื่อผู้รับ", "เลขพัสดุ", "ขนส่ง", "ยอด COD"])
+guide_rows = [
+    ("A-1001", "TH01234ABCDE5F", "Flash"),
+    ("A-1002", "EF123456789TH", "EMS"),
+    ("A-1003", "5000000000123", "Kerry Express"),
+    ("A-1004", "800000000456", "J&T"),
+    ("A-1005", "TH0000000789A", "Shopee Express"),
+    ("A-1006", "7100000000654", "Lazada Express"),
+    ("A-1007", "7200000000321", "Ninja Van"),
+    ("A-1008", "7300000000987", "BEST Express"),
+    ("A-1009", "7400000000111", "Nim Express"),
+    ("A-1010", "5200000000222", "SCG Express"),
+    ("A-1011", "5300000000333", ""),
+]
+for index, (order, number, carrier) in enumerate(guide_rows, start=1):
+    sheet.append([index, order, f"ลูกค้าทดสอบ {index}", number, carrier, 100])
+sheet.column_dimensions["D"].width = 18
+sheet.column_dimensions["E"].width = 16
+book.save(out / "guide_sample_orders.xlsx")
+
 (out / "corrupted.xlsx").write_bytes(b"PK\x03\x04 this is not a real workbook")
 (out / "notes.txt").write_text("not a bill\n", encoding="utf-8")
 print("wrote xlsx fixtures to", out)

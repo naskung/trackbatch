@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/tracking_key.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
 
 sealed class TrackingCheckEvent extends Equatable {
   const TrackingCheckEvent();

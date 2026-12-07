@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 
 enum EntryFlag {
   labelMismatch,

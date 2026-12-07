@@ -16,6 +16,8 @@ cd e2e && npm install && node run.mjs   # needs build/web, Go, Chrome, python3 +
 
 Flutter 3.29.0 / Dart 3.7: null-aware collection elements (`?x` in a list) are not available; use `.nonNulls`.
 
+Files in `lib/` import and export each other as `package:trackbatch/...`, never `../`. The `always_use_package_imports` lint catches imports; check exports yourself. Tests import `test/helpers/` relatively.
+
 ## Hard rules
 
 - No explanatory comments in Dart, JS, HTML, CSS or test source. Explanations belong in `docs/`.

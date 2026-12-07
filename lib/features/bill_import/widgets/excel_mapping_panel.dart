@@ -1,13 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/xlsx/xlsx_models.dart';
-import '../domain/bill_source.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 
 class ExcelMappingPanel extends StatelessWidget {
   const ExcelMappingPanel({

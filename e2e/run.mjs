@@ -538,6 +538,70 @@ try {
     await page.close();
   });
 
+  await scenario("site menu opens pages in the same tab and asks before leaving loaded bills", async () => {
+    const { page, errors } = await openTrack(browser, plain.base);
+    const tabs = (await browser.pages()).length;
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "networkidle0" }),
+      click(page, th.navGuide, { exact: true }),
+    ]);
+    assert(new URL(page.url()).pathname === "/guide", `menu went to ${page.url()}`);
+    assert((await browser.pages()).length === tabs, "the guide should open in the same tab");
+
+    await page.goto(`${plain.base}/track/`, { waitUntil: "networkidle0" });
+    await page.waitForSelector("flt-semantics", { timeout: 30000 });
+    await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+    await waitForText(page, "synthetic_bill.pdf");
+    await click(page, th.navHome, { exact: true });
+    await waitForText(page, th.leavePageConfirmTitle);
+    await click(page, th.cancelButton, { exact: true });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert(new URL(page.url()).pathname === "/track/", `cancel left the app for ${page.url()}`);
+    await waitForText(page, "synthetic_bill.pdf");
+    await click(page, th.navPrivacy, { exact: true });
+    await waitForText(page, th.leavePageConfirmTitle);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "networkidle0" }),
+      click(page, th.leavePageButton, { exact: true }),
+    ]);
+    assert(new URL(page.url()).pathname === "/privacy", `confirm went to ${page.url()}`);
+    assert((await browser.pages()).length === tabs, "leaving should not open a new tab");
+    assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+    await page.close();
+  });
+
+  await scenario("cookie consent: decline keeps the language for the session only, accept remembers it", async () => {
+    for (const viewport of ["mobile", "desktop"]) {
+      const context = await browser.createBrowserContext();
+      const page = await context.newPage();
+      await page.setViewport(viewports[viewport]);
+      const jar = async () => Object.fromEntries((await context.cookies()).map((c) => [c.name, c]));
+      await page.goto(`${plain.base}/guide`, { waitUntil: "networkidle0" });
+      assert(await page.$("[data-consent-bar]"), "the consent bar should show on the first visit");
+      await page.evaluate(() => localStorage.setItem("trackbatch.lang", "en"));
+      await Promise.all([page.waitForNavigation(), page.click('[data-consent-bar] button[value="declined"]')]);
+      assert(new URL(page.url()).pathname === "/guide", `decline went to ${page.url()}`);
+      assert(!(await page.$("[data-consent-bar]")), "the consent bar should go away after declining");
+      assert((await page.evaluate(() => localStorage.getItem("trackbatch.lang"))) === null, "declining should clear stored language");
+      await Promise.all([page.waitForNavigation(), page.select("[data-lang-select]", "en")]);
+      let cookies = await jar();
+      assert(cookies.tb_consent?.value === "declined", "consent cookie should say declined");
+      assert(cookies.tb_lang?.value === "en" && cookies.tb_lang.session, "declined language cookie should be a session cookie");
+      await page.goto(`${plain.base}/privacy#cookies`, { waitUntil: "networkidle0" });
+      await Promise.all([page.waitForNavigation(), page.click('.consent-panel button[value="accepted"]')]);
+      cookies = await jar();
+      assert(cookies.tb_consent?.value === "accepted", "consent cookie should say accepted");
+      assert(cookies.tb_lang?.value === "en" && !cookies.tb_lang.session, "accepted language cookie should persist");
+      assert((await page.evaluate(() => localStorage.getItem("trackbatch.lang"))) === "en", "accepting should store the language");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      assert(!overflow, `${viewport} privacy page overflows horizontally`);
+      await page.goto(`${plain.base}/guide`, { waitUntil: "networkidle0" });
+      assert(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${viewport} guide overflows horizontally`);
+      await page.screenshot({ path: path.join(out, `guide-${viewport}.png`), fullPage: true });
+      await context.close();
+    }
+  });
+
   if (realBill) {
     await scenario("real bill: 26 Flash, 1 Thailand Post, 2 non-parcel rows skipped", async () => {
       const before = { flash: mock.calls.seventeen.flat().length, post: mock.calls.thailandpost.flat().length };

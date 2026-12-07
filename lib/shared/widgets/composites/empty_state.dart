@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/theme/app_theme.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({

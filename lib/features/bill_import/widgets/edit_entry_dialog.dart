@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/carrier_catalog.dart';
-import '../../../core/carriers/tracking_number.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/atoms/app_button.dart';
-import '../../../shared/widgets/atoms/app_text_field.dart';
-import '../domain/parcel_entry.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_catalog.dart';
+import 'package:trackbatch/core/carriers/tracking_number.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_text_field.dart';
 
 class EntryCorrection {
   const EntryCorrection({required this.trackingNumber, required this.carrier});

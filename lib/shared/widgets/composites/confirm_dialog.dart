@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 
 class ConfirmDialog extends StatelessWidget {
   const ConfirmDialog({

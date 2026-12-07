@@ -30,7 +30,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dropZoneTitle => 'ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่';
 
   @override
-  String get dropZoneSubtitle => 'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx';
+  String get dropZoneSubtitle =>
+      'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx';
 
   @override
   String get dropZoneActive => 'ปล่อยไฟล์เพื่อเพิ่ม';
@@ -48,10 +49,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get clearAllConfirmTitle => 'ล้างข้อมูลทั้งหมด?';
 
   @override
-  String get clearAllConfirmBody => 'รายการและผลเช็กทั้งหมดในหน้านี้จะถูกลบ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง';
+  String get clearAllConfirmBody =>
+      'รายการและผลเช็กทั้งหมดในหน้านี้จะถูกลบ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง';
 
   @override
-  String get privacyNote => 'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ';
+  String get leavePageConfirmTitle => 'ออกจากหน้านี้?';
+
+  @override
+  String get leavePageConfirmBody =>
+      'รายการและผลเช็กในหน้านี้จะหายไป ถ้ากลับมาต้องนำเข้าไฟล์และเช็กใหม่ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง';
+
+  @override
+  String get leavePageButton => 'ออกจากหน้านี้';
+
+  @override
+  String get privacyNote =>
+      'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ';
 
   @override
   String readingFiles(int count) {
@@ -202,7 +215,8 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get excelChooseTrackingColumn => 'เลือกคอลัมน์เลขพัสดุเพื่อเริ่มอ่านรายการ';
+  String get excelChooseTrackingColumn =>
+      'เลือกคอลัมน์เลขพัสดุเพื่อเริ่มอ่านรายการ';
 
   @override
   String get sectionBills => 'บิลที่นำเข้า';
@@ -244,10 +258,12 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get nothingToCheck => 'ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน';
+  String get nothingToCheck =>
+      'ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน';
 
   @override
-  String get trackingNotConfiguredBanner => 'ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ';
+  String get trackingNotConfiguredBanner =>
+      'ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ';
 
   @override
   String trackingPartiallyConfigured(String carriers) {
@@ -255,22 +271,26 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get serviceInfoFailed => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้';
+  String get serviceInfoFailed =>
+      'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้';
 
   @override
   String get retryButton => 'ลองอีกครั้ง';
 
   @override
-  String get blockingQuotaExceeded => 'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป';
+  String get blockingQuotaExceeded =>
+      'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป';
 
   @override
   String get blockingRateLimited => 'ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ';
 
   @override
-  String get blockingServiceUnavailable => 'บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง';
+  String get blockingServiceUnavailable =>
+      'บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง';
 
   @override
-  String get blockingNetwork => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+  String get blockingNetwork =>
+      'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
 
   @override
   String quotaInfo(int used, int limit) {
@@ -419,7 +439,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get errorUnsupportedCarrier => 'ขนส่งนี้ยังไม่รองรับ';
 
   @override
-  String get errorCarrierNotDetected => 'ระบบหาขนส่งของเลขนี้ไม่เจอ เลือกขนส่งให้แถวนี้แล้วเช็กอีกครั้ง';
+  String get errorCarrierNotDetected =>
+      'ระบบหาขนส่งของเลขนี้ไม่เจอ เลือกขนส่งให้แถวนี้แล้วเช็กอีกครั้ง';
 
   @override
   String get errorNotConfigured => 'ยังไม่ได้ตั้งค่าบริการติดตาม';
@@ -434,10 +455,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get errorProviderRejected => 'ผู้ให้บริการไม่รับเลขนี้';
 
   @override
-  String get errorProviderRateLimited => 'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง';
+  String get errorProviderRateLimited =>
+      'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง';
 
   @override
-  String get errorProviderPending => 'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง';
+  String get errorProviderPending =>
+      'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง';
 
   @override
   String get errorTimeout => 'หมดเวลารอผล';
@@ -460,13 +483,16 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get issuePrecisionLost => 'Excel ปัดตัวเลขจนข้อมูลหาย ตรวจเลขกับต้นฉบับแล้วแก้ไข';
+  String get issuePrecisionLost =>
+      'Excel ปัดตัวเลขจนข้อมูลหาย ตรวจเลขกับต้นฉบับแล้วแก้ไข';
 
   @override
-  String get issueLeadingZerosMaybeLost => 'เลขอาจหายศูนย์ข้างหน้า ตรวจกับต้นฉบับ';
+  String get issueLeadingZerosMaybeLost =>
+      'เลขอาจหายศูนย์ข้างหน้า ตรวจกับต้นฉบับ';
 
   @override
-  String get issueLeadingZerosRestored => 'กู้เลขศูนย์ข้างหน้าจากรูปแบบเซลล์แล้ว';
+  String get issueLeadingZerosRestored =>
+      'กู้เลขศูนย์ข้างหน้าจากรูปแบบเซลล์แล้ว';
 
   @override
   String issueDuplicate(int count) {
@@ -539,7 +565,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get detailNoEvents => 'ยังไม่มีเหตุการณ์จากขนส่ง';
 
   @override
-  String get detailNotCheckedYet => 'ยังไม่ได้เช็กสถานะ กด “เช็กสถานะทั้งหมด” เพื่อดูผล';
+  String get detailNotCheckedYet =>
+      'ยังไม่ได้เช็กสถานะ กด “เช็กสถานะทั้งหมด” เพื่อดูผล';
 
   @override
   String detailCheckedAt(String time) {
@@ -572,16 +599,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get closeButton => 'ปิด';
 
   @override
-  String get noDirectLinkHint => 'ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ';
+  String get noDirectLinkHint =>
+      'ขนส่งนี้ไม่มีลิงก์ตรง คัดลอกเลขแล้ววางในหน้าค้นหาทางการ';
 
   @override
-  String get carrierLinksUnavailable => 'ยังไม่รู้ว่าเลขนี้เป็นของขนส่งเจ้าไหน คัดลอกเลขไปค้นในเว็บขนส่งได้';
+  String get carrierLinksUnavailable =>
+      'ยังไม่รู้ว่าเลขนี้เป็นของขนส่งเจ้าไหน คัดลอกเลขไปค้นในเว็บขนส่งได้';
 
   @override
   String get noEntriesTitle => 'ยังไม่มีเลขพัสดุ';
 
   @override
-  String get noEntriesBody => 'ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ';
+  String get noEntriesBody =>
+      'ตรวจข้อความแจ้งเตือนของแต่ละไฟล์ หรือดูวิธีแก้ในคู่มือ';
 
   @override
   String get exportFailed => 'สร้างไฟล์ Excel ไม่สำเร็จ';

@@ -1,5 +1,5 @@
-import '../carriers/carrier.dart';
-import 'l10n.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
 
 extension CarrierNames on AppLocalizations {
   String carrierName(Carrier carrier) => switch (carrier) {

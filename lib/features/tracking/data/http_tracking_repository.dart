@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-
-import '../../../core/carriers/tracking_key.dart';
-import '../domain/service_info.dart';
-import '../domain/tracking_result.dart';
-import 'tracking_repository.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
 class HttpTrackingRepository implements TrackingRepository {
   HttpTrackingRepository({

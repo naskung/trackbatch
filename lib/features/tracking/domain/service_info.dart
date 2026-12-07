@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 
 class QuotaInfo extends Equatable {
   const QuotaInfo({

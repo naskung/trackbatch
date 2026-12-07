@@ -89,4 +89,29 @@ void main() {
     expect(ExcelColumnGuesser.isTrackingHeader('Tracking No.'), isTrue);
     expect(ExcelColumnGuesser.isTrackingHeader('快递单号'), isTrue);
   });
+
+  test('guide sample workbook reads every carrier', () {
+    final sheet =
+        reader.read(fixtureBytes('guide_sample_orders.xlsx')).sheets.single;
+    final mapping = guesser.guess(sheet, 0);
+    expect(mapping.trackingColumn, 3);
+    expect(mapping.carrierColumn, 4);
+    final parcels = builder.build(sheet, mapping).parcels;
+    expect(parcels.map((p) => p.carrier), [
+      Carrier.flash,
+      Carrier.thailandPost,
+      Carrier.kex,
+      Carrier.jt,
+      Carrier.spx,
+      Carrier.lex,
+      Carrier.ninjaVan,
+      Carrier.best,
+      Carrier.nim,
+      Carrier.other,
+      Carrier.other,
+    ]);
+    expect(parcels[9].carrierLabel, 'SCG Express');
+    expect(parcels[10].carrierLabel, isNull);
+    expect(parcels.every((p) => p.flags.isEmpty), isTrue);
+  });
 }

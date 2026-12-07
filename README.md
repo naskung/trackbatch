@@ -43,8 +43,8 @@
 
 ```powershell
 cd trackbatch
-flutter pub get
-flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
+fvm flutter pub get
+fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 cd ..\api-trackbatch
 Copy-Item .env.example .env
 go run ./cmd/server
@@ -65,6 +65,8 @@ go run ./cmd/server
 
 ถ้าแก้แต่หน้าตาและการนำเข้าไฟล์ ใช้ `flutter run -d chrome` ได้ แต่จะไม่มี API แอปจะแสดงแถบ "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้" ส่วนการนำเข้าและส่งออกยังใช้ได้
 
+ถ้าไอคอนกลายเป็นกล่องมีกากบาท หรืออ่าน PDF ไม่ได้ (คอนโซลแจ้ง 404 ของ `assets/fonts/MaterialIcons-Regular.otf`, `pdf_bridge.js` หรือ `pdfjs/`) แปลว่า `build/web` ไม่ครบ มักเกิดเมื่อ build ด้วย Flutter สองเวอร์ชันสลับกันในโปรเจกต์เดียว (เช่น `flutter` ใน PATH กับ `fvm flutter`) ให้รัน `fvm flutter clean` แล้ว build ใหม่ด้วยเวอร์ชันเดียว
+
 ## ทดสอบ
 
 ```powershell
@@ -76,6 +78,7 @@ flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --p
 - `flutter test` ใช้ fixture สังเคราะห์ใน `test/fixtures` ทั้งหมด ไม่มีข้อมูลลูกค้าจริง
 - ข้อความ PDF ของ fixture เก็บเป็น `.json` คู่กับไฟล์ PDF เพราะ `flutter test` รัน pdf.js ไม่ได้ ถ้าแก้ PDF ให้สร้าง `.json` ใหม่ด้วย `node tool/pdf_text_dump.mjs <ไฟล์.pdf> <ไฟล์.pdf.json>`
 - สร้าง fixture Excel ใหม่ด้วย `python tool/make_xlsx_fixtures.py` และ PDF ใหม่ด้วย `node e2e/make_fixtures.mjs` (ต้อง `npm install` ใน `e2e` ก่อน) แล้วสร้าง `.json` ของ PDF ใหม่ตามข้อก่อนหน้า
+- `guide_sample_bill.pdf` และ `guide_sample_orders.xlsx` คือไฟล์ตัวอย่างในหน้าคู่มือ (มีทุกขนส่ง) ถ้าแก้ ให้คัดลอกไปทับ `../api-trackbatch/internal/web/static/samples/sample-bill.pdf` และ `sample-orders.xlsx` ด้วย
 
 ### ทดสอบกับบิลจริงโดยไม่เก็บบิลใน repo
 

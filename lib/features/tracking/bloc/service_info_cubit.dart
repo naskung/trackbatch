@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../data/tracking_repository.dart';
-import '../domain/service_info.dart';
+import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
 
 enum ServiceInfoStatus { loading, ready, failed }
 

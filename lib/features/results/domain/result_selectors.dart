@@ -1,9 +1,9 @@
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/tracking_key.dart';
-import '../../bill_import/bloc/bill_import_state.dart';
-import '../../tracking/bloc/tracking_check_state.dart';
-import 'result_row.dart';
-import 'results_filter.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/bill_import/bloc/bill_import_state.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/domain/results_filter.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
 
 List<ResultRow> buildResultRows(
   BillImportState imports,

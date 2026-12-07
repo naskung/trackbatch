@@ -30,7 +30,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dropZoneTitle => 'Drop PDF or Excel bills here';
 
   @override
-  String get dropZoneSubtitle => 'Pick several files at once. Supports .pdf and .xlsx';
+  String get dropZoneSubtitle =>
+      'Pick several files at once. Supports .pdf and .xlsx';
 
   @override
   String get dropZoneActive => 'Release to add the files';
@@ -48,10 +49,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllConfirmTitle => 'Clear everything?';
 
   @override
-  String get clearAllConfirmBody => 'All items and results on this page will be removed. Files on your device are not touched.';
+  String get clearAllConfirmBody =>
+      'All items and results on this page will be removed. Files on your device are not touched.';
 
   @override
-  String get privacyNote => 'Files are read in your browser. Only the carrier and tracking number are sent to check the status.';
+  String get leavePageConfirmTitle => 'Leave this page?';
+
+  @override
+  String get leavePageConfirmBody =>
+      'The items and results on this page will be cleared, so you will need to import your files and check again when you come back. Files on your device are not touched.';
+
+  @override
+  String get leavePageButton => 'Leave page';
+
+  @override
+  String get privacyNote =>
+      'Files are read in your browser. Only the carrier and tracking number are sent to check the status.';
 
   @override
   String readingFiles(int count) {
@@ -205,7 +218,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get excelChooseTrackingColumn => 'Choose the tracking number column to read the items';
+  String get excelChooseTrackingColumn =>
+      'Choose the tracking number column to read the items';
 
   @override
   String get sectionBills => 'Imported bills';
@@ -247,10 +261,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nothingToCheck => 'Nothing is ready to check. Fix the items that need review first.';
+  String get nothingToCheck =>
+      'Nothing is ready to check. Fix the items that need review first.';
 
   @override
-  String get trackingNotConfiguredBanner => 'Tracking service is not set up. You can still import, review, export Excel and open carrier websites.';
+  String get trackingNotConfiguredBanner =>
+      'Tracking service is not set up. You can still import, review, export Excel and open carrier websites.';
 
   @override
   String trackingPartiallyConfigured(String carriers) {
@@ -258,22 +274,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get serviceInfoFailed => 'Cannot reach the server. You can still import and export files.';
+  String get serviceInfoFailed =>
+      'Cannot reach the server. You can still import and export files.';
 
   @override
   String get retryButton => 'Try again';
 
   @override
-  String get blockingQuotaExceeded => 'Today\'s check quota is used up. Checked items stay on screen. Try the rest tomorrow.';
+  String get blockingQuotaExceeded =>
+      'Today\'s check quota is used up. Checked items stay on screen. Try the rest tomorrow.';
 
   @override
-  String get blockingRateLimited => 'Too many requests. Wait a moment and retry.';
+  String get blockingRateLimited =>
+      'Too many requests. Wait a moment and retry.';
 
   @override
-  String get blockingServiceUnavailable => 'The tracking service is temporarily unavailable. Retry the failed items later.';
+  String get blockingServiceUnavailable =>
+      'The tracking service is temporarily unavailable. Retry the failed items later.';
 
   @override
-  String get blockingNetwork => 'Cannot reach the server. Check your connection and try again.';
+  String get blockingNetwork =>
+      'Cannot reach the server. Check your connection and try again.';
 
   @override
   String quotaInfo(int used, int limit) {
@@ -423,7 +444,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorUnsupportedCarrier => 'This carrier is not supported';
 
   @override
-  String get errorCarrierNotDetected => 'The carrier of this number could not be detected. Choose a carrier for this row and check again.';
+  String get errorCarrierNotDetected =>
+      'The carrier of this number could not be detected. Choose a carrier for this row and check again.';
 
   @override
   String get errorNotConfigured => 'Tracking service is not set up';
@@ -438,10 +460,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorProviderRejected => 'The provider rejected this number';
 
   @override
-  String get errorProviderRateLimited => 'The provider is rate limiting, try again';
+  String get errorProviderRateLimited =>
+      'The provider is rate limiting, try again';
 
   @override
-  String get errorProviderPending => 'The provider is still fetching data, retry soon';
+  String get errorProviderPending =>
+      'The provider is still fetching data, retry soon';
 
   @override
   String get errorTimeout => 'Timed out';
@@ -456,7 +480,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorUnknown => 'Something went wrong';
 
   @override
-  String get issueInvalidNumber => 'The number does not match the chosen carrier';
+  String get issueInvalidNumber =>
+      'The number does not match the chosen carrier';
 
   @override
   String issueCarrierMismatch(String label) {
@@ -464,13 +489,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get issuePrecisionLost => 'Excel rounded this number and lost digits. Compare with the original and fix it.';
+  String get issuePrecisionLost =>
+      'Excel rounded this number and lost digits. Compare with the original and fix it.';
 
   @override
-  String get issueLeadingZerosMaybeLost => 'Leading zeros may be missing. Compare with the original.';
+  String get issueLeadingZerosMaybeLost =>
+      'Leading zeros may be missing. Compare with the original.';
 
   @override
-  String get issueLeadingZerosRestored => 'Leading zeros were restored from the cell format';
+  String get issueLeadingZerosRestored =>
+      'Leading zeros were restored from the cell format';
 
   @override
   String issueDuplicate(int count) {
@@ -543,7 +571,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailNoEvents => 'No events from the carrier yet';
 
   @override
-  String get detailNotCheckedYet => 'Not checked yet. Use “Check all statuses” to see the result.';
+  String get detailNotCheckedYet =>
+      'Not checked yet. Use “Check all statuses” to see the result.';
 
   @override
   String detailCheckedAt(String time) {
@@ -576,16 +605,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeButton => 'Close';
 
   @override
-  String get noDirectLinkHint => 'No direct link for this carrier. Copy the number and paste it on the official search page.';
+  String get noDirectLinkHint =>
+      'No direct link for this carrier. Copy the number and paste it on the official search page.';
 
   @override
-  String get carrierLinksUnavailable => 'The carrier of this number is not known yet. Copy the number and search on the carrier\'s website.';
+  String get carrierLinksUnavailable =>
+      'The carrier of this number is not known yet. Copy the number and search on the carrier\'s website.';
 
   @override
   String get noEntriesTitle => 'No tracking numbers yet';
 
   @override
-  String get noEntriesBody => 'Check the notes on each file, or see the guide for fixes';
+  String get noEntriesBody =>
+      'Check the notes on each file, or see the guide for fixes';
 
   @override
   String get exportFailed => 'Could not create the Excel file';

@@ -1,8 +1,8 @@
-import '../../../core/l10n/l10n.dart';
-import '../../../shared/widgets/atoms/status_badge.dart';
-import '../../bill_import/domain/parcel_entry.dart';
-import '../../tracking/domain/shipment_status.dart';
-import '../domain/result_row.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
+import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 extension ResultTexts on AppLocalizations {
   String shipmentStatus(ShipmentStatus status) => switch (status) {

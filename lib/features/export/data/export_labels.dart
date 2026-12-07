@@ -1,5 +1,5 @@
-import '../../../core/carriers/carrier.dart';
-import '../../results/domain/result_row.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
 
 class ExportLabels {
   const ExportLabels({

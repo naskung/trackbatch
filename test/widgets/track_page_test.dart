@@ -37,6 +37,20 @@ Future<void> importFiles(
   await tapVisible(tester, find.text(pickLabel));
 }
 
+Future<void> openSitePage(
+  WidgetTester tester,
+  AppLocalizations l10n,
+  String label, {
+  required bool desktop,
+}) async {
+  if (!desktop) {
+    await tester.tap(find.byTooltip(l10n.menuTooltip));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final language in AppLanguage.values) {
     for (final (label, size) in [
@@ -233,6 +247,47 @@ void main() {
     await reveal(tester, find.text('TH10005SYN0005'));
     expect(tester.takeException(), isNull);
   });
+
+  for (final (label, size) in [
+    ('mobile', mobileSize),
+    ('desktop', desktopSize),
+  ]) {
+    testWidgets(
+      'site pages open in the same tab and ask before leaving loaded bills on $label',
+      (tester) async {
+        final desktop = size == desktopSize;
+        final browser = FakeBrowser();
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: FakeTrackingRepository(info: notConfigured),
+          size: size,
+        );
+        final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+
+        await openSitePage(tester, l10n, l10n.navGuide, desktop: desktop);
+        expect(find.text(l10n.leavePageConfirmTitle), findsNothing);
+        expect(browser.links.navigated, [Uri.base.resolve('/guide')]);
+
+        await importFiles(tester, browser, [
+          'synthetic_bill.pdf',
+        ], l10n.pickFilesButton);
+        await openSitePage(tester, l10n, l10n.navHome, desktop: desktop);
+        expect(find.text(l10n.leavePageConfirmTitle), findsOneWidget);
+        await tester.tap(find.text(l10n.cancelButton).last);
+        await tester.pumpAndSettle();
+        expect(browser.links.navigated, hasLength(1));
+        expect(find.text(l10n.sectionBills), findsOneWidget);
+
+        await openSitePage(tester, l10n, l10n.navPrivacy, desktop: desktop);
+        await tester.tap(find.text(l10n.leavePageButton));
+        await tester.pumpAndSettle();
+        expect(browser.links.navigated.last, Uri.base.resolve('/privacy'));
+        expect(browser.links.opened, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('server errors on load show a retry banner', (tester) async {
     final browser = FakeBrowser();

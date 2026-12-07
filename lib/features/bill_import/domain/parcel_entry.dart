@@ -1,9 +1,8 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/carrier_catalog.dart';
-import '../../../core/carriers/tracking_key.dart';
-import 'parsed_parcel.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_catalog.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 
 enum EntryIssue {
   invalidNumber,

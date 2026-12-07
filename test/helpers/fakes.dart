@@ -173,9 +173,13 @@ class FakeFileSaver implements FileSaver {
 
 class FakeLinkOpener implements LinkOpener {
   final List<Uri> opened = [];
+  final List<Uri> navigated = [];
 
   @override
   void openInNewTab(Uri url) => opened.add(url);
+
+  @override
+  void navigate(Uri url) => navigated.add(url);
 }
 
 class MemoryLanguagePreference implements LanguagePreference {

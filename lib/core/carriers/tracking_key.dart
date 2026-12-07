@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
-
-import 'carrier.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 
 class TrackingKey extends Equatable {
   const TrackingKey(this.carrier, this.trackingNumber);

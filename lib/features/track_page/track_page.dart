@@ -4,40 +4,39 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../core/browser/browser_services.dart';
-import '../../core/carriers/carrier.dart';
-import '../../core/l10n/app_formats.dart';
-import '../../core/l10n/app_language.dart';
-import '../../core/l10n/l10n.dart';
-import '../../core/l10n/language_cubit.dart';
-import '../../core/theme/app_theme.dart';
-import '../../shared/widgets/composites/confirm_dialog.dart';
-import '../../shared/widgets/composites/empty_state.dart';
-import '../bill_import/bloc/bill_import_bloc.dart';
-import '../bill_import/data/bill_file_reader.dart';
-import '../bill_import/domain/bill_source.dart';
-import '../bill_import/widgets/edit_entry_dialog.dart';
-import '../bill_import/widgets/excel_mapping_panel.dart';
-import '../bill_import/widgets/file_drop_zone.dart';
-import '../bill_import/widgets/import_notices_panel.dart';
-import '../bill_import/widgets/source_card.dart';
-import '../export/bloc/export_cubit.dart';
-import '../export/widgets/export_labels_factory.dart';
-import '../results/bloc/results_filter_cubit.dart';
-import '../results/domain/result_row.dart';
-import '../results/domain/result_selectors.dart';
-import '../results/domain/results_filter.dart';
-import '../results/widgets/carrier_links.dart';
-import '../results/widgets/parcel_detail_view.dart';
-import '../results/widgets/result_row_views.dart';
-import '../results/widgets/results_toolbar.dart';
-import '../results/widgets/summary_strip.dart';
-import '../tracking/bloc/service_info_cubit.dart';
-import '../tracking/bloc/tracking_check_bloc.dart';
-import '../tracking/widgets/check_actions_bar.dart';
-import '../tracking/widgets/service_banner.dart';
-import 'widgets/track_app_bar.dart';
+import 'package:trackbatch/core/browser/browser_services.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/l10n/app_formats.dart';
+import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/l10n/language_cubit.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/bloc/bill_import_bloc.dart';
+import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/widgets/edit_entry_dialog.dart';
+import 'package:trackbatch/features/bill_import/widgets/excel_mapping_panel.dart';
+import 'package:trackbatch/features/bill_import/widgets/file_drop_zone.dart';
+import 'package:trackbatch/features/bill_import/widgets/import_notices_panel.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_card.dart';
+import 'package:trackbatch/features/export/bloc/export_cubit.dart';
+import 'package:trackbatch/features/export/widgets/export_labels_factory.dart';
+import 'package:trackbatch/features/results/bloc/results_filter_cubit.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/domain/result_selectors.dart';
+import 'package:trackbatch/features/results/domain/results_filter.dart';
+import 'package:trackbatch/features/results/widgets/carrier_links.dart';
+import 'package:trackbatch/features/results/widgets/parcel_detail_view.dart';
+import 'package:trackbatch/features/results/widgets/result_row_views.dart';
+import 'package:trackbatch/features/results/widgets/results_toolbar.dart';
+import 'package:trackbatch/features/results/widgets/summary_strip.dart';
+import 'package:trackbatch/features/track_page/widgets/track_app_bar.dart';
+import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
+import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
+import 'package:trackbatch/features/tracking/widgets/check_actions_bar.dart';
+import 'package:trackbatch/features/tracking/widgets/service_banner.dart';
+import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
+import 'package:trackbatch/shared/widgets/composites/empty_state.dart';
 
 class TrackPage extends StatefulWidget {
   const TrackPage({super.key, required this.maxFileMb});
@@ -78,13 +77,28 @@ class _TrackPageState extends State<TrackPage> {
     context.read<BillImportBloc>().add(BillFilesAdded(files));
   }
 
-  void _openSitePage(SitePage page) {
+  Future<void> _openSitePage(SitePage page) async {
     final path = switch (page) {
       SitePage.home => '/',
       SitePage.guide => '/guide',
       SitePage.privacy => '/privacy',
     };
-    _services.linkOpener.openInNewTab(Uri.base.resolve(path));
+    final imports = context.read<BillImportBloc>().state;
+    if (!imports.isEmpty || imports.isReading) {
+      final l10n = context.l10n;
+      final confirmed = await ConfirmDialog.show(
+        context,
+        title: l10n.leavePageConfirmTitle,
+        body: l10n.leavePageConfirmBody,
+        confirmLabel: l10n.leavePageButton,
+        cancelLabel: l10n.cancelButton,
+        destructive: true,
+      );
+      if (!confirmed || !mounted) {
+        return;
+      }
+    }
+    _services.linkOpener.navigate(Uri.base.resolve(path));
   }
 
   Future<void> _clearAll() async {

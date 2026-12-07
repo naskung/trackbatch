@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:trackbatch/core/browser/browser_services.dart';
+import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:web/web.dart' as web;
-
-import 'browser_services.dart';
-import 'picked_file.dart';
 
 const _languageStorageKey = 'trackbatch.lang';
 const _languageCookie = 'tb_lang';
+const _consentCookie = 'tb_consent';
+const _consentAccepted = 'accepted';
 
 BrowserServices createBrowserServices({required int maxFileBytes}) =>
     BrowserServices(
@@ -197,16 +198,48 @@ class _WebLinkOpener implements LinkOpener {
   void openInNewTab(Uri url) {
     web.window.open(url.toString(), '_blank', 'noopener,noreferrer');
   }
+
+  @override
+  void navigate(Uri url) {
+    web.window.location.assign(url.toString());
+  }
 }
 
 class _WebLanguagePreference implements LanguagePreference {
+  bool get _accepted => _readCookie(_consentCookie) == _consentAccepted;
+
+  String? _readCookie(String name) {
+    final match = RegExp(
+      '(?:^|;\\s*)$name=([^;]+)',
+    ).firstMatch(web.document.cookie);
+    return match == null ? null : Uri.decodeComponent(match.group(1)!);
+  }
+
+  void _storeLocally(String code) {
+    try {
+      web.window.localStorage.setItem(_languageStorageKey, code);
+    } on Object {
+      return;
+    }
+  }
+
+  void _forgetStored() {
+    try {
+      web.window.localStorage.removeItem(_languageStorageKey);
+    } on Object {
+      return;
+    }
+  }
+
   @override
   String? read() {
-    final match = RegExp(
-      '(?:^|;\\s*)$_languageCookie=([^;]+)',
-    ).firstMatch(web.document.cookie);
-    if (match != null) {
-      return Uri.decodeComponent(match.group(1)!);
+    final accepted = _accepted;
+    if (!accepted) {
+      _forgetStored();
+    }
+    final saved = _readCookie(_languageCookie);
+    if (saved != null || !accepted) {
+      return saved;
     }
     try {
       return web.window.localStorage.getItem(_languageStorageKey);
@@ -217,14 +250,15 @@ class _WebLanguagePreference implements LanguagePreference {
 
   @override
   void save(String code) {
-    try {
-      web.window.localStorage.setItem(_languageStorageKey, code);
-    } on Object {
-      return;
-    } finally {
-      web.document.cookie =
-          '$_languageCookie=${Uri.encodeComponent(code)}; path=/; max-age=31536000; SameSite=Lax';
-      web.document.documentElement?.setAttribute('lang', code);
+    final cookie =
+        '$_languageCookie=${Uri.encodeComponent(code)}; path=/; SameSite=Lax';
+    if (_accepted) {
+      _storeLocally(code);
+      web.document.cookie = '$cookie; max-age=31536000';
+    } else {
+      _forgetStored();
+      web.document.cookie = cookie;
     }
+    web.document.documentElement?.setAttribute('lang', code);
   }
 }

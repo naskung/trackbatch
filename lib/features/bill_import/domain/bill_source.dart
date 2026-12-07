@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/xlsx/xlsx_models.dart';
-import 'import_notice.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 
 enum SourceKind { pdf, excel }
 

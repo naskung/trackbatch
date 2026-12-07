@@ -9,6 +9,7 @@ analyzer:
 
 linter:
   rules:
+    - always_use_package_imports
     - prefer_single_quotes
     - prefer_final_locals
     - prefer_const_constructors

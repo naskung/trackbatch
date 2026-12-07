@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/composites/error_box.dart';
-import '../domain/import_notice.dart';
-import 'notice_texts.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
+import 'package:trackbatch/features/bill_import/widgets/notice_texts.dart';
+import 'package:trackbatch/shared/widgets/composites/error_box.dart';
 
 class ImportNoticesPanel extends StatelessWidget {
   const ImportNoticesPanel({

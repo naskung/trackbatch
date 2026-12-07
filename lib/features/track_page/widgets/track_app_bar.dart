@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/app_language.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/composites/language_menu.dart';
+import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/shared/widgets/composites/language_menu.dart';
 
 enum SitePage { home, guide, privacy }
 

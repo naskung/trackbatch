@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/carriers/tracking_number.dart';
-import 'result_row.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_number.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
 
 enum ResultsView { bySource, combined }
 

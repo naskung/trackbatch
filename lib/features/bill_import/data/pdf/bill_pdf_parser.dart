@@ -1,9 +1,9 @@
-import '../../../../core/carriers/carrier.dart';
-import '../../../../core/carriers/carrier_label.dart';
-import '../../../../core/carriers/tracking_number.dart';
-import '../../domain/parsed_parcel.dart';
-import 'pdf_document_text.dart';
-import 'pdf_line_builder.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_label.dart';
+import 'package:trackbatch/core/carriers/tracking_number.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_line_builder.dart';
+import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 
 class PdfBillParseResult {
   const PdfBillParseResult({

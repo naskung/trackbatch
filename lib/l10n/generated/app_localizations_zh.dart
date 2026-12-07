@@ -51,6 +51,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clearAllConfirmBody => '本页的所有项目和查询结果都会被清除，你设备上的文件不受影响。';
 
   @override
+  String get leavePageConfirmTitle => '离开此页面？';
+
+  @override
+  String get leavePageConfirmBody =>
+      '本页的项目和查询结果将被清除，返回后需要重新导入文件并查询。你设备上的文件不受影响。';
+
+  @override
+  String get leavePageButton => '离开页面';
+
+  @override
   String get privacyNote => '文件在浏览器中读取，只发送快递公司和单号用于查询状态。';
 
   @override
@@ -247,7 +257,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nothingToCheck => '没有可查询的项目，请先修改需核对的项目。';
 
   @override
-  String get trackingNotConfiguredBanner => '尚未设置物流查询服务。你仍可导入、核对、导出 Excel 并打开快递官网。';
+  String get trackingNotConfiguredBanner =>
+      '尚未设置物流查询服务。你仍可导入、核对、导出 Excel 并打开快递官网。';
 
   @override
   String trackingPartiallyConfigured(String carriers) {

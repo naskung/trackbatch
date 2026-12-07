@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'pdf_document_text.dart';
-import 'pdf_text_extractor.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor.dart';
 
 PdfTextExtractor createPdfTextExtractor() => _UnavailablePdfTextExtractor();
 

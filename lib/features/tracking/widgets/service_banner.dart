@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../shared/widgets/composites/error_box.dart';
-import '../bloc/service_info_cubit.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
+import 'package:trackbatch/shared/widgets/composites/error_box.dart';
 
 class ServiceBanner extends StatelessWidget {
   const ServiceBanner({

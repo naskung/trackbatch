@@ -140,4 +140,25 @@ void main() {
     ]);
     expect(result.skippedRows, 0);
   });
+
+  test('guide sample bill reads every carrier and skips the box row', () {
+    final result = parser.parse(pdfFixtureText('guide_sample_bill.pdf'));
+    final carriers = {
+      for (final p in result.parcels) p.trackingNumber: p.carrier,
+    };
+    expect(carriers, {
+      'TH01234ABCDE5F': Carrier.flash,
+      'EF123456789TH': Carrier.thailandPost,
+      '5000000000123': Carrier.kex,
+      '800000000456': Carrier.jt,
+      'TH0000000789A': Carrier.spx,
+      '7100000000654': Carrier.lex,
+      '7200000000321': Carrier.ninjaVan,
+      '7300000000987': Carrier.best,
+      '7400000000111': Carrier.nim,
+      '5200000000222': Carrier.other,
+    });
+    expect(result.skippedRows, 1);
+    expect(result.parcels.every((p) => p.flags.isEmpty), isTrue);
+  });
 }

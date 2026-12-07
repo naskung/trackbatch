@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
-
-import 'app_language.dart';
+import 'package:trackbatch/core/l10n/app_language.dart';
 
 class AppFormats {
   const AppFormats(this.language);

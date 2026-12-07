@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/app_formats.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/atoms/status_badge.dart';
-import '../domain/result_row.dart';
-import 'carrier_links.dart';
-import 'result_texts.dart';
+import 'package:trackbatch/core/l10n/app_formats.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/widgets/carrier_links.dart';
+import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 const _numberStyle = TextStyle(
   fontWeight: FontWeight.w600,

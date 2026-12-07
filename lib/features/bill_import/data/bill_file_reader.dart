@@ -1,12 +1,12 @@
-import '../../../core/browser/picked_file.dart';
-import '../../../core/xlsx/xlsx_models.dart';
-import '../../../core/xlsx/xlsx_reader.dart';
-import '../domain/bill_source.dart';
-import '../domain/import_notice.dart';
-import 'excel/excel_column_guesser.dart';
-import 'pdf/bill_pdf_parser.dart';
-import 'pdf/pdf_document_text.dart';
-import 'pdf/pdf_text_extractor.dart';
+import 'package:trackbatch/core/browser/picked_file.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
+import 'package:trackbatch/core/xlsx/xlsx_reader.dart';
+import 'package:trackbatch/features/bill_import/data/excel/excel_column_guesser.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/bill_pdf_parser.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 
 sealed class BillReadResult {
   const BillReadResult();

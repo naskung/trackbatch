@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'pdf_document_text.dart';
+import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 
 class PdfTextLine {
   const PdfTextLine({required this.page, required this.y, required this.text});

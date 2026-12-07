@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../browser/browser_services.dart';
-import 'app_language.dart';
+import 'package:trackbatch/core/browser/browser_services.dart';
+import 'package:trackbatch/core/l10n/app_language.dart';
 
 class LanguageCubit extends Cubit<AppLanguage> {
   LanguageCubit(this._preference)

@@ -1,8 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../core/carriers/carrier.dart';
-import '../domain/result_row.dart';
-import '../domain/results_filter.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/domain/results_filter.dart';
 
 class ResultsFilterCubit extends Cubit<ResultsFilter> {
   ResultsFilterCubit() : super(const ResultsFilter());

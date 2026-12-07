@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/app_formats.dart';
-import '../../../core/l10n/carrier_names.dart';
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/atoms/app_button.dart';
-import '../../../shared/widgets/atoms/status_badge.dart';
-import '../../../shared/widgets/composites/error_box.dart';
-import '../../bill_import/domain/parsed_parcel.dart';
-import '../../tracking/domain/tracking_result.dart';
-import '../domain/result_row.dart';
-import 'carrier_links.dart';
-import 'result_texts.dart';
+import 'package:trackbatch/core/l10n/app_formats.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/widgets/carrier_links.dart';
+import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
+import 'package:trackbatch/shared/widgets/composites/error_box.dart';
 
 class ParcelDetailView extends StatelessWidget {
   const ParcelDetailView({

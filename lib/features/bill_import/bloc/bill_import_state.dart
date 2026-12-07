@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
-import '../domain/bill_source.dart';
-import '../domain/import_notice.dart';
-import '../domain/parcel_entry.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 
 class BillImportState extends Equatable {
   const BillImportState({

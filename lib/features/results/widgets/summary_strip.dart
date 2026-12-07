@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_theme.dart';
-import '../domain/result_row.dart';
+import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/results/domain/result_row.dart';
 
 class SummaryStrip extends StatelessWidget {
   const SummaryStrip({super.key, required this.summary});

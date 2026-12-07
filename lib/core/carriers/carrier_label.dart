@@ -1,4 +1,4 @@
-import 'carrier.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 
 class CarrierLabelMatch {
   const CarrierLabelMatch({

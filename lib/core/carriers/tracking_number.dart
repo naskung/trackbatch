@@ -1,4 +1,4 @@
-import 'carrier.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 
 final _thCandidate = RegExp(r'^TH[0-9A-Z]{10,14}$');
 final _phone = RegExp(r'^0[0-9]{8,9}$');

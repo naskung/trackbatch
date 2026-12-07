@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'browser_services.dart';
-import 'picked_file.dart';
+import 'package:trackbatch/core/browser/browser_services.dart';
+import 'package:trackbatch/core/browser/picked_file.dart';
 
 BrowserServices createBrowserServices({required int maxFileBytes}) =>
     BrowserServices(
@@ -42,6 +42,9 @@ class _NoFileSaver implements FileSaver {
 class _NoLinkOpener implements LinkOpener {
   @override
   void openInNewTab(Uri url) {}
+
+  @override
+  void navigate(Uri url) {}
 }
 
 class _MemoryLanguagePreference implements LanguagePreference {

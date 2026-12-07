@@ -130,6 +130,55 @@
   - ตัวเลขในเทสต์เปลี่ยนตามจริง: KERRY ในบิลสังเคราะห์และ Excel เช็กได้แล้ว จำนวนที่เช็กใน widget test และ E2E จาก 8 เป็น 10 และจาก 5 เป็น 6 เทสต์โควตาจึงเหลือรายการล้มเหลว 3 แทน 2
   - เทสต์ส่งออกเดิมคาดว่าแถว KERRY "Needs review" เปลี่ยนเป็น "Delivered" ตามพฤติกรรมใหม่
 
+## 17. เปลี่ยน import ใน lib เป็น package
+
+- ที่มา: ผู้ใช้ต้องการให้ import แบบ `package:trackbatch/...` แทน `'../../...'`
+- ไฟล์: `analysis_options.yaml` และ 70 ไฟล์ใน `lib/` (ไม่รวม `lib/l10n/generated/`)
+- ทำ
+  - เพิ่ม lint `always_use_package_imports` แล้วรัน `dart fix --apply` (306 จุดใน 69 ไฟล์) ซึ่งแปลง import และเรียงใหม่ตาม `directives_ordering`
+  - lint ไม่ตรวจ `export` จึงแปลง export เองด้วยสคริปต์ชั่วคราวนอก repo รวม conditional export ใน `browser_services_factory.dart` และ `pdf_text_extractor.dart` และลบบรรทัดว่างที่ค้างระหว่าง import กลุ่ม `package:`
+  - เทสต์ยัง import `test/helpers/...` แบบ relative เพราะโฟลเดอร์ `test/` ไม่มี package URI
+- ผล: `flutter analyze` No issues found, `flutter test` +70 ~1 All tests passed, `flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none` ✓ Built build/web ไม่ได้รัน E2E เพราะไม่ได้เปลี่ยนพฤติกรรม
+
+## 18. เมนูเว็บไซต์เปิดในแถบเดิม
+
+- ที่มา: ผู้ใช้ไม่อยากให้เมนูในหน้า `/track/` เปิดแถบใหม่
+- ไฟล์: `lib/core/browser/{browser_services,browser_services_web,browser_services_stub}.dart`, `lib/features/track_page/track_page.dart`, ARB ทั้งสามไฟล์, `test/helpers/fakes.dart`, `test/widgets/track_page_test.dart`, `e2e/run.mjs`, `docs/ARCHITECTURE.md`
+- ทำ
+  - `LinkOpener` เพิ่ม `navigate` (`window.location.assign`) เมนูหน้าแรก วิธีใช้ และความเป็นส่วนตัวใช้ `navigate` แทน `openInNewTab`
+  - ถ้ามีไฟล์ที่นำเข้าแล้วหรือกำลังอ่านไฟล์ แสดง `ConfirmDialog` ก่อนออก ข้อความใหม่ `leavePageConfirmTitle`, `leavePageConfirmBody`, `leavePageButton` ทั้งสามภาษา (176 คีย์ต่อไฟล์)
+  - ลิงก์เว็บขนส่งยังเปิดแถบใหม่เหมือนเดิม
+  - widget test ใหม่ (mobile และ desktop): ยังไม่มีไฟล์ → ไปหน้าเดิมทันที, มีไฟล์ → ถาม, ยกเลิกแล้วอยู่ต่อ, ยืนยันแล้วไป `/privacy` และไม่มีการเปิดแถบใหม่
+  - E2E ใหม่ "site menu opens pages in the same tab and asks before leaving loaded bills" ตรวจ URL และจำนวนแถบใน Chrome จริง
+- ปัญหาและการแก้
+  - E2E รอบแรกผ่าน 2/14 เพราะ `build/web` ไม่ครบ (ไม่มี `pdf_bridge.js` และไฟล์ pdf.js จึงได้ 404) น่าจะมีอย่างอื่นเขียนโฟลเดอร์ build พร้อมกันระหว่างที่ผู้ใช้อัปเดต Flutter build ใหม่แล้วไฟล์ครบ
+- ผล: `flutter analyze` No issues found, `flutter test` +72 ~1 All tests passed, `flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none` ✓ Built build/web, `TRACKBATCH_REAL_BILL=<path นอก repo> node run.mjs` 15/15 scenarios passed แล้วลบ `e2e/output/configured.db` ที่มีเลขจากบิลจริง
+
+## 19. ไอคอนเป็นกากบาท: build/web ไม่ครบเพราะใช้ Flutter สองเวอร์ชัน
+
+- อาการ: เปิด http://localhost:8080/track/ แล้วไอคอนทุกตัวเป็นกล่องมีกากบาท `assets/fonts/MaterialIcons-Regular.otf` ได้ 404
+- สาเหตุ: `build/web` ไม่มี `assets/fonts`, `FontManifest.json`, `pdf_bridge.js` และไฟล์ pdf.js เพราะโปรเจกต์ถูก build สลับกันระหว่าง `flutter` 3.29.0 ใน PATH กับ fvm `stable` 3.35.4 (`.dart_tool/package_config.json` ชี้ไป `~/fvm/versions/stable`) cache ใน `.dart_tool/flutter_build` ปนกัน Flutter จึงข้ามการคัดลอกไฟล์บางส่วน
+- แก้: `~/fvm/versions/stable/bin/flutter clean` แล้ว build ใหม่ด้วย 3.35.4 เวอร์ชันเดียว เพิ่มวิธีแก้ใน README หัวข้อ "ระหว่างพัฒนา"
+- ผล
+  - build: `✓ Built build/web` มี `assets/fonts/MaterialIcons-Regular.otf`, `pdf_bridge.js`, `pdfjs/pdf.min.mjs` ครบ เซิร์ฟเวอร์ตอบฟอนต์ 200 (10556 ไบต์)
+  - ภาพหน้าจอ 1280 px และ 390 px ใน Chrome headless ไอคอนแสดงถูกต้อง (เก็บไว้นอก repo)
+  - E2E: `TRACKBATCH_REAL_BILL=<path นอก repo> node run.mjs` 15/15 scenarios passed แล้วลบ `e2e/output/configured.db` รอบแรกหลัง build ล้ม 0/15 ด้วย `net::ERR_CONNECTION_REFUSED` (เซิร์ฟเวอร์ทดสอบเริ่มไม่ทัน) รันซ้ำอีกสองรอบผ่าน 14/14 และ 15/15
+  - ทดสอบในสำเนานอก repo ด้วย 3.35.4: `flutter test` +72 ~1 All tests passed, `flutter analyze` มี info 9 จุด (`DropdownButtonFormField.value` deprecated ให้ใช้ `initialValue`) และ `l10n.yaml` เตือนว่า `synthetic-package` ไม่มีผลแล้ว
+- ค้าง: ยังไม่ได้ปักเวอร์ชันด้วย `.fvmrc` ยังไม่ได้แก้ 9 จุดที่ deprecated และ `l10n.yaml` `pubspec.lock` เปลี่ยนตาม `pub get` ของ 3.35.4 CLAUDE.md ยังเขียนว่า Flutter 3.29.0
+
+## 20. ไฟล์ตัวอย่างทุกขนส่ง และภาษาตามการยินยอมคุกกี้
+
+- ที่มา: คู่มือใหม่ที่บอกทุกขนส่ง และแถบยินยอมคุกกี้ในหน้าเว็บ (รายละเอียดฝั่ง Go อยู่ใน WORK_LOG ข้อ 14 ของ `api-trackbatch`)
+- ไฟล์: `lib/core/browser/browser_services_web.dart`, `e2e/make_fixtures.mjs`, `tool/make_xlsx_fixtures.py`, `test/fixtures/guide_sample_{bill.pdf,bill.pdf.json,orders.xlsx}`, `test/features/bill_import/{bill_pdf_parser_test,excel_import_test}.dart`, `e2e/run.mjs`, `README.md`, `docs/ARCHITECTURE.md`
+- ทำ
+  - `LanguagePreference` ของเว็บอ่านคุกกี้ `tb_consent`: ยินยอมแล้วเก็บ localStorage + คุกกี้ 1 ปี ไม่อย่างนั้นลบ localStorage และใช้ session cookie
+  - fixture ใหม่ (ข้อมูลสมมติ) มี Flash, ไปรษณีย์ไทย, KEX, J&T, SPX, LEX, Ninja Van, BEST, Nim, ขนส่งอื่น และแถวกล่อง สร้างในโฟลเดอร์ชั่วคราวแล้วคัดลอกเฉพาะไฟล์ใหม่ เพื่อไม่ให้ fixture เดิมเปลี่ยน เทสต์ใหม่ตรวจขนส่งทุกแถวและไม่มีธงเตือน
+  - E2E ใหม่ "cookie consent: decline keeps the language for the session only, accept remembers it" (มือถือและเดสก์ท็อป ตรวจคุกกี้ localStorage และหน้าไม่ล้นแนวนอน)
+- ปัญหาและการแก้
+  - `node e2e/make_fixtures.mjs` สร้าง PDF เดิมใหม่ทั้งหมด → `git checkout` คืน `synthetic_bill.pdf`, `scanned_bill.pdf`, `mixed_bill.pdf` ซึ่งไม่ได้แก้มาก่อน
+  - `python3 -I` มองไม่เห็น openpyxl ที่ติดตั้งแบบ user → รันสคริปต์ของโปรเจกต์โดยไม่ใช้ `-I`
+- ผล (Flutter 3.35.4 จาก fvm): `flutter test` +74 ~1 All tests passed, `flutter analyze` มีเฉพาะ info 9 จุดเรื่อง `DropdownButtonFormField.value` (ดูข้อ 19), `flutter build web ...` ✓ Built build/web, `TRACKBATCH_REAL_BILL=<path นอก repo> node run.mjs` 16/16 scenarios passed แล้วลบ `e2e/output/configured.db`
+
 ## ผลการทดสอบล่าสุด (2026-12-07)
 
 ```text
@@ -137,7 +186,7 @@ $ flutter analyze
 No issues found!
 
 $ flutter test
-+70 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++74 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ TRACKBATCH_REAL_BILL_JSON=<ไฟล์ชั่วคราวนอก repo> flutter test test/features/bill_import/real_bill_test.dart
 +1: All tests passed!
@@ -159,12 +208,14 @@ PASS rate-limited checks wait for Retry-After and finish every batch
 PASS unreadable and scanned files are reported per file and page
 PASS direct /track/ links and refresh load the app
 PASS language choice is shared between site pages and the app
+PASS site menu opens pages in the same tab and asks before leaving loaded bills
+PASS cookie consent: decline keeps the language for the session only, accept remembers it
 PASS real bill: 26 Flash, 1 Thailand Post, 2 non-parcel rows skipped
 
-14/14 scenarios passed
+16/16 scenarios passed
 ```
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test ./...` 57 test functions ผ่าน
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test ./...` 62 test functions ผ่าน
 
 ## งานค้าง
 

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/theme/app_theme.dart';
-import '../atoms/app_button.dart';
+import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 
 enum ErrorBoxTone { error, warning, info }
 

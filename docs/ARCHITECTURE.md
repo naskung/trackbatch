@@ -100,8 +100,10 @@
 | `FilePicker` | `<input type=file multiple>` ที่ซ่อนไว้ |
 | `FileDropTarget` | ฟัง `dragover`/`drop` ทั้งหน้าต่าง |
 | `FileSaver` | Blob + `<a download>` แล้ว revoke URL |
-| `LinkOpener` | `window.open(url, '_blank', 'noopener,noreferrer')` |
-| `LanguagePreference` | อ่านคุกกี้ `tb_lang` ก่อน แล้ว localStorage `trackbatch.lang` บันทึกทั้งสองที่และตั้ง `<html lang>` |
+| `LinkOpener` | `openInNewTab`: `window.open(url, '_blank', 'noopener,noreferrer')` สำหรับเว็บขนส่ง / `navigate`: `window.location.assign(url)` สำหรับหน้าแรก วิธีใช้ และความเป็นส่วนตัว |
+| `LanguagePreference` | อ่านคุกกี้ `tb_lang` ก่อน แล้ว localStorage `trackbatch.lang` เฉพาะเมื่อคุกกี้ `tb_consent=accepted` ตอนบันทึก: ยินยอมแล้วเก็บ localStorage + คุกกี้ 1 ปี ไม่อย่างนั้นลบ localStorage และใช้ session cookie ตั้ง `<html lang>` ทุกครั้ง แอปไม่มีแถบยินยอมเอง (แถบอยู่ในหน้าเว็บของ Go) |
+
+เมนูหน้าแรก วิธีใช้ และความเป็นส่วนตัวใน `/track/` เปิดในแถบเดิม ถ้ามีไฟล์ที่นำเข้าแล้วหรือกำลังอ่านไฟล์ จะถามยืนยันก่อน (`leavePageConfirm*`) เพราะข้อมูลบิลอยู่แค่ในหน่วยความจำของแถบนั้น ลิงก์เว็บขนส่งยังเปิดแถบใหม่เพื่อไม่ให้ผลที่เช็กแล้วหาย
 
 ข้อจำกัดจาก CSP ของ Go: ห้ามโหลดสคริปต์จากโดเมนอื่น ห้าม `eval` (pdf.js ตั้ง `isEvalSupported: false`) worker ของ pdf.js มาจากเซิร์ฟเวอร์เราเอง
 

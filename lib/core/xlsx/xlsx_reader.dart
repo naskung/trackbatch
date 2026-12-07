@@ -2,9 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:trackbatch/core/xlsx/xlsx_models.dart';
 import 'package:xml/xml.dart';
-
-import 'xlsx_models.dart';
 
 class XlsxReader {
   const XlsxReader({this.maxRows = 50000, this.maxColumns = 256});
