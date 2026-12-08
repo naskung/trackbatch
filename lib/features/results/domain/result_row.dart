@@ -52,6 +52,8 @@ class ResultRow extends Equatable {
     };
   }
 
+  bool get pending => phase == RowPhase.notChecked || phase == RowPhase.failed;
+
   ShipmentStatus? get status =>
       phase == RowPhase.tracked ? result?.status : null;
 

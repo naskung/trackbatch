@@ -271,7 +271,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trackingPartiallyConfigured(String carriers) {
-    return 'Tracking service is not set up for $carriers';
+    return '$carriers can\'t be checked on this site yet. Use “Open carrier website” on each item; it opens with the number filled in.';
   }
 
   @override
@@ -283,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockingQuotaExceeded =>
-      'Today\'s check quota is used up. Checked items stay on screen. Try the rest tomorrow.';
+      'Today\'s check quota is used up. Checked items stay on screen. Open the carrier website for the rest, or try again tomorrow.';
 
   @override
   String get blockingRateLimited =>
@@ -296,6 +296,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get blockingNetwork =>
       'Cannot reach the server. Check your connection and try again.';
+
+  @override
+  String meteredSectionTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count private-carrier numbers',
+      one: '1 private-carrier number',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredSectionBody =>
+      'Use “Open carrier website” on any item: the carrier\'s page opens with the number filled in, free. Or check here, a limited number per day, because tracking private carriers costs money per number.';
+
+  @override
+  String meteredAvailableToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can check $count more numbers here today',
+      one: 'You can check 1 more number here today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredUsedUp =>
+      'Today\'s in-site checks are used up. “Open carrier website” still works.';
+
+  @override
+  String checkMeteredButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check $count here',
+      one: 'Check 1 here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => 'Check here';
+
+  @override
+  String checkInSiteHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uses 1 in-site check. $count left today.',
+      one: 'Uses 1 in-site check. 1 left today.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailNotCheckedMetered =>
+      'Not checked yet. Use “Open carrier website” or “Check here”.';
+
+  @override
+  String get detailNotCheckedLinkOnly =>
+      'This site can\'t check this carrier yet. Use “Open carrier website” to see the status there.';
 
   @override
   String quotaInfo(int used, int limit) {

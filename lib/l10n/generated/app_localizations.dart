@@ -469,7 +469,7 @@ abstract class AppLocalizations {
   /// No description provided for @trackingPartiallyConfigured.
   ///
   /// In th, this message translates to:
-  /// **'ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ {carriers}'**
+  /// **'{carriers} ยังเช็กในเว็บนี้ไม่ได้ กด “เปิดเว็บขนส่ง” ในแต่ละรายการ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้'**
   String trackingPartiallyConfigured(String carriers);
 
   /// No description provided for @serviceInfoFailed.
@@ -487,7 +487,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockingQuotaExceeded.
   ///
   /// In th, this message translates to:
-  /// **'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป'**
+  /// **'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ รายการที่เหลือกด “เปิดเว็บขนส่ง” หรือเช็กอีกครั้งวันถัดไป'**
   String get blockingQuotaExceeded;
 
   /// No description provided for @blockingRateLimited.
@@ -507,6 +507,60 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'**
   String get blockingNetwork;
+
+  /// No description provided for @meteredSectionTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ขนส่งเอกชน {count} เลข}}'**
+  String meteredSectionTitle(int count);
+
+  /// No description provided for @meteredSectionBody.
+  ///
+  /// In th, this message translates to:
+  /// **'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข'**
+  String get meteredSectionBody;
+
+  /// No description provided for @meteredAvailableToday.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{วันนี้เช็กในเว็บได้อีก {count} เลข}}'**
+  String meteredAvailableToday(int count);
+
+  /// No description provided for @meteredUsedUp.
+  ///
+  /// In th, this message translates to:
+  /// **'วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ'**
+  String get meteredUsedUp;
+
+  /// No description provided for @checkMeteredButton.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เช็กในเว็บ {count} เลข}}'**
+  String checkMeteredButton(int count);
+
+  /// No description provided for @checkInSiteButton.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กในเว็บ'**
+  String get checkInSiteButton;
+
+  /// No description provided for @checkInSiteHint.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ {count} เลข}}'**
+  String checkInSiteHint(int count);
+
+  /// No description provided for @detailNotCheckedMetered.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”'**
+  String get detailNotCheckedMetered;
+
+  /// No description provided for @detailNotCheckedLinkOnly.
+  ///
+  /// In th, this message translates to:
+  /// **'เว็บนี้ยังเช็กขนส่งนี้ไม่ได้ กด “เปิดเว็บขนส่ง” เพื่อดูสถานะบนเว็บขนส่ง'**
+  String get detailNotCheckedLinkOnly;
 
   /// No description provided for @quotaInfo.
   ///

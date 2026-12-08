@@ -1,25 +1,80 @@
 import 'package:equatable/equatable.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
 
+int _int(Map<String, Object?> json, String key) =>
+    (json[key] as num?)?.toInt() ?? 0;
+
+class MeteredQuota extends Equatable {
+  const MeteredQuota({
+    required this.monthlyLimit,
+    required this.usedThisMonth,
+    required this.todayLimit,
+    required this.usedToday,
+    required this.clientLimit,
+    required this.clientUsedToday,
+    required this.available,
+  });
+
+  factory MeteredQuota.fromJson(Map<String, Object?> json) => MeteredQuota(
+    monthlyLimit: _int(json, 'monthlyLimit'),
+    usedThisMonth: _int(json, 'usedThisMonth'),
+    todayLimit: _int(json, 'todayLimit'),
+    usedToday: _int(json, 'usedToday'),
+    clientLimit: _int(json, 'clientLimit'),
+    clientUsedToday: _int(json, 'clientUsedToday'),
+    available: _int(json, 'available'),
+  );
+
+  final int monthlyLimit;
+  final int usedThisMonth;
+  final int todayLimit;
+  final int usedToday;
+  final int clientLimit;
+  final int clientUsedToday;
+  final int available;
+
+  @override
+  List<Object?> get props => [
+    monthlyLimit,
+    usedThisMonth,
+    todayLimit,
+    usedToday,
+    clientLimit,
+    clientUsedToday,
+    available,
+  ];
+}
+
 class QuotaInfo extends Equatable {
   const QuotaInfo({
     required this.dailyLimit,
     required this.usedToday,
     required this.clientLimit,
     required this.clientUsedToday,
+    this.metered,
   });
 
-  factory QuotaInfo.fromJson(Map<String, Object?> json) => QuotaInfo(
-    dailyLimit: (json['dailyLimit'] as num?)?.toInt() ?? 0,
-    usedToday: (json['usedToday'] as num?)?.toInt() ?? 0,
-    clientLimit: (json['clientLimit'] as num?)?.toInt() ?? 0,
-    clientUsedToday: (json['clientUsedToday'] as num?)?.toInt() ?? 0,
-  );
+  factory QuotaInfo.fromJson(Map<String, Object?> json) {
+    final metered = json['metered'];
+    return QuotaInfo(
+      dailyLimit: _int(json, 'dailyLimit'),
+      usedToday: _int(json, 'usedToday'),
+      clientLimit: _int(json, 'clientLimit'),
+      clientUsedToday: _int(json, 'clientUsedToday'),
+      metered:
+          metered is Map<String, Object?>
+              ? MeteredQuota.fromJson(metered)
+              : null,
+    );
+  }
 
   final int dailyLimit;
   final int usedToday;
   final int clientLimit;
   final int clientUsedToday;
+  final MeteredQuota? metered;
+
+  int get meteredAvailable => metered?.available ?? 0;
 
   @override
   List<Object?> get props => [
@@ -27,24 +82,32 @@ class QuotaInfo extends Equatable {
     usedToday,
     clientLimit,
     clientUsedToday,
+    metered,
   ];
 }
+
+enum CheckOption { checkAll, inSite, inSiteUsedUp, carrierSiteOnly }
 
 class ServiceInfo extends Equatable {
   const ServiceInfo({
     required this.trackingConfigured,
     required this.maxItemsPerRequest,
     required this.availableCarriers,
+    this.meteredCarriers = const {},
     this.quota,
   });
 
   factory ServiceInfo.fromJson(Map<String, Object?> json) {
     final available = <Carrier>{};
+    final metered = <Carrier>{};
     for (final item in (json['carriers'] as List<Object?>? ?? const [])) {
       if (item is Map<String, Object?> && item['trackingAvailable'] == true) {
         final carrier = Carrier.fromCode(item['code'] as String?);
         if (carrier != null) {
           available.add(carrier);
+          if (item['metered'] == true) {
+            metered.add(carrier);
+          }
         }
       }
     }
@@ -53,6 +116,7 @@ class ServiceInfo extends Equatable {
       trackingConfigured: json['trackingConfigured'] == true,
       maxItemsPerRequest: (json['maxItemsPerRequest'] as num?)?.toInt() ?? 50,
       availableCarriers: available,
+      meteredCarriers: metered,
       quota: quota is Map<String, Object?> ? QuotaInfo.fromJson(quota) : null,
     );
   }
@@ -60,16 +124,36 @@ class ServiceInfo extends Equatable {
   final bool trackingConfigured;
   final int maxItemsPerRequest;
   final Set<Carrier> availableCarriers;
+  final Set<Carrier> meteredCarriers;
   final QuotaInfo? quota;
 
   bool canTrack(Carrier carrier) =>
       trackingConfigured && availableCarriers.contains(carrier);
+
+  bool isMetered(Carrier carrier) => meteredCarriers.contains(carrier);
+
+  bool canCheckFree(Carrier carrier) =>
+      canTrack(carrier) && !isMetered(carrier);
+
+  bool canCheckMetered(Carrier carrier) =>
+      canTrack(carrier) && isMetered(carrier);
+
+  CheckOption optionFor(Carrier carrier, {required int meteredAvailable}) {
+    if (!canTrack(carrier)) {
+      return CheckOption.carrierSiteOnly;
+    }
+    if (!isMetered(carrier)) {
+      return CheckOption.checkAll;
+    }
+    return meteredAvailable > 0 ? CheckOption.inSite : CheckOption.inSiteUsedUp;
+  }
 
   @override
   List<Object?> get props => [
     trackingConfigured,
     maxItemsPerRequest,
     availableCarriers,
+    meteredCarriers,
     quota,
   ];
 }

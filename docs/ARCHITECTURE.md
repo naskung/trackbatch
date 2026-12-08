@@ -21,7 +21,7 @@
 | BLoC/Cubit | ไฟล์ | หน้าที่ |
 | --- | --- | --- |
 | `LanguageCubit` | `core/l10n/language_cubit.dart` | ภาษาปัจจุบัน อ่านและบันทึกผ่าน `LanguagePreference` |
-| `ServiceInfoCubit` | `features/tracking/bloc/service_info_cubit.dart` | โหลด `/api/meta`: ตั้งค่าบริการแล้วหรือยัง ขนส่งไหนพร้อม โควตา |
+| `ServiceInfoCubit` | `features/tracking/bloc/service_info_cubit.dart` | โหลด `/api/meta`: ตั้งค่าบริการแล้วหรือยัง ขนส่งไหนพร้อม ขนส่งไหนคิดเงินต่อเลข (`meteredCarriers`) โควตา |
 | `BillImportBloc` | `features/bill_import/bloc/` | อ่านไฟล์ เก็บ `BillSource` และ `ParcelEntry` แก้ ลบ เปลี่ยนชีตและคอลัมน์ ข้อความแจ้งปัญหา |
 | `TrackingCheckBloc` | `features/tracking/bloc/tracking_check_bloc.dart` | ส่งคีย์ที่ไม่ซ้ำเป็นชุดละไม่เกิน 10 รายงานความคืบหน้า เก็บผลรายคีย์ |
 | `ResultsFilterCubit` | `features/results/bloc/results_filter_cubit.dart` | คำค้น บิล ขนส่ง สถานะ และมุมมองแยกบิล/รวม |
@@ -86,11 +86,15 @@
 
 ## การเช็กสถานะ
 
-1. `TrackPage` สร้างแถวผลด้วย `buildResultRows` แล้วหา `uniqueKeys(rows, trackable: ...)` คือคู่ `(carrier, number)` ที่ไม่ซ้ำ ไม่มีปัญหาที่ต้องแก้ และขนส่งนั้นพร้อมใช้ตาม `/api/meta`
+1. `TrackPage` สร้างแถวผลด้วย `buildResultRows` แล้วหา `uniqueKeys(rows, trackable: ...)` คือคู่ `(carrier, number)` ที่ไม่ซ้ำ ไม่มีปัญหาที่ต้องแก้ และขนส่งนั้นพร้อมใช้ตาม `/api/meta` แบ่งเป็นสองทาง
+   - "เช็กสถานะทั้งหมด" ส่งเฉพาะขนส่งฟรี (`ServiceInfo.canCheckFree` ตอนนี้คือไปรษณีย์ไทย)
+   - ขนส่งที่คิดเงินต่อเลข (`canCheckMetered` คือขนส่งที่เซิร์ฟเวอร์ส่ง `metered: true` ตอนนี้คือทุกเจ้าที่ใช้ 17TRACK) ส่งเฉพาะเมื่อผู้ใช้กด "เช็กในเว็บ": ปุ่มรวมในการ์ด (`CheckActionsBar` ส่วน `_MeteredSection`) ส่ง `uniqueKeys(..., onlyPending: true)` ไม่เกิน `quota.metered.available` ส่วนปุ่มรายแถว (ในรายละเอียด และไอคอนในตารางบนเดสก์ท็อป) ส่งเลขเดียว แถวที่ `pending` คือยังไม่เช็กหรือเช็กไม่สำเร็จ
+   - `ServiceInfo.optionFor(carrier, meteredAvailable:)` คืน `CheckOption` (`checkAll`, `inSite`, `inSiteUsedUp`, `carrierSiteOnly`) ใช้เลือกข้อความ "ยังไม่ได้เช็ก" และปุ่มในรายละเอียด เมื่อโควตาหมดหรือขนส่งยังไม่ตั้งค่า แอปบอกให้กด "เปิดเว็บขนส่ง" ซึ่งเปิดพร้อมเลขพัสดุ
+   - จำนวนที่เหลือมาจาก `quota.metered.available` ของคำตอบเช็กล่าสุด (`TrackingCheckState.quota`) หรือของ `/api/meta` ถ้ายังไม่เคยเช็ก
 2. `TrackingCheckBloc` แบ่งชุดละ `min(maxItemsPerRequest ของเซิร์ฟเวอร์, 10)` ส่งทีละชุด และ emit ความคืบหน้าหลังทุกชุด
 3. ผลแต่ละคีย์เป็น `TrackingRecord` (`checking`, `done`, `failed`) ผลที่สำเร็จก่อนหน้ายังอยู่ถ้ารอบใหม่ล้มเหลว
 4. เมื่อเซิร์ฟเวอร์ตอบ 429 พร้อม `Retry-After` ไม่เกิน 60 วินาที BLoC รอแล้วส่งชุดเดิมซ้ำ (สูงสุด 3 ครั้ง) ถ้าเกินโควตา เครือข่ายล่ม หรือเซิร์ฟเวอร์ขัดข้อง จะหยุดส่งชุดที่เหลือ ตั้ง `blocking` ให้แสดงแถบอธิบาย และทำเครื่องหมายรายการที่เหลือว่าล้มเหลว
-5. "เช็กซ้ำเฉพาะที่ไม่สำเร็จ" ส่ง `uniqueKeys(rows, trackable: ..., onlyFailed: true)`
+5. "เช็กซ้ำเฉพาะที่ไม่สำเร็จ" ส่ง `uniqueKeys(rows, trackable: ..., onlyFailed: true)` เฉพาะขนส่งฟรี รายการขนส่งที่คิดเงินที่ไม่สำเร็จยังนับเป็น `pending` และอยู่ในปุ่ม "เช็กในเว็บ" 
 6. ถ้า `/api/meta` บอกว่ายังไม่ตั้งค่าบริการ ปุ่มเช็กถูกปิดและแสดงแถบ "ยังไม่ได้ตั้งค่าบริการติดตาม" ไม่มีสถานะปลอม
 
 ## การรวมผลกับรายการ (dedup fan-out)

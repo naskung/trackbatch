@@ -349,10 +349,13 @@ const providerEnv = {
   THAILANDPOST_BASE_URL: `${mockBase}/post/api/v1`,
   SEVENTEENTRACK_API_KEY: "mock-key",
   SEVENTEENTRACK_BASE_URL: `${mockBase}/track/v2.4`,
+  METERED_MONTHLY_LOOKUP_LIMIT: "100000",
+  METERED_CLIENT_DAILY_LOOKUP_LIMIT: "1000",
 };
 const plain = await startServer("not-configured");
 const live = await startServer("configured", providerEnv);
-const limited = await startServer("quota", { ...providerEnv, CLIENT_DAILY_LOOKUP_LIMIT: "3" });
+const limited = await startServer("quota", { ...providerEnv, CLIENT_DAILY_LOOKUP_LIMIT: "1" });
+const metered = await startServer("metered", { ...providerEnv, METERED_CLIENT_DAILY_LOOKUP_LIMIT: "3" });
 const throttled = await startServer("throttled", {
   ...providerEnv,
   MAX_ITEMS_PER_REQUEST: "2",
@@ -391,22 +394,26 @@ try {
     }
   }
 
-  await scenario("check all, partial failure, retry failed only, details and carrier link", async () => {
+  await scenario("check all uses only free carriers; private carriers are checked here on request, then the failed one again", async () => {
     const { page, requests, errors } = await openTrack(browser, live.base);
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 10 }));
-    await waitForText(page, format(th.checkFinished, { done: 10, total: 10 }));
-    await waitForText(page, format(th.retryFailedButton, { count: 1 }));
+    await click(page, format(th.checkAllButton, { count: 4 }));
+    await waitForText(page, format(th.checkFinished, { done: 4, total: 4 }));
+    assert(mock.calls.seventeenRefs.length === 0, "check all must not send private carriers to the paid service");
+    await waitForText(page, format(th.meteredSectionTitle, { count: 6 }));
+    await click(page, format(th.checkMeteredButton, { count: 6 }));
+    await waitForText(page, format(th.checkFinished, { done: 6, total: 6 }));
+    await waitForText(page, format(th.checkMeteredButton, { count: 1 }));
     const seventeenCalls = mock.calls.seventeen.flat();
     const postCalls = mock.calls.thailandpost.flat();
     assert(new Set(seventeenCalls).size === 6 && seventeenCalls.length === 6, `17track lookups ${seventeenCalls}`);
     assert(new Set(postCalls).size === 4 && postCalls.length === 4, `post lookups ${postCalls}`);
     const kexRefs = mock.calls.seventeenRefs.filter((ref) => ref.number.startsWith("KEX"));
-    assert(kexRefs.length === 2 && kexRefs.every((ref) => ref.carrier === kexKey), `KEX refs ${JSON.stringify(kexRefs)}`);
-    await click(page, format(th.retryFailedButton, { count: 1 }));
+    assert(new Set(kexRefs.map((ref) => ref.number)).size === 2 && kexRefs.every((ref) => ref.carrier === kexKey), `KEX refs ${JSON.stringify(kexRefs)}`);
+    await click(page, format(th.checkMeteredButton, { count: 1 }));
     await waitForText(page, format(th.checkFinished, { done: 1, total: 1 }));
-    assert(mock.calls.seventeen.at(-1).join() === "TH10004SYN0004", "retry should only send the failed item");
+    assert(mock.calls.seventeen.at(-1).join() === "TH10004SYN0004", "the second in-site check should only send the failed item");
     await page.screenshot({ path: path.join(out, "checked-desktop.png") });
 
     await typeInto(page, th.searchHint, "EF000000002TH");
@@ -442,8 +449,11 @@ try {
     await findText(page, "TH10010SYN0010");
     await waitForText(page, th.carrierOther);
     const before = mock.calls.seventeenRefs.length;
-    await click(page, format(th.checkAllButton, { count: 3 }));
-    await waitForText(page, format(th.checkFinished, { done: 3, total: 3 }));
+    await click(page, format(th.checkAllButton, { count: 1 }));
+    await waitForText(page, format(th.checkFinished, { done: 1, total: 1 }));
+    assert(mock.calls.seventeenRefs.length === before, "check all must not send private carriers to the paid service");
+    await click(page, format(th.checkMeteredButton, { count: 2 }));
+    await waitForText(page, format(th.checkFinished, { done: 2, total: 2 }));
     await waitForText(page, th.errorCarrierNotDetected);
     const refs = mock.calls.seventeenRefs.slice(before);
     assert(refs.length > 0 && refs.every((ref) => ref.carrier === undefined), `auto-detect refs ${JSON.stringify(refs)}`);
@@ -472,10 +482,64 @@ try {
     const { page } = await openTrack(browser, limited.base, { viewport: "mobile" });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 6 }));
+    await click(page, format(th.checkAllButton, { count: 2 }));
     await waitForText(page, th.blockingQuotaExceeded);
-    await waitForText(page, format(th.retryFailedButton, { count: 3 }));
+    await waitForText(page, format(th.retryFailedButton, { count: 1 }));
+    await waitForText(page, th.meteredUsedUp);
     await page.screenshot({ path: path.join(out, "quota-mobile.png") });
+    await page.close();
+  });
+
+  await scenario("private carriers: one row and a bulk check here within the daily quota, then carrier links", async () => {
+    const { page, requests, errors } = await openTrack(browser, metered.base, { viewport: "mobile" });
+    const numbers = ["TH01234ABCDE5F", "EF123456789TH", "5000000000123", "800000000456", "TH0000000789A", "7100000000654", "7200000000321", "7300000000987", "7400000000111", "5200000000222"];
+    await upload(page, th.pickFilesButton, [path.join(fixtures, "guide_sample_bill.pdf")]);
+    await findText(page, "TH01234ABCDE5F");
+    await waitForText(page, format(th.meteredSectionTitle, { count: 9 }));
+    await waitForText(page, format(th.meteredAvailableToday, { count: 3 }));
+    await page.screenshot({ path: path.join(out, "metered-section-mobile.png") });
+    const before = mock.calls.seventeenRefs.length;
+    await click(page, format(th.checkAllButton, { count: 1 }));
+    await waitForText(page, format(th.checkFinished, { done: 1, total: 1 }));
+    assert(mock.calls.seventeenRefs.length === before, "check all must not send private carriers to the paid service");
+    await page.evaluate(() => {
+      window.__opened = [];
+      window.open = (url) => {
+        window.__opened.push(String(url));
+        return null;
+      };
+    });
+
+    await click(page, "5000000000123");
+    await waitForText(page, format(th.checkInSiteHint, { count: 3 }));
+    await click(page, th.checkInSiteButton, { exact: true });
+    await waitForText(page, th.detailTimeline);
+    const single = [...new Set(mock.calls.seventeenRefs.slice(before).map((ref) => ref.number))];
+    assert(single.join() === "5000000000123", `one-row check sent ${single}`);
+    await click(page, th.closeButton, { exact: true });
+
+    await waitForText(page, format(th.meteredAvailableToday, { count: 2 }));
+    await click(page, format(th.checkMeteredButton, { count: 2 }));
+    await waitForText(page, format(th.checkFinished, { done: 2, total: 2 }));
+    await waitForText(page, th.meteredUsedUp);
+    await waitForText(page, format(th.meteredSectionTitle, { count: 7 }));
+    const sent = new Set(mock.calls.seventeenRefs.slice(before).map((ref) => ref.number));
+    assert(sent.size === 3, `in-site checks sent ${[...sent]}`);
+
+    await click(page, "7300000000987");
+    await waitForText(page, th.openCarrierWebsite);
+    assert(!(await findNode(page, th.checkInSiteButton, { exact: true })).asElement(), "no in-site check once the quota is used up");
+    await page.screenshot({ path: path.join(out, "metered-mobile.png") });
+    await click(page, th.openCarrierWebsite, { exact: true });
+    const opened = await page.evaluate(() => window.__opened);
+    assert(opened.at(-1) === "https://www.best-inc.co.th/track?bills=7300000000987", `opened ${opened}`);
+
+    const meta = await (await fetch(`${metered.base}/api/meta`)).json();
+    assert(meta.quota.metered.clientUsedToday === 3 && meta.quota.metered.available === 0, `metered quota ${JSON.stringify(meta.quota.metered)}`);
+    assert(meta.carriers.find((c) => c.code === "thailandpost").metered === false, "Thailand Post must stay free");
+    assertPrivacy(requests, numbers);
+    assert(!numbers.some((number) => metered.log().includes(number)), "tracking numbers found in server log");
+    assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     await page.close();
   });
 
@@ -489,8 +553,10 @@ try {
     });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
     await findText(page, "TH10001SYN0001");
-    await click(page, format(th.checkAllButton, { count: 6 }));
-    await waitForText(page, format(th.checkFinished, { done: 6, total: 6 }), 60000);
+    await click(page, format(th.checkAllButton, { count: 2 }));
+    await waitForText(page, format(th.checkFinished, { done: 2, total: 2 }), 60000);
+    await click(page, format(th.checkMeteredButton, { count: 4 }));
+    await waitForText(page, format(th.checkFinished, { done: 4, total: 4 }), 60000);
     assert(statuses.includes(429), `expected the server to rate limit at least once, got ${statuses.join(",")}`);
     assert(statuses.filter((status) => status === 200).length === 3, `expected 3 successful batches, got ${statuses.join(",")}`);
     assert(!(await semanticsText(page)).includes(th.blockingRateLimited), "rate limit banner should not appear");
@@ -675,8 +741,10 @@ try {
       await upload(page, th.pickFilesButton, [realBill]);
       await waitForText(page, format(th.resultsCount, { count: 27 }));
       await waitForText(page, format(th.skippedRows, { count: 2 }));
-      await click(page, format(th.checkAllButton, { count: 27 }));
-      await waitForText(page, format(th.checkFinished, { done: 27, total: 27 }), 60000);
+      await click(page, format(th.checkAllButton, { count: 1 }));
+      await waitForText(page, format(th.checkFinished, { done: 1, total: 1 }), 60000);
+      await click(page, format(th.checkMeteredButton, { count: 26 }));
+      await waitForText(page, format(th.checkFinished, { done: 26, total: 26 }), 60000);
       const flash = mock.calls.seventeen.flat().slice(before.flash);
       const post = mock.calls.thailandpost.flat().slice(before.post);
       assert(new Set(flash).size === 26, `flash numbers sent: ${new Set(flash).size}`);
@@ -692,6 +760,7 @@ try {
   plain.stop();
   live.stop();
   limited.stop();
+  metered.stop();
   throttled.stop();
   await mock.close();
 }

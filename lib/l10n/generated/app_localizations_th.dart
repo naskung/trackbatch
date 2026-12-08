@@ -267,7 +267,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String trackingPartiallyConfigured(String carriers) {
-    return 'ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ $carriers';
+    return '$carriers ยังเช็กในเว็บนี้ไม่ได้ กด “เปิดเว็บขนส่ง” ในแต่ละรายการ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้';
   }
 
   @override
@@ -279,7 +279,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get blockingQuotaExceeded =>
-      'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป';
+      'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ รายการที่เหลือกด “เปิดเว็บขนส่ง” หรือเช็กอีกครั้งวันถัดไป';
 
   @override
   String get blockingRateLimited => 'ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ';
@@ -291,6 +291,65 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get blockingNetwork =>
       'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+
+  @override
+  String meteredSectionTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ขนส่งเอกชน $count เลข',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredSectionBody =>
+      'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข';
+
+  @override
+  String meteredAvailableToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'วันนี้เช็กในเว็บได้อีก $count เลข',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredUsedUp =>
+      'วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ';
+
+  @override
+  String checkMeteredButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เช็กในเว็บ $count เลข',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => 'เช็กในเว็บ';
+
+  @override
+  String checkInSiteHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ $count เลข',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailNotCheckedMetered =>
+      'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”';
+
+  @override
+  String get detailNotCheckedLinkOnly =>
+      'เว็บนี้ยังเช็กขนส่งนี้ไม่ได้ กด “เปิดเว็บขนส่ง” เพื่อดูสถานะบนเว็บขนส่ง';
 
   @override
   String quotaInfo(int used, int limit) {

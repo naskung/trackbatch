@@ -263,7 +263,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trackingPartiallyConfigured(String carriers) {
-    return '尚未为 $carriers 设置物流查询服务';
+    return '本站暂时无法查询 $carriers。请在各项目点击“打开快递官网”，会自动带上单号。';
   }
 
   @override
@@ -273,7 +273,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retryButton => '重试';
 
   @override
-  String get blockingQuotaExceeded => '今日查询额度已用完。已查询的项目会继续显示，其余项目请明天再试。';
+  String get blockingQuotaExceeded =>
+      '今日查询额度已用完。已查询的项目会继续显示，其余项目可打开快递官网查看，或明天再试。';
 
   @override
   String get blockingRateLimited => '请求过于频繁，请稍后重试。';
@@ -283,6 +284,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get blockingNetwork => '无法连接服务器，请检查网络后重试。';
+
+  @override
+  String meteredSectionTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '民营快递 $count 个单号',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredSectionBody =>
+      '在任一项目点击“打开快递官网”，会免费打开已填好单号的快递官网。也可以在本站查询，但每天数量有限，因为民营快递的查询服务按单号收费。';
+
+  @override
+  String meteredAvailableToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今天还可在本站查询 $count 个单号',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredUsedUp => '今天的本站查询额度已用完，仍可点击“打开快递官网”。';
+
+  @override
+  String checkMeteredButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '在本站查询 $count 个',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => '在本站查询';
+
+  @override
+  String checkInSiteHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '使用 1 次本站查询额度，今天剩余 $count 次。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailNotCheckedMetered => '尚未查询。点击“打开快递官网”或“在本站查询”。';
+
+  @override
+  String get detailNotCheckedLinkOnly => '本站暂时无法查询该快递，请点击“打开快递官网”查看状态。';
 
   @override
   String quotaInfo(int used, int limit) {

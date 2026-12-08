@@ -8,6 +8,7 @@ import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
@@ -23,6 +24,9 @@ class ParcelDetailView extends StatelessWidget {
     required this.onOpen,
     required this.onCopy,
     required this.onClose,
+    this.checkOption = CheckOption.checkAll,
+    this.meteredAvailable = 0,
+    this.onCheckInSite,
   });
 
   final ResultRow row;
@@ -32,6 +36,9 @@ class ParcelDetailView extends StatelessWidget {
   final ValueChanged<Uri> onOpen;
   final VoidCallback onCopy;
   final VoidCallback onClose;
+  final CheckOption checkOption;
+  final int meteredAvailable;
+  final VoidCallback? onCheckInSite;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +140,12 @@ class ParcelDetailView extends StatelessWidget {
         ],
         if (row.phase == RowPhase.notChecked) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(l10n.detailNotCheckedYet, style: textTheme.bodySmall),
+          Text(switch (checkOption) {
+            CheckOption.checkAll => l10n.detailNotCheckedYet,
+            CheckOption.inSite => l10n.detailNotCheckedMetered,
+            CheckOption.inSiteUsedUp => l10n.meteredUsedUp,
+            CheckOption.carrierSiteOnly => l10n.detailNotCheckedLinkOnly,
+          }, style: textTheme.bodySmall),
         ],
         if (result != null) ...[
           const SizedBox(height: AppSpacing.lg),
@@ -152,6 +164,25 @@ class ParcelDetailView extends StatelessWidget {
             if (events.length == 1)
               Text(l10n.detailOnlyLatest, style: textTheme.bodySmall),
           ],
+        ],
+        if (row.pending && checkOption == CheckOption.inSite) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AppButton(
+                label: l10n.checkInSiteButton,
+                icon: Icons.travel_explore,
+                onPressed: onCheckInSite,
+              ),
+              Text(
+                l10n.checkInSiteHint(meteredAvailable),
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
         ],
         const SizedBox(height: AppSpacing.lg),
         CarrierLinks(

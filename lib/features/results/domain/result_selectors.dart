@@ -38,6 +38,7 @@ List<TrackingKey> uniqueKeys(
   Iterable<ResultRow> rows, {
   required bool Function(Carrier carrier) trackable,
   bool onlyFailed = false,
+  bool onlyPending = false,
 }) {
   final keys = <TrackingKey>{};
   for (final row in rows) {
@@ -46,6 +47,9 @@ List<TrackingKey> uniqueKeys(
       continue;
     }
     if (onlyFailed && row.phase != RowPhase.failed) {
+      continue;
+    }
+    if (onlyPending && !row.pending) {
       continue;
     }
     keys.add(key);

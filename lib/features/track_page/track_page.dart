@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
@@ -33,6 +34,7 @@ import 'package:trackbatch/features/results/widgets/summary_strip.dart';
 import 'package:trackbatch/features/track_page/widgets/track_app_bar.dart';
 import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
 import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/widgets/check_actions_bar.dart';
 import 'package:trackbatch/features/tracking/widgets/service_banner.dart';
 import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
@@ -139,6 +141,12 @@ class _TrackPageState extends State<TrackPage> {
       );
   }
 
+  void _checkInSite(TrackingKey key) {
+    context.read<TrackingCheckBloc>().add(
+      TrackingCheckRequested(keys: [key], batchSize: 1),
+    );
+  }
+
   void _openCarrier(ResultRow row) {
     final url = carrierUrlFor(row.carrier, row.entry.trackingNumber);
     if (url != null) {
@@ -153,6 +161,7 @@ class _TrackPageState extends State<TrackPage> {
       onClose: () => Navigator.of(sheetContext).pop(),
       onOpen: _services.linkOpener.openInNewTab,
       onCopy: _copyNumber,
+      onCheckInSite: _checkInSite,
       onEdit: (row) async {
         final correction = await EditEntryDialog.show(
           sheetContext,
@@ -259,6 +268,7 @@ class _TrackPageState extends State<TrackPage> {
           onClear: _clearAll,
           onShowDetail: _showDetail,
           onOpenCarrier: _openCarrier,
+          onCheckInSite: _checkInSite,
         ),
       ),
     );
@@ -274,6 +284,7 @@ class _TrackBody extends StatelessWidget {
     required this.onClear,
     required this.onShowDetail,
     required this.onOpenCarrier,
+    required this.onCheckInSite,
   });
 
   final AppLanguage language;
@@ -283,6 +294,7 @@ class _TrackBody extends StatelessWidget {
   final VoidCallback onClear;
   final ValueChanged<String> onShowDetail;
   final ValueChanged<ResultRow> onOpenCarrier;
+  final ValueChanged<TrackingKey> onCheckInSite;
 
   static const _maxContentWidth = 1180.0;
 
@@ -299,16 +311,32 @@ class _TrackBody extends StatelessWidget {
     final formats = AppFormats(language);
     final info = service.info;
     bool trackable(Carrier carrier) => info?.canTrack(carrier) ?? false;
+    bool free(Carrier carrier) => info?.canCheckFree(carrier) ?? false;
+    bool metered(Carrier carrier) => info?.canCheckMetered(carrier) ?? false;
 
     final rows = buildResultRows(imports, tracking);
     final visible = filterRows(rows, filter);
     final configured = info?.trackingConfigured ?? false;
-    final checkKeys = uniqueKeys(rows, trackable: trackable);
+    final quota = configured ? tracking.quota ?? info?.quota : null;
+    final meteredAvailable = quota?.meteredAvailable ?? 0;
+    final checkKeys = uniqueKeys(rows, trackable: free);
+    final meteredKeys = uniqueKeys(rows, trackable: metered, onlyPending: true);
     final checkableCount =
         configured
             ? checkKeys.length
             : uniqueKeys(rows, trackable: (_) => true).length;
-    final retryKeys = uniqueKeys(rows, trackable: trackable, onlyFailed: true);
+    final retryKeys = uniqueKeys(rows, trackable: free, onlyFailed: true);
+    VoidCallback? checkInSite(ResultRow row) {
+      final key = row.key;
+      if (key == null ||
+          tracking.isRunning ||
+          _checkOptionOf(row, info, meteredAvailable) != CheckOption.inSite ||
+          !row.pending) {
+        return null;
+      }
+      return () => onCheckInSite(key);
+    }
+
     final unavailable = {
       for (final row in rows)
         if (info != null &&
@@ -394,17 +422,25 @@ class _TrackBody extends StatelessWidget {
             ],
             CheckActionsBar(
               checkCount: checkableCount,
+              meteredCount: meteredKeys.length,
               retryCount: retryKeys.length,
               trackingEnabled: configured,
               progress: tracking.progress,
               blocking: tracking.blocking,
-              quota: configured ? tracking.quota ?? info?.quota : null,
+              quota: quota,
               exporting: exporting,
               canExport: imports.sources.isNotEmpty && !imports.isReading,
               onCheck:
                   () => context.read<TrackingCheckBloc>().add(
                     TrackingCheckRequested(
                       keys: checkKeys,
+                      batchSize: batchSize,
+                    ),
+                  ),
+              onCheckMetered:
+                  () => context.read<TrackingCheckBloc>().add(
+                    TrackingCheckRequested(
+                      keys: meteredKeys.take(meteredAvailable).toList(),
                       batchSize: batchSize,
                     ),
                   ),
@@ -524,6 +560,7 @@ class _TrackBody extends StatelessWidget {
                                   formats: formats,
                                   onTap: () => onShowDetail(row.entry.id),
                                   onOpenCarrier: () => onOpenCarrier(row),
+                                  onCheckInSite: checkInSite(row),
                                 )
                                 : ResultListTile(
                                   row: row,
@@ -638,12 +675,25 @@ class _Bordered extends StatelessWidget {
   );
 }
 
+CheckOption _checkOptionOf(
+  ResultRow row,
+  ServiceInfo? info,
+  int meteredAvailable,
+) {
+  final key = row.key;
+  if (info == null || key == null) {
+    return CheckOption.checkAll;
+  }
+  return info.optionFor(key.carrier, meteredAvailable: meteredAvailable);
+}
+
 class _LiveDetail extends StatelessWidget {
   const _LiveDetail({
     required this.entryId,
     required this.onClose,
     required this.onOpen,
     required this.onCopy,
+    required this.onCheckInSite,
     required this.onEdit,
     required this.onRemove,
   });
@@ -652,6 +702,7 @@ class _LiveDetail extends StatelessWidget {
   final VoidCallback onClose;
   final ValueChanged<Uri> onOpen;
   final ValueChanged<String> onCopy;
+  final ValueChanged<TrackingKey> onCheckInSite;
   final ValueChanged<ResultRow> onEdit;
   final ValueChanged<ResultRow> onRemove;
 
@@ -659,6 +710,7 @@ class _LiveDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final imports = context.watch<BillImportBloc>().state;
     final tracking = context.watch<TrackingCheckBloc>().state;
+    final info = context.watch<ServiceInfoCubit>().state.info;
     final language = context.watch<LanguageCubit>().state;
     final row =
         buildResultRows(
@@ -668,9 +720,19 @@ class _LiveDetail extends StatelessWidget {
     if (row == null) {
       return const SizedBox.shrink();
     }
+    final quota =
+        (info?.trackingConfigured ?? false)
+            ? tracking.quota ?? info?.quota
+            : null;
+    final meteredAvailable = quota?.meteredAvailable ?? 0;
+    final key = row.key;
     return ParcelDetailView(
       row: row,
       formats: AppFormats(language),
+      checkOption: _checkOptionOf(row, info, meteredAvailable),
+      meteredAvailable: meteredAvailable,
+      onCheckInSite:
+          key == null || tracking.isRunning ? null : () => onCheckInSite(key),
       onClose: onClose,
       onOpen: onOpen,
       onCopy: () => onCopy(row.entry.trackingNumber),

@@ -148,10 +148,12 @@ class FakeTrackingRepository implements TrackingRepository {
       availableCarriers: {},
     ),
     this.respond,
+    this.meteredAvailable,
   });
 
   ServiceInfo info;
   TrackingResult Function(TrackingKey key)? respond;
+  int? meteredAvailable;
   Object? failNextWith;
   Object? metaError;
   final List<List<TrackingKey>> requests = [];
@@ -179,13 +181,38 @@ class FakeTrackingRepository implements TrackingRepository {
       throw error;
     }
     final answer = respond ?? deliveredResult;
+    var available = meteredAvailable;
+    final results = <TrackingResult>[];
+    for (final key in keys) {
+      if (available != null && info.isMetered(key.carrier)) {
+        if (available == 0) {
+          results.add(failedResult(key, TrackingErrorCode.quotaExceeded));
+          continue;
+        }
+        available--;
+      }
+      results.add(answer(key));
+    }
+    meteredAvailable = available;
     return TrackingBatchResponse(
-      results: [for (final key in keys) answer(key)],
+      results: results,
       quota: QuotaInfo(
         dailyLimit: 1000,
         usedToday: requests.length,
         clientLimit: 300,
         clientUsedToday: requests.length,
+        metered:
+            available == null
+                ? null
+                : MeteredQuota(
+                  monthlyLimit: 200,
+                  usedThisMonth: 0,
+                  todayLimit: 10,
+                  usedToday: 0,
+                  clientLimit: 20,
+                  clientUsedToday: 0,
+                  available: available,
+                ),
       ),
     );
   }

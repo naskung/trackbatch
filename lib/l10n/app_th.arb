@@ -226,7 +226,7 @@
   },
   "nothingToCheck": "ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน",
   "trackingNotConfiguredBanner": "ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ",
-  "trackingPartiallyConfigured": "ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ {carriers}",
+  "trackingPartiallyConfigured": "{carriers} ยังเช็กในเว็บนี้ไม่ได้ กด “เปิดเว็บขนส่ง” ในแต่ละรายการ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้",
   "@trackingPartiallyConfigured": {
     "placeholders": {
       "carriers": {
@@ -236,10 +236,47 @@
   },
   "serviceInfoFailed": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ยังนำเข้าและส่งออกไฟล์ได้",
   "retryButton": "ลองอีกครั้ง",
-  "blockingQuotaExceeded": "เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ ลองเช็กรายการที่เหลือได้ในวันถัดไป",
+  "blockingQuotaExceeded": "เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ รายการที่เหลือกด “เปิดเว็บขนส่ง” หรือเช็กอีกครั้งวันถัดไป",
   "blockingRateLimited": "ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ",
   "blockingServiceUnavailable": "บริการติดตามขัดข้องชั่วคราว กดเช็กซ้ำเฉพาะที่ไม่สำเร็จได้ภายหลัง",
   "blockingNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง",
+  "meteredSectionTitle": "{count, plural, other{ขนส่งเอกชน {count} เลข}}",
+  "@meteredSectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meteredSectionBody": "กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข",
+  "meteredAvailableToday": "{count, plural, other{วันนี้เช็กในเว็บได้อีก {count} เลข}}",
+  "@meteredAvailableToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meteredUsedUp": "วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ",
+  "checkMeteredButton": "{count, plural, other{เช็กในเว็บ {count} เลข}}",
+  "@checkMeteredButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInSiteButton": "เช็กในเว็บ",
+  "checkInSiteHint": "{count, plural, other{ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ {count} เลข}}",
+  "@checkInSiteHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailNotCheckedMetered": "ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”",
+  "detailNotCheckedLinkOnly": "เว็บนี้ยังเช็กขนส่งนี้ไม่ได้ กด “เปิดเว็บขนส่ง” เพื่อดูสถานะบนเว็บขนส่ง",
   "quotaInfo": "ใช้โควตาวันนี้ {used}/{limit}",
   "@quotaInfo": {
     "placeholders": {

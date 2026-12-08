@@ -14,6 +14,8 @@ const _numberStyle = TextStyle(
   letterSpacing: 0.2,
 );
 
+const _actionsWidth = 80.0;
+
 String _sourceText(ResultRow row) {
   final sheet = row.source.sheetName;
   return sheet == null
@@ -54,7 +56,7 @@ class ResultsTableHeader extends StatelessWidget {
           cell(l10n.columnEventTime, 13),
           cell(l10n.columnCheckedAt, 13),
           if (showSource) cell(l10n.columnSource, 14),
-          const SizedBox(width: 40),
+          const SizedBox(width: _actionsWidth),
         ],
       ),
     );
@@ -69,6 +71,7 @@ class ResultTableRow extends StatelessWidget {
     required this.formats,
     required this.onTap,
     required this.onOpenCarrier,
+    this.onCheckInSite,
   });
 
   final ResultRow row;
@@ -76,6 +79,7 @@ class ResultTableRow extends StatelessWidget {
   final AppFormats formats;
   final VoidCallback onTap;
   final VoidCallback onOpenCarrier;
+  final VoidCallback? onCheckInSite;
 
   @override
   Widget build(BuildContext context) {
@@ -168,15 +172,35 @@ class ResultTableRow extends StatelessWidget {
                   ),
                 ),
               SizedBox(
-                width: 40,
-                child: IconButton(
-                  tooltip: l10n.openCarrierWebsite,
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  onPressed:
-                      carrierUrlFor(row.carrier, row.entry.trackingNumber) ==
-                              null
-                          ? null
-                          : onOpenCarrier,
+                width: _actionsWidth,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (onCheckInSite != null)
+                      SizedBox(
+                        width: _actionsWidth / 2,
+                        child: IconButton(
+                          tooltip: l10n.checkInSiteButton,
+                          icon: const Icon(Icons.travel_explore, size: 18),
+                          onPressed: onCheckInSite,
+                        ),
+                      ),
+                    SizedBox(
+                      width: _actionsWidth / 2,
+                      child: IconButton(
+                        tooltip: l10n.openCarrierWebsite,
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        onPressed:
+                            carrierUrlFor(
+                                      row.carrier,
+                                      row.entry.trackingNumber,
+                                    ) ==
+                                    null
+                                ? null
+                                : onOpenCarrier,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

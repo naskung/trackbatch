@@ -7,6 +7,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/features/tracking/data/http_tracking_repository.dart';
 import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
 
 void main() {
@@ -169,5 +170,79 @@ void main() {
     expect(info.maxItemsPerRequest, 20);
     expect(info.canTrack(Carrier.flash), isTrue);
     expect(info.canTrack(Carrier.thailandPost), isFalse);
+  });
+
+  test('reads metered carriers and their quota from /api/meta', () async {
+    final client = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'trackingConfigured': true,
+          'maxItemsPerRequest': 50,
+          'carriers': [
+            {'code': 'thailandpost', 'trackingAvailable': true},
+            {'code': 'flash', 'trackingAvailable': true, 'metered': true},
+            {'code': 'kex', 'trackingAvailable': false, 'metered': true},
+          ],
+          'quota': {
+            'dailyLimit': 1000,
+            'usedToday': 4,
+            'clientLimit': 300,
+            'clientUsedToday': 4,
+            'metered': {
+              'monthlyLimit': 200,
+              'usedThisMonth': 30,
+              'todayLimit': 8,
+              'usedToday': 3,
+              'clientLimit': 20,
+              'clientUsedToday': 3,
+              'available': 5,
+            },
+          },
+        }),
+        200,
+      ),
+    );
+    final info =
+        await HttpTrackingRepository(
+          client: client,
+          baseUri: base,
+        ).fetchServiceInfo();
+    expect(info.meteredCarriers, {Carrier.flash});
+    expect(info.canCheckFree(Carrier.thailandPost), isTrue);
+    expect(info.canCheckFree(Carrier.flash), isFalse);
+    expect(info.canCheckMetered(Carrier.flash), isTrue);
+    expect(info.canCheckMetered(Carrier.kex), isFalse);
+    expect(
+      info.quota!.metered,
+      const MeteredQuota(
+        monthlyLimit: 200,
+        usedThisMonth: 30,
+        todayLimit: 8,
+        usedToday: 3,
+        clientLimit: 20,
+        clientUsedToday: 3,
+        available: 5,
+      ),
+    );
+    expect(info.quota!.meteredAvailable, 5);
+
+    final available = info.quota!.meteredAvailable;
+    CheckOption option(Carrier carrier, [int? left]) =>
+        info.optionFor(carrier, meteredAvailable: left ?? available);
+    expect(option(Carrier.thailandPost), CheckOption.checkAll);
+    expect(option(Carrier.flash), CheckOption.inSite);
+    expect(option(Carrier.flash, 0), CheckOption.inSiteUsedUp);
+    expect(option(Carrier.kex), CheckOption.carrierSiteOnly);
+  });
+
+  test('quota without a metered block means nothing is metered', () {
+    final quota = QuotaInfo.fromJson(const {
+      'dailyLimit': 10,
+      'usedToday': 1,
+      'clientLimit': 5,
+      'clientUsedToday': 1,
+    });
+    expect(quota.metered, isNull);
+    expect(quota.meteredAvailable, 0);
   });
 }

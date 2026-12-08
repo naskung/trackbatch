@@ -156,6 +156,13 @@ void main() {
     ]);
   });
 
+  test('pending keys are the unchecked and failed ones', () {
+    expect(uniqueKeys(rows, trackable: (_) => true, onlyPending: true), [
+      failing,
+      const TrackingKey(Carrier.flash, 'TH10005SYN0005'),
+    ]);
+  });
+
   test('filters by text, bill, carrier and status', () {
     final cubit = ResultsFilterCubit();
     List<String> ids() =>

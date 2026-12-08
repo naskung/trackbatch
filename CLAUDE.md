@@ -30,6 +30,7 @@ Files in `lib/` import and export each other as `package:trackbatch/...`, never 
 - Every user-visible string lives in `lib/l10n/app_*.arb` (all three files), including Excel headers the app adds. Never edit `lib/l10n/generated/`.
 - Go status and error codes are translated in `lib/features/results/widgets/result_texts.dart`; carrier event text is shown as-is.
 - Without tracking service configuration the UI says "ยังไม่ได้ตั้งค่าบริการติดตาม" and never shows fake statuses. Export must keep working.
+- Carriers the server marks `metered` (they cost money per number) are never sent by "เช็กสถานะทั้งหมด" or the retry button; they go only through "เช็กในเว็บ" (one row or the bulk button) and never more than `quota.metered.available`. The prefilled "เปิดเว็บขนส่ง" link must stay available for them.
 - Direct carrier links only for formats verified on the carrier's own site; keep `lib/core/carriers/carrier_catalog.dart` in step with `../api-trackbatch/internal/carrier/carrier.go`.
 - Reuse `lib/shared/widgets` atoms and composites; shared widgets take translated strings as parameters and do not read BLoCs.
 - Layout must work on mobile (390 px, tappable list) and desktop (≥ 900 px, table).

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
@@ -21,6 +22,31 @@ final configured = ServiceInfo(
   trackingConfigured: true,
   maxItemsPerRequest: 50,
   availableCarriers: Carrier.values.toSet(),
+);
+
+final meteredExceptPost = ServiceInfo(
+  trackingConfigured: true,
+  maxItemsPerRequest: 50,
+  availableCarriers: Carrier.values.toSet(),
+  meteredCarriers: {
+    for (final carrier in Carrier.values)
+      if (carrier != Carrier.thailandPost) carrier,
+  },
+  quota: const QuotaInfo(
+    dailyLimit: 1000,
+    usedToday: 0,
+    clientLimit: 300,
+    clientUsedToday: 0,
+    metered: MeteredQuota(
+      monthlyLimit: 200,
+      usedThisMonth: 0,
+      todayLimit: 10,
+      usedToday: 0,
+      clientLimit: 20,
+      clientUsedToday: 0,
+      available: 3,
+    ),
+  ),
 );
 
 const flashAndPostOnly = ServiceInfo(
@@ -170,6 +196,7 @@ void main() {
     await reveal(tester, find.text(l10n.checkAllButton(5)));
     await tapVisible(tester, find.text('KEXSYN000000001'));
     expect(find.text(l10n.carrierKex), findsWidgets);
+    expect(find.text(l10n.detailNotCheckedLinkOnly), findsOneWidget);
     expect(find.text(l10n.noDirectLinkHint), findsNothing);
     await tester.tap(find.text(l10n.openCarrierWebsite));
     expect(
@@ -195,6 +222,87 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final (label, size) in [
+    ('mobile', mobileSize),
+    ('desktop', desktopSize),
+  ]) {
+    testWidgets(
+      'private carriers are checked here only when asked, within quota, on $label',
+      (tester) async {
+        final browser = FakeBrowser();
+        final repository = FakeTrackingRepository(
+          info: meteredExceptPost,
+          meteredAvailable: 3,
+        );
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: repository,
+          size: size,
+        );
+        final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+        await importFiles(tester, browser, [
+          'synthetic_bill.pdf',
+        ], l10n.pickFilesButton);
+
+        expect(find.text(l10n.meteredSectionTitle(4)), findsOneWidget);
+        expect(find.text(l10n.meteredAvailableToday(3)), findsOneWidget);
+        await tapVisible(tester, find.text(l10n.checkAllButton(2)));
+        expect(repository.requests.single, const [
+          TrackingKey(Carrier.thailandPost, 'EF000000001TH'),
+          TrackingKey(Carrier.thailandPost, 'EF000000002TH'),
+        ]);
+
+        await reveal(tester, find.text('KEXSYN000000001'));
+        expect(
+          find.byTooltip(l10n.checkInSiteButton),
+          size == desktopSize ? findsWidgets : findsNothing,
+        );
+        await tapVisible(tester, find.text('KEXSYN000000001'));
+        expect(find.text(l10n.detailNotCheckedMetered), findsOneWidget);
+        expect(find.text(l10n.checkInSiteHint(3)), findsOneWidget);
+        await tester.tap(find.text(l10n.checkInSiteButton));
+        await tester.pumpAndSettle();
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.kex, 'KEXSYN000000001'),
+        ]);
+        expect(find.text(l10n.detailTimeline), findsOneWidget);
+        expect(find.text(l10n.checkInSiteButton), findsNothing);
+        await tester.tap(find.byTooltip(l10n.closeButton).last);
+        await tester.pumpAndSettle();
+
+        await reveal(tester, find.text(l10n.meteredSectionTitle(3)));
+        expect(find.text(l10n.meteredAvailableToday(2)), findsOneWidget);
+        await tapVisible(tester, find.text(l10n.checkMeteredButton(2)));
+        final bulk = repository.requests.last;
+        expect(bulk, hasLength(2));
+        expect(bulk.every((key) => key.carrier == Carrier.flash), isTrue);
+
+        expect(find.text(l10n.meteredSectionTitle(1)), findsOneWidget);
+        expect(find.text(l10n.meteredUsedUp), findsOneWidget);
+        final left = [
+          'TH10001SYN0001',
+          'TH10002SYN0002',
+          'TH10004SYN0004',
+        ].singleWhere(
+          (number) => !bulk.contains(TrackingKey(Carrier.flash, number)),
+        );
+        await reveal(tester, find.text(left));
+        expect(find.byTooltip(l10n.checkInSiteButton), findsNothing);
+        await tapVisible(tester, find.text(left));
+        expect(find.text(l10n.meteredUsedUp), findsWidgets);
+        expect(find.text(l10n.checkInSiteButton), findsNothing);
+        await tester.tap(find.text(l10n.openCarrierWebsite).last);
+        expect(
+          browser.links.opened.single.toString(),
+          'https://www.flashexpress.co.th/fle/tracking?se=$left',
+        );
+        expect(repository.requests, hasLength(3));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('dropped files are imported and filters narrow the list', (
     tester,

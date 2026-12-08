@@ -10,6 +10,7 @@ class CheckActionsBar extends StatelessWidget {
   const CheckActionsBar({
     super.key,
     required this.checkCount,
+    required this.meteredCount,
     required this.retryCount,
     required this.trackingEnabled,
     required this.progress,
@@ -18,12 +19,14 @@ class CheckActionsBar extends StatelessWidget {
     required this.exporting,
     required this.canExport,
     required this.onCheck,
+    required this.onCheckMetered,
     required this.onRetry,
     required this.onExport,
     required this.onClear,
   });
 
   final int checkCount;
+  final int meteredCount;
   final int retryCount;
   final bool trackingEnabled;
   final CheckProgress? progress;
@@ -32,6 +35,7 @@ class CheckActionsBar extends StatelessWidget {
   final bool exporting;
   final bool canExport;
   final VoidCallback onCheck;
+  final VoidCallback onCheckMetered;
   final VoidCallback onRetry;
   final VoidCallback onExport;
   final VoidCallback onClear;
@@ -55,12 +59,14 @@ class CheckActionsBar extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                AppButton(
-                  label: l10n.checkAllButton(checkCount),
-                  icon: Icons.local_shipping_outlined,
-                  busy: running,
-                  onPressed: trackingEnabled && checkCount > 0 ? onCheck : null,
-                ),
+                if (checkCount > 0 || meteredCount == 0)
+                  AppButton(
+                    label: l10n.checkAllButton(checkCount),
+                    icon: Icons.local_shipping_outlined,
+                    busy: running,
+                    onPressed:
+                        trackingEnabled && checkCount > 0 ? onCheck : null,
+                  ),
                 if (retryCount > 0 && !running)
                   AppButton(
                     label: l10n.retryFailedButton(retryCount),
@@ -104,7 +110,10 @@ class CheckActionsBar extends StatelessWidget {
                 ),
               ),
             ],
-            if (trackingEnabled && checkCount == 0 && !running) ...[
+            if (trackingEnabled &&
+                checkCount == 0 &&
+                meteredCount == 0 &&
+                !running) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(l10n.nothingToCheck, style: textTheme.bodySmall),
             ],
@@ -113,6 +122,15 @@ class CheckActionsBar extends StatelessWidget {
               Text(
                 l10n.quotaInfo(quota.clientUsedToday, quota.clientLimit),
                 style: textTheme.bodySmall,
+              ),
+            ],
+            if (trackingEnabled && meteredCount > 0) ...[
+              const SizedBox(height: AppSpacing.md),
+              _MeteredSection(
+                count: meteredCount,
+                available: quota?.meteredAvailable ?? 0,
+                running: running,
+                onCheck: onCheckMetered,
               ),
             ],
             if (blocking != null) ...[
@@ -129,6 +147,63 @@ class CheckActionsBar extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MeteredSection extends StatelessWidget {
+  const _MeteredSection({
+    required this.count,
+    required this.available,
+    required this.running,
+    required this.onCheck,
+  });
+
+  final int count;
+  final int available;
+  final bool running;
+  final VoidCallback onCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final toCheck = available < count ? available : count;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.neutralSoft,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.meteredSectionTitle(count), style: textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(l10n.meteredSectionBody, style: textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (toCheck > 0)
+                AppButton(
+                  label: l10n.checkMeteredButton(toCheck),
+                  icon: Icons.travel_explore,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: running ? null : onCheck,
+                ),
+              Text(
+                available > 0
+                    ? l10n.meteredAvailableToday(available)
+                    : l10n.meteredUsedUp,
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

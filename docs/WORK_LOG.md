@@ -226,17 +226,38 @@
 - เทสต์: `carrier_test.dart` ตรวจลิงก์ที่คาดของทุกขนส่ง widget test ของ KEX เปิด `https://th.kex-express.com/th/track/?track=KEXSYN000000001`
 - ผล: `fvm flutter analyze` → No issues found!, `fvm flutter test` → +92 ~1 All tests passed!, `fvm flutter build web ...` → ✓ Built build/web, `node e2e/run.mjs` → 16/16 scenarios passed (ไม่รวมบิลจริง)
 
+## 25. ขนส่งเอกชน: เปิดเว็บขนส่งฟรี หรือเช็กในเว็บตามโควตา (ผู้ใช้เลือกเอง)
+
+- ที่มา: ผู้ใช้อยากให้เว็บใช้ฟรีโดยไม่ขาดทุนและยังไม่ทำระบบสมาชิก แต่บางคนอยากเช็กขนส่งเอกชนในเว็บเลย เลือกแบบ "ผู้ใช้เลือกเอง" และขอให้ "กดเลือกหรือเช็คทั้งหมดก็ได้" ฝั่ง Go (งบรายเดือนแบ่งเป็นรายวัน เพดานรายคน คืนโควตาเลขที่ 17TRACK ไม่คิดเงิน) ดู WORK_LOG ของ `api-trackbatch` ข้อ 22
+- ทำ
+  - `ServiceInfo` อ่าน `carriers[].metered` เป็น `meteredCarriers` เพิ่ม `canCheckFree`, `canCheckMetered`, `optionFor` → `CheckOption` `QuotaInfo` อ่าน `quota.metered` เป็น `MeteredQuota` (`meteredAvailable`)
+  - `ResultRow.pending` (ยังไม่เช็กหรือไม่สำเร็จ) และ `uniqueKeys(..., onlyPending: true)`
+  - `TrackPage`: "เช็กสถานะทั้งหมด" และ "เช็กซ้ำเฉพาะที่ไม่สำเร็จ" ส่งเฉพาะขนส่งฟรี ปุ่ม "เช็กในเว็บ N เลข" ส่งเลขที่ pending ของขนส่งที่คิดเงินไม่เกิน `available` ปุ่มรายแถวส่งเลขเดียว (`batchSize: 1`)
+  - `CheckActionsBar`: ส่วน `_MeteredSection` (จำนวนเลขขนส่งเอกชน คำอธิบาย ปุ่ม และ "วันนี้เช็กในเว็บได้อีก N เลข" หรือ "ครบโควตาแล้ว") ซ่อนปุ่มเช็กทั้งหมดเมื่อไม่มีขนส่งฟรีให้เช็ก
+  - `ParcelDetailView`: ปุ่ม "เช็กในเว็บ" พร้อมบอกโควตาที่เหลือ ข้อความ "ยังไม่ได้เช็ก" ตามทางที่เช็กได้ (เช็กทั้งหมด / เช็กในเว็บ / ครบโควตา / ยังเช็กในเว็บนี้ไม่ได้ ให้เปิดเว็บขนส่ง) `ResultTableRow` เพิ่มไอคอน "เช็กในเว็บ" ข้างไอคอนเปิดเว็บขนส่ง (ช่องท้ายกว้าง 80 px ปุ่มละ 40 px)
+  - ข้อความใหม่ 9 คีย์ทั้งสามภาษา แก้ `trackingPartiallyConfigured` (เดิม "ยังไม่ได้ตั้งค่าบริการติดตามสำหรับ …" ฟังเหมือนเว็บเสีย ตอนนี้บอกให้กดเปิดเว็บขนส่งที่เปิดพร้อมเลข) และ `blockingQuotaExceeded` (บอกทางเปิดเว็บขนส่ง)
+- เทสต์
+  - unit: อ่าน `metered` และ `quota.metered` จาก `/api/meta`, `optionFor` ทุกกรณี, quota ที่ไม่มี `metered`, `onlyPending`
+  - widget (มือถือและเดสก์ท็อป): เช็กทั้งหมดส่งแค่ไปรษณีย์ไทย 2 เลข, รายแถว KEX จากรายละเอียด, ปุ่มรวมส่ง 2 เลขตามโควตา, โควตาหมดแล้วไม่มีปุ่ม/ไอคอนเช็กในเว็บ และเปิดเว็บขนส่งพร้อมเลขได้ `FakeTrackingRepository` จำลอง `meteredAvailable` และตอบ `quota_exceeded` เมื่อเกิน
+  - E2E: mock 17TRACK จำการลงทะเบียน (เลขที่ยังไม่ลงทะเบียนตอบ `-18019902` จน `/register`) และนับ `calls.seventeen` เฉพาะครั้งที่ตอบข้อมูล แก้สถานการณ์เดิมให้ใช้ปุ่มใหม่ เพิ่มสถานการณ์ "private carriers" บนเซิร์ฟเวอร์ `METERED_CLIENT_DAILY_LOOKUP_LIMIT=3` ใช้ `guide_sample_bill.pdf` (ไม่ซ้ำกับเลขที่ mock เคยลงทะเบียน): เช็กรายแถว 1 + ปุ่มรวม 2 แล้วโควตาหมด ไม่มีปุ่มเช็กในเว็บ เปิด BEST พร้อมเลข และ `/api/meta` ตอบ `clientUsedToday: 3, available: 0` สถานการณ์โควตาเดิมเปลี่ยนเป็น `CLIENT_DAILY_LOOKUP_LIMIT=1`
+- ไฟล์: `lib/features/tracking/domain/service_info.dart`, `lib/features/tracking/widgets/check_actions_bar.dart`, `lib/features/results/domain/{result_row.dart,result_selectors.dart}`, `lib/features/results/widgets/{parcel_detail_view.dart,result_row_views.dart}`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb`, `test/helpers/fakes.dart`, `test/widgets/track_page_test.dart`, `test/features/{results/result_selectors_test.dart,tracking/http_tracking_repository_test.dart}`, `e2e/{run.mjs,mock_providers.mjs}`, `README.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`
+- ปัญหาและวิธีแก้
+  - widget test: นับเลขไปรษณีย์ไทยใน `synthetic_bill.pdf` ผิด (มี "EF 000000002 TH" ที่มีช่องว่าง) จึงเป็น 2 ไม่ใช่ 1 และบนเดสก์ท็อปแถวตารางยังไม่ถูกสร้างจนกว่าจะเลื่อนถึง ต้อง `reveal` ก่อนนับไอคอน
+  - ไอคอนสองปุ่มในช่อง 80 px: `IconButton` ขอ 48 px ต่อปุ่มบนความหนาแน่นมาตรฐาน จึงห่อแต่ละปุ่มด้วย `SizedBox(width: 40)` เหมือนปุ่มเดียวเดิม
+  - E2E: ครั้งแรก mock ตอบทุกเลขเหมือนลงทะเบียนแล้ว ทุกเลขจึง `Uncharged` และโควตาไม่ลด แก้ให้ mock จำการลงทะเบียน แล้วเลข `800000000456` มี "0004" ที่ mock ปฏิเสธครั้งแรก จึงยัง pending (ขนส่งเอกชนเหลือ 7 ไม่ใช่ 6) ซึ่งตรงกับพฤติกรรมจริง: เลขที่ลงทะเบียนแล้วถูกนับแม้ผลยังไม่มา
+- ผล: ดู "ผลการทดสอบล่าสุด"
+
 ## ผลการทดสอบล่าสุด (2026-12-08)
 
 ```text
 $ fvm flutter analyze
-No issues found! (ran in 5.9s)
+No issues found! (ran in 5.5s)
 
 $ fvm flutter test
-+92 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++97 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
-✓ Built build/web                  (มี pdfjs/, pdf_bridge.js, ocr/, ocr_bridge.js, assets/fonts/)
+✓ Built build/web
 
 $ node e2e/run.mjs
 PASS th mobile: import, review and export without a tracking service
@@ -245,9 +266,10 @@ PASS en mobile: import, review and export without a tracking service
 PASS en desktop: import, review and export without a tracking service
 PASS zh-Hans mobile: import, review and export without a tracking service
 PASS zh-Hans desktop: import, review and export without a tracking service
-PASS check all, partial failure, retry failed only, details and carrier link
+PASS check all uses only free carriers; private carriers are checked here on request, then the failed one again
 PASS rows without a carrier are detected by the tracking service
 PASS quota exceeded keeps checked items and explains the limit
+PASS private carriers: one row and a bulk check here within the daily quota, then carrier links
 PASS rate-limited checks wait for Retry-After and finish every batch
 PASS photos and scanned pages are read in the browser; unreadable files are reported
 PASS direct /track/ links and refresh load the app
@@ -255,19 +277,20 @@ PASS language choice is shared between site pages and the app
 PASS site menu opens pages in the same tab and asks before leaving loaded bills
 PASS cookie consent: decline keeps the language for the session only, accept remembers it
 PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
-16/16 scenarios passed
+SKIP real bill (set TRACKBATCH_REAL_BILL to the PDF path)
+17/17 scenarios passed
 ```
 
-Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`) รอบล่าสุดที่รันบิลจริงคือข้อ 20: unit test +1 และ E2E "real bill" ผ่าน
+Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`) รอบล่าสุดที่รันบิลจริงคือข้อ 20 สถานการณ์บิลจริงใน E2E ถูกแก้ให้ใช้ปุ่มเช็กทั้งหมด (1 เลขไปรษณีย์ไทย) แล้ว "เช็กในเว็บ 26 เลข" แต่ยังไม่ได้รันกับบิลจริงหลังแก้
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 74 test functions ผ่าน (รวม `TestHomeListsEveryCarrier` จาก WORK_LOG ของ `api-trackbatch` ข้อ 19)
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 83 test functions ผ่าน
 
 ## งานค้าง
 
 - ทดสอบกับบริการติดตามจริงเมื่อได้คีย์ (ตอนนี้ทดสอบกับ mock เท่านั้น) และตรวจว่าข้อความเหตุการณ์จริงแสดงผลดีทั้งสามภาษา
 - ทดสอบบน Windows จริง (ขั้นตอนใน README เขียนตามเครื่องมือมาตรฐานแต่ยังไม่ได้รันบน Windows) และบน Safari/Firefox (E2E ใช้ Chrome)
 - ทดสอบกับบิลจริงรูปแบบอื่นนอกจาก "2315" และไฟล์ Excel จริงจากร้านค้า
-- ยืนยันรูปแบบลิงก์ตรงของ KEX, J&T, SPX, LEX, Ninja Van, BEST และ Nim จากเว็บทางการ ถ้ายืนยันได้ค่อยเพิ่ม `directUrlTemplate` ทั้งสองฝั่ง
+- รันสถานการณ์บิลจริงใน E2E อีกครั้งหลังเปลี่ยนเป็นปุ่ม "เช็กในเว็บ" (ต้องตั้ง `TRACKBATCH_REAL_BILL`)
 - ทดสอบการหาขนส่งอัตโนมัติของ 17TRACK กับเลขจริงหลายขนส่ง (ตอนนี้ทดสอบกับ mock)
 - ทดสอบการอ่านรูปกับรูปบิลจริงที่ถ่ายด้วยมือถือ (ตอนนี้ทดสอบกับรูปสังเคราะห์เท่านั้น) ใช้รูปจาก path นอก repo แล้วดูว่าเลขไหนอ่านผิดบ่อย
 - ทดสอบปุ่ม "ถ่ายรูปบิล" บน iPhone (Safari) และ Android (Chrome) จริง และเวลาอ่านรูปบนมือถือรุ่นช้า

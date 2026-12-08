@@ -26,6 +26,7 @@ export function startMockProviders({ port = 0 } = {}) {
   const detect = (ref) => ref.carrier ?? (ref.number.startsWith("TH") ? flashKey : jtKey);
   const undetectable = (ref) => ref.carrier === undefined && ref.number.includes("0011");
   const rejectedOnce = new Set();
+  const registered = new Set();
 
   const flashEvent = (number, delivered) => ({
     time_iso: delivered ? "2026-01-02T10:15:00+07:00" : "2026-01-01T18:30:00+07:00",
@@ -60,6 +61,11 @@ export function startMockProviders({ port = 0 } = {}) {
     }
     if (url.pathname === "/track/v2.4/register") {
       const refs = body ?? [];
+      for (const ref of refs) {
+        if (!undetectable(ref)) {
+          registered.add(ref.number);
+        }
+      }
       return send(response, 200, {
         code: 0,
         data: {
@@ -70,12 +76,15 @@ export function startMockProviders({ port = 0 } = {}) {
     }
     if (url.pathname === "/track/v2.4/gettrackinfo") {
       const refs = body ?? [];
-      calls.seventeen.push(refs.map((ref) => ref.number));
+      const answered = refs.filter((ref) => registered.has(ref.number));
+      if (answered.length > 0) {
+        calls.seventeen.push(answered.map((ref) => ref.number));
+      }
       calls.seventeenRefs.push(...refs);
       const accepted = [];
       const rejected = [];
       for (const ref of refs) {
-        if (undetectable(ref)) {
+        if (!registered.has(ref.number)) {
           rejected.push({ number: ref.number, error: { code: -18019902, message: "mock not registered" } });
           continue;
         }
