@@ -253,7 +253,7 @@ PASS visitor counter: site pages and the app send empty heartbeats and the foote
 
 Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`) รอบล่าสุดที่รันบิลจริงคือข้อ 20: unit test +1 และ E2E "real bill" ผ่าน
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 73 test functions ผ่าน
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 74 test functions ผ่าน (รวม `TestHomeListsEveryCarrier` จาก WORK_LOG ของ `api-trackbatch` ข้อ 19)
 
 ## งานค้าง
 
