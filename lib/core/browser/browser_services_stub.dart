@@ -15,8 +15,10 @@ BrowserServices createBrowserServices({required int maxFileBytes}) =>
 
 class _NoFilePicker implements FilePicker {
   @override
-  Future<List<PickedFile>> pickFiles({required List<String> accept}) async =>
-      const [];
+  Future<List<PickedFile>> pickFiles({
+    required List<String> accept,
+    bool camera = false,
+  }) async => const [];
 }
 
 class _NoDropTarget implements FileDropTarget {

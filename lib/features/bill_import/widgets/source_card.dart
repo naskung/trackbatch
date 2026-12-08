@@ -29,7 +29,10 @@ class SourceCard extends StatelessWidget {
     final kindLabel = switch (source.kind) {
       SourceKind.pdf => l10n.sourcePdfLabel(source.pageCount),
       SourceKind.excel => l10n.sourceExcelLabel(source.sheetName ?? ''),
+      SourceKind.image => l10n.sourceImageLabel,
     };
+    final ocrPages =
+        source.kind == SourceKind.pdf ? source.pageImages.length : 0;
     final warnings = <ImportNotice>[...source.notices];
     return Card(
       child: Padding(
@@ -40,12 +43,11 @@ class SourceCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  source.kind == SourceKind.pdf
-                      ? Icons.picture_as_pdf_outlined
-                      : Icons.table_chart_outlined,
-                  color: AppColors.brand,
-                ),
+                Icon(switch (source.kind) {
+                  SourceKind.pdf => Icons.picture_as_pdf_outlined,
+                  SourceKind.excel => Icons.table_chart_outlined,
+                  SourceKind.image => Icons.photo_outlined,
+                }, color: AppColors.brand),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
@@ -61,8 +63,11 @@ class SourceCard extends StatelessWidget {
                         [
                           kindLabel,
                           l10n.resultsCount(summary.total),
+                          if (ocrPages > 0) l10n.sourceOcrPages(ocrPages),
                           if (source.skippedRows > 0)
                             l10n.skippedRows(source.skippedRows),
+                          if (source.duplicatesSkipped > 0)
+                            l10n.duplicatesSkipped(source.duplicatesSkipped),
                         ].join(' · '),
                         style: textTheme.bodySmall,
                       ),

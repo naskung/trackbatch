@@ -55,7 +55,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
   }
 
   String _sourceName(BillSource source) => switch (source.kind) {
-    SourceKind.pdf => source.fileName,
+    SourceKind.pdf || SourceKind.image => source.fileName,
     SourceKind.excel => '${source.fileName} · ${source.sheetName ?? ''}',
   };
 
@@ -86,7 +86,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
         SizedBox(
           width: fieldWidth,
           child: DropdownButtonFormField<String>(
-            value: selectedSource,
+            initialValue: selectedSource,
             isExpanded: true,
             decoration: InputDecoration(labelText: l10n.filterBillLabel),
             items: [
@@ -109,7 +109,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
         SizedBox(
           width: fieldWidth,
           child: DropdownButtonFormField<String>(
-            value: filter.carrier?.code ?? '',
+            initialValue: filter.carrier?.code ?? '',
             isExpanded: true,
             decoration: InputDecoration(labelText: l10n.filterCarrierLabel),
             items: [
@@ -132,7 +132,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
         SizedBox(
           width: fieldWidth,
           child: DropdownButtonFormField<String>(
-            value: filter.group?.name ?? '',
+            initialValue: filter.group?.name ?? '',
             isExpanded: true,
             decoration: InputDecoration(labelText: l10n.filterStatusLabel),
             items: [

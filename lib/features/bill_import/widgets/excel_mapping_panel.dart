@@ -57,7 +57,7 @@ class ExcelMappingPanel extends StatelessWidget {
     final fields = <Widget>[
       if (workbook.sheets.length > 1)
         DropdownButtonFormField<int>(
-          value: mapping.sheetIndex,
+          initialValue: mapping.sheetIndex,
           isExpanded: true,
           decoration: InputDecoration(labelText: l10n.excelSheetLabel),
           items: [
@@ -77,7 +77,7 @@ class ExcelMappingPanel extends StatelessWidget {
           },
         ),
       DropdownButtonFormField<int>(
-        value: mapping.headerRow ?? -1,
+        initialValue: mapping.headerRow ?? -1,
         isExpanded: true,
         decoration: InputDecoration(labelText: l10n.excelHeaderRowLabel),
         items: [
@@ -100,7 +100,7 @@ class ExcelMappingPanel extends StatelessWidget {
             ),
       ),
       DropdownButtonFormField<int>(
-        value: mapping.trackingColumn ?? -1,
+        initialValue: mapping.trackingColumn ?? -1,
         isExpanded: true,
         decoration: InputDecoration(labelText: l10n.excelTrackingColumnLabel),
         items: [
@@ -119,7 +119,7 @@ class ExcelMappingPanel extends StatelessWidget {
             ),
       ),
       DropdownButtonFormField<int>(
-        value: mapping.carrierColumn ?? -1,
+        initialValue: mapping.carrierColumn ?? -1,
         isExpanded: true,
         decoration: InputDecoration(labelText: l10n.excelCarrierColumnLabel),
         items: [
@@ -139,7 +139,7 @@ class ExcelMappingPanel extends StatelessWidget {
       ),
       if (mapping.carrierColumn == null)
         DropdownButtonFormField<String>(
-          value: mapping.defaultCarrier?.code ?? '',
+          initialValue: mapping.defaultCarrier?.code ?? '',
           isExpanded: true,
           decoration: InputDecoration(labelText: l10n.excelDefaultCarrierLabel),
           items: [

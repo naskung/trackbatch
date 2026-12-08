@@ -27,11 +27,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuTooltip => 'Menu';
 
   @override
-  String get dropZoneTitle => 'Drop PDF or Excel bills here';
+  String get dropZoneTitle =>
+      'Drop PDF or Excel bills, or photos of bills, here';
 
   @override
   String get dropZoneSubtitle =>
-      'Pick several files at once. Supports .pdf and .xlsx';
+      'Pick several files at once. Supports .pdf, .xlsx and .jpg, .png, .webp photos';
 
   @override
   String get dropZoneActive => 'Release to add the files';
@@ -64,7 +65,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyNote =>
-      'Files are read in your browser. Only the carrier and tracking number are sent to check the status.';
+      'Files and photos are read in your browser. Only the carrier and tracking number are sent to check the status.';
 
   @override
   String readingFiles(int count) {
@@ -79,7 +80,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fileUnsupported(String fileName) {
-    return '$fileName: only .pdf and .xlsx files are supported';
+    return '$fileName: only .pdf, .xlsx, .jpg, .png and .webp files are supported';
   }
 
   @override
@@ -104,12 +105,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pdfNoText(String fileName) {
-    return '$fileName: no text found, it may be a scanned image (OCR is not supported yet)';
+    return '$fileName: no readable text found. If it is a scan, scan or photograph it again more clearly.';
   }
 
   @override
   String pdfPageNoText(String fileName, int page) {
-    return '$fileName page $page: no text, it may be a scanned image';
+    return '$fileName page $page: no readable text';
   }
 
   @override
@@ -667,4 +668,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noValue => '—';
+
+  @override
+  String get sourceImageLabel => 'Photo';
+
+  @override
+  String sourceOcrPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages read from images',
+      one: '1 page read from an image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String duplicatesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Skipped $count numbers already in earlier photos',
+      one: 'Skipped 1 number already in an earlier photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get issuePhotoUncertain =>
+      'Read from a photo. Some characters may be wrong, such as O and 0 or S and 5. Compare with the photo before checking.';
+
+  @override
+  String get photoSnippetLabel => 'From the bill image';
+
+  @override
+  String get photoSnippetHint =>
+      'Underlined characters are often confused, such as O/0, S/5, B/8 and I/1';
+
+  @override
+  String get takePhotoButton => 'Take a photo';
+
+  @override
+  String imageUnreadable(String fileName) {
+    return '$fileName: this image cannot be opened. Save it as .jpg or .png and try again.';
+  }
+
+  @override
+  String imageNoText(String fileName) {
+    return '$fileName: no text found in the photo. Retake it straight on, in good light, without shadows.';
+  }
+
+  @override
+  String imageNoTrackingNumbers(String fileName) {
+    return '$fileName: the photo was read but no tracking numbers were found. Move closer so the numbers are sharp, or see the photo tips in the guide.';
+  }
+
+  @override
+  String ocrUnavailable(String fileName) {
+    return '$fileName: the photo reader could not be loaded. Reload the page and add the file again.';
+  }
+
+  @override
+  String ocrPageLimit(String fileName, int page) {
+    return '$fileName: up to $page image pages are read per file; the rest were not read. Split the file and add the parts.';
+  }
 }

@@ -2,8 +2,9 @@ import 'package:equatable/equatable.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/xlsx/xlsx_models.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
+import 'package:trackbatch/features/bill_import/domain/page_image.dart';
 
-enum SourceKind { pdf, excel }
+enum SourceKind { pdf, excel, image }
 
 class ExcelMapping extends Equatable {
   const ExcelMapping({
@@ -56,6 +57,8 @@ class BillSource extends Equatable {
     this.workbook,
     this.mapping,
     this.removedRows = const {},
+    this.pageImages = const {},
+    this.duplicatesSkipped = 0,
   });
 
   final String id;
@@ -67,6 +70,10 @@ class BillSource extends Equatable {
   final XlsxWorkbook? workbook;
   final ExcelMapping? mapping;
   final Set<int> removedRows;
+  final Map<int, PageImage> pageImages;
+  final int duplicatesSkipped;
+
+  PageImage? imageOfPage(int? page) => page == null ? null : pageImages[page];
 
   XlsxSheet? get sheet {
     final workbook = this.workbook;
@@ -97,6 +104,8 @@ class BillSource extends Equatable {
     workbook: workbook,
     mapping: mapping ?? this.mapping,
     removedRows: removedRows ?? this.removedRows,
+    pageImages: pageImages,
+    duplicatesSkipped: duplicatesSkipped,
   );
 
   @override
@@ -110,5 +119,7 @@ class BillSource extends Equatable {
     workbook,
     mapping,
     removedRows,
+    pageImages,
+    duplicatesSkipped,
   ];
 }

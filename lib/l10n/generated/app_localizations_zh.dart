@@ -27,10 +27,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get menuTooltip => '菜单';
 
   @override
-  String get dropZoneTitle => '把 PDF 或 Excel 账单拖到这里';
+  String get dropZoneTitle => '把 PDF、Excel 账单或账单照片拖到这里';
 
   @override
-  String get dropZoneSubtitle => '可一次选择多个文件，支持 .pdf 和 .xlsx';
+  String get dropZoneSubtitle =>
+      '可一次选择多个文件，支持 .pdf、.xlsx 以及 .jpg、.png、.webp 图片';
 
   @override
   String get dropZoneActive => '松开即可添加文件';
@@ -61,7 +62,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leavePageButton => '离开页面';
 
   @override
-  String get privacyNote => '文件在浏览器中读取，只发送快递公司和单号用于查询状态。';
+  String get privacyNote => '文件和图片在浏览器中读取，只发送快递公司和单号用于查询状态。';
 
   @override
   String readingFiles(int count) {
@@ -75,7 +76,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String fileUnsupported(String fileName) {
-    return '$fileName：只支持 .pdf 和 .xlsx 文件';
+    return '$fileName：只支持 .pdf、.xlsx、.jpg、.png 和 .webp 文件';
   }
 
   @override
@@ -100,12 +101,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String pdfNoText(String fileName) {
-    return '$fileName：没有可读取的文字，可能是扫描图片（暂不支持 OCR）';
+    return '$fileName：没有找到可读取的文字。如果是扫描件，请重新扫描或拍得更清晰。';
   }
 
   @override
   String pdfPageNoText(String fileName, int page) {
-    return '$fileName 第 $page 页：没有文字，可能是扫描图片';
+    return '$fileName 第 $page 页：没有可读取的文字';
   }
 
   @override
@@ -642,4 +643,64 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noValue => '—';
+
+  @override
+  String get sourceImageLabel => '图片';
+
+  @override
+  String sourceOcrPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 页从图片识别',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String duplicatesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已跳过与之前图片重复的 $count 个单号',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get issuePhotoUncertain => '从图片识别，部分字符可能有误，如 O 与 0、S 与 5。查询前请对照图片。';
+
+  @override
+  String get photoSnippetLabel => '账单图片';
+
+  @override
+  String get photoSnippetHint => '带下划线的字符容易混淆，如 O/0、S/5、B/8、I/1';
+
+  @override
+  String get takePhotoButton => '拍摄账单';
+
+  @override
+  String imageUnreadable(String fileName) {
+    return '$fileName：无法打开此图片，请另存为 .jpg 或 .png 后重试。';
+  }
+
+  @override
+  String imageNoText(String fileName) {
+    return '$fileName：图片中没有找到文字。请正对账单、光线充足、无阴影重新拍摄。';
+  }
+
+  @override
+  String imageNoTrackingNumbers(String fileName) {
+    return '$fileName：已读取图片，但没有找到单号。请靠近拍摄让数字清晰，或查看指南中的拍摄技巧。';
+  }
+
+  @override
+  String ocrUnavailable(String fileName) {
+    return '$fileName：无法加载图片识别组件，请刷新页面后重新添加文件。';
+  }
+
+  @override
+  String ocrPageLimit(String fileName, int page) {
+    return '$fileName：每个文件最多识别 $page 个图片页面，其余页面未读取。请拆分文件后再添加。';
+  }
 }

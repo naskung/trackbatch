@@ -42,6 +42,7 @@ extension ResultTexts on AppLocalizations {
       entry.carrierLabel ?? '',
     ),
     EntryIssue.leadingZerosMaybeLost => issueLeadingZerosMaybeLost,
+    EntryIssue.photoUncertain => issuePhotoUncertain,
   };
 
   String groupLabel(StatusGroup group) => switch (group) {
@@ -94,6 +95,9 @@ extension ResultTexts on AppLocalizations {
             ? event.description
             : '${event.description} · ${event.location}';
       case RowPhase.notChecked:
+        return row.issues.contains(EntryIssue.photoUncertain)
+            ? issuePhotoUncertain
+            : '';
       case RowPhase.checking:
         return '';
     }

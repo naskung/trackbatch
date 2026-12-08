@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -311,6 +311,9 @@ function assertPrivacy(requests, numbers) {
     for (const number of numbers) {
       assert(!request.url.toUpperCase().includes(number), `tracking number in URL: ${request.url}`);
     }
+    if (request.url.endsWith("/api/presence")) {
+      assert(request.method === "POST" && !request.body, `presence heartbeat carries data: ${request.body}`);
+    }
     if (request.url.endsWith("/api/tracking/check") && request.body) {
       const body = JSON.parse(request.body);
       assert(Object.keys(body).join() === "items", "check body has extra fields");
@@ -495,17 +498,43 @@ try {
     await page.close();
   });
 
-  await scenario("unreadable and scanned files are reported per file and page", async () => {
-    const { page } = await openTrack(browser, plain.base);
-    await upload(page, th.pickFilesButton, [
+  await scenario("photos and scanned pages are read in the browser; unreadable files are reported", async () => {
+    const { page, requests, errors } = await openTrack(browser, plain.base, { viewport: "mobile" });
+    const broken = path.join(out, "broken.jpg");
+    await writeFile(broken, "not an image");
+    await upload(page, th.takePhotoButton, [path.join(fixtures, "photo_bill.jpg")]);
+    await waitForText(page, format(th.checkAllButton, { count: 3 }), 90000);
+    await findText(page, "EF000000014TH");
+    await findText(page, th.issuePhotoUncertain);
+    await upload(page, th.addMoreFilesButton, [
       path.join(fixtures, "scanned_bill.pdf"),
       path.join(fixtures, "mixed_bill.pdf"),
       path.join(fixtures, "corrupted.xlsx"),
+      broken,
     ]);
-    await waitForText(page, format(th.pdfNoText, { fileName: "scanned_bill.pdf" }));
-    await waitForText(page, format(th.xlsxUnreadable, { fileName: "corrupted.xlsx" }));
-    await waitForText(page, format(th.pdfPageNoText, { fileName: "mixed_bill.pdf", page: 2 }));
+    await waitForText(page, format(th.checkAllButton, { count: 7 }), 90000);
+    await findText(page, format(th.xlsxUnreadable, { fileName: "corrupted.xlsx" }));
+    await findText(page, format(th.imageUnreadable, { fileName: "broken.jpg" }));
+    await findText(page, "EF000000009TH");
+    await findText(page, "TH10006SYN0006");
     await findText(page, "TH10005SYN0005");
+    await findText(page, "EF000000014TH");
+    await click(page, "EF000000014TH");
+    await waitForText(page, th.photoSnippetLabel);
+    await page.screenshot({ path: path.join(out, "photo-detail-mobile.png") });
+    const stored = await page.evaluate(async () => (indexedDB.databases ? (await indexedDB.databases()).map((db) => db.name) : []));
+    assert(stored.length === 0, `IndexedDB used: ${stored.join(",")}`);
+    const origin = new URL(plain.base).origin;
+    for (const request of requests) {
+      const url = new URL(request.url);
+      assert(url.origin === origin || url.protocol === "data:" || url.protocol === "blob:" || url.hostname === "fonts.gstatic.com", `request outside the site: ${request.url}`);
+      if (request.method !== "GET") {
+        assert(url.pathname.startsWith("/api/"), `unexpected ${request.method} ${url.pathname}`);
+      }
+    }
+    assert(requests.some((request) => request.url.endsWith("/track/ocr/eng.traineddata.gz")), "OCR data was not loaded from the site");
+    assert(!errors.some((error) => /Content Security Policy|Refused to/.test(error)), `CSP errors: ${errors.join(" | ")}`);
+    assertPrivacy(requests, ["EF000000014TH", "EF000000009TH", "TH10006SYN0006", "TH10005SYN0005"]);
     await page.close();
   });
 
@@ -578,6 +607,13 @@ try {
       const jar = async () => Object.fromEntries((await context.cookies()).map((c) => [c.name, c]));
       await page.goto(`${plain.base}/guide`, { waitUntil: "networkidle0" });
       assert(await page.$("[data-consent-bar]"), "the consent bar should show on the first visit");
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const bar = await page.$eval("[data-consent-bar]", (node) => {
+        const rect = node.getBoundingClientRect();
+        return { position: getComputedStyle(node).position, bottom: Math.round(rect.bottom), height: window.innerHeight };
+      });
+      assert(bar.position === "sticky" && Math.abs(bar.bottom - bar.height) <= 1, `${viewport} consent bar should stick to the bottom of the screen: ${JSON.stringify(bar)}`);
       await page.evaluate(() => localStorage.setItem("trackbatch.lang", "en"));
       await Promise.all([page.waitForNavigation(), page.click('[data-consent-bar] button[value="declined"]')]);
       assert(new URL(page.url()).pathname === "/guide", `decline went to ${page.url()}`);
@@ -599,6 +635,36 @@ try {
       assert(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${viewport} guide overflows horizontally`);
       await page.screenshot({ path: path.join(out, `guide-${viewport}.png`), fullPage: true });
       await context.close();
+    }
+  });
+
+  await scenario("visitor counter: site pages and the app send empty heartbeats and the footer shows the counts", async () => {
+    const counted = await startServer("visitors");
+    try {
+      const page = await browser.newPage();
+      await page.setViewport(viewports.mobile);
+      const requests = [];
+      page.on("request", (request) => requests.push({ url: request.url(), method: request.method(), body: request.postData() }));
+      await page.goto(`${counted.base}/`, { waitUntil: "networkidle0" });
+      await page.waitForFunction(
+        () => document.querySelector("[data-presence-online]")?.textContent.includes("ออนไลน์ตอนนี้ 1 คน"),
+        { timeout: 10000 },
+      );
+      const footer = await page.$eval("[data-presence]", (node) => node.textContent.replace(/\s+/g, " ").trim());
+      assert(footer.includes("ผู้เข้าชมทั้งหมด 1 คน"), `footer should count the visit: ${footer}`);
+      assert(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "footer overflows on mobile");
+      const appBeat = page.waitForRequest((request) => request.url().endsWith("/api/presence"), { timeout: 30000 });
+      await page.goto(`${counted.base}/track/`, { waitUntil: "networkidle0" });
+      await page.waitForSelector("flt-semantics", { timeout: 30000 });
+      await appBeat;
+      const beats = requests.filter((request) => request.url.endsWith("/api/presence"));
+      assert(beats.length >= 2, `expected heartbeats from the site and the app, got ${beats.length}`);
+      assertPrivacy(requests, []);
+      const stats = await (await fetch(`${counted.base}/api/presence`, { method: "POST" })).json();
+      assert(stats.online === 1 && stats.visitors === 1, `one visitor should be counted once: ${JSON.stringify(stats)}`);
+      await page.close();
+    } finally {
+      counted.stop();
     }
   });
 

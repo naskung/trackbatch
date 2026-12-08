@@ -47,6 +47,21 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
       ParcelEntry.fromParsed(parcel, id: _id('e'), sourceId: sourceId),
   ];
 
+  List<ParsedParcel> _withoutEarlierPhotos(List<ParsedParcel> parcels) {
+    final photos = {
+      for (final source in state.sources)
+        if (source.kind == SourceKind.image) source.id,
+    };
+    final known = {
+      for (final entry in state.entries)
+        if (photos.contains(entry.sourceId)) entry.trackingNumber,
+    };
+    return [
+      for (final parcel in parcels)
+        if (!known.contains(parcel.trackingNumber)) parcel,
+    ];
+  }
+
   Future<void> _onFilesAdded(
     BillFilesAdded event,
     Emitter<BillImportState> emit,
@@ -70,22 +85,30 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
               readingCount: remaining,
             ),
           );
-        case PdfBillRead(:final result, :final notices):
+        case PdfBillRead(
+          :final result,
+          :final notices,
+          :final kind,
+          :final pageImages,
+        ):
+          final parcels =
+              kind == SourceKind.image
+                  ? _withoutEarlierPhotos(result.parcels)
+                  : result.parcels;
           final source = BillSource(
             id: _id('s'),
             fileName: file.name,
-            kind: SourceKind.pdf,
+            kind: kind,
             pageCount: result.pageCount,
             skippedRows: result.skippedRows,
             notices: notices,
+            pageImages: pageImages,
+            duplicatesSkipped: result.parcels.length - parcels.length,
           );
           emit(
             state.copyWith(
               sources: [...state.sources, source],
-              entries: [
-                ...state.entries,
-                ..._toEntries(source.id, result.parcels),
-              ],
+              entries: [...state.entries, ..._toEntries(source.id, parcels)],
               readingCount: remaining,
             ),
           );

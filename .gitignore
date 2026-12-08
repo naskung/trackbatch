@@ -27,3 +27,6 @@ app.*.map.json
 /test/private/
 /e2e/node_modules/
 /e2e/output/
+
+# FVM Version Cache
+.fvm/

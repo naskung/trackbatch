@@ -8,5 +8,7 @@ void main() {
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics();
-  runApp(TrackBatchApp(dependencies: AppDependencies.create()));
+  final dependencies = AppDependencies.create();
+  dependencies.presence?.start();
+  runApp(TrackBatchApp(dependencies: dependencies));
 }

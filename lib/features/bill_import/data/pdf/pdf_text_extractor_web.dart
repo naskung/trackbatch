@@ -10,6 +10,7 @@ PdfTextExtractor createPdfTextExtractor() => _WebPdfTextExtractor();
 
 extension type _PdfBridge._(JSObject _) implements JSObject {
   external JSPromise<JSString> extractText(JSUint8Array data);
+  external JSPromise<JSUint8Array> renderPage(JSUint8Array data, JSNumber page);
 }
 
 class _WebPdfTextExtractor implements PdfTextExtractor {
@@ -44,5 +45,26 @@ class _WebPdfTextExtractor implements PdfTextExtractor {
       throw const PdfExtractException(PdfFailure.invalid);
     }
     return PdfDocumentText.fromJson(json);
+  }
+
+  @override
+  Future<Uint8List> renderPage(Uint8List bytes, int page) async {
+    final _PdfBridge bridge;
+    try {
+      bridge = await _load();
+    } on Object {
+      _bridge = null;
+      throw const PdfExtractException(PdfFailure.unavailable);
+    }
+    final Uint8List image;
+    try {
+      image = (await bridge.renderPage(bytes.toJS, page.toJS).toDart).toDart;
+    } on Object {
+      throw const PdfExtractException(PdfFailure.invalid);
+    }
+    if (image.isEmpty) {
+      throw const PdfExtractException(PdfFailure.invalid);
+    }
+    return image;
   }
 }

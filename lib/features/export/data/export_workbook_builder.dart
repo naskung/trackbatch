@@ -15,7 +15,7 @@ class ExportWorkbookBuilder {
     return [
       for (final source in sources)
         switch (source.kind) {
-          SourceKind.pdf => _pdfSheet(source, [
+          SourceKind.pdf || SourceKind.image => _pdfSheet(source, [
             for (final row in rows)
               if (row.source.id == source.id) row,
           ], labels),

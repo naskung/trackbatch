@@ -1,20 +1,20 @@
 # CLAUDE.md — trackbatch
 
-Flutter Web app for "เช็กยกบิล", served by the Go repo `../api-trackbatch` at `/track/`. Users drop PDF/Excel bills, review the parsed entries, check statuses once, and export .xlsx.
+Flutter Web app for "เช็กยกบิล", served by the Go repo `../api-trackbatch` at `/track/`. Users drop PDF/Excel bills or bill photos, review the parsed entries, check statuses once, and export .xlsx.
 
 Read before changing things: `README.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/SHARED_WIDGETS.md`, `docs/WORK_LOG.md`. For feature work follow `.claude/skills/flutter-feature/SKILL.md`.
 
 ## Commands
 
 ```sh
-flutter pub get
-flutter analyze
-flutter test
-flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
+fvm flutter pub get
+fvm flutter analyze
+fvm flutter test
+fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 cd e2e && npm install && node run.mjs   # needs build/web, Go, Chrome, python3 + openpyxl
 ```
 
-Flutter 3.29.0 / Dart 3.7: null-aware collection elements (`?x` in a list) are not available; use `.nonNulls`.
+Flutter is pinned with fvm to 3.35.4 (Dart 3.9) in `.fvmrc`; run every command as `fvm flutter ...` so `build/web` never mixes SDKs. `pubspec.yaml` keeps `sdk: ^3.7.0-0` (formatter style) and requires `flutter: >=3.35.0` (`DropdownButtonFormField.initialValue`). Null-aware collection elements (`?x`) need language 3.8, so keep using `.nonNulls`.
 
 Files in `lib/` import and export each other as `package:trackbatch/...`, never `../`. The `always_use_package_imports` lint catches imports; check exports yourself. Tests import `test/helpers/` relatively.
 
@@ -23,9 +23,10 @@ Files in `lib/` import and export each other as `package:trackbatch/...`, never 
 - No explanatory comments in Dart, JS, HTML, CSS or test source. Explanations belong in `docs/`.
 - Bill data stays in page memory. Never write it to localStorage, IndexedDB, cookies, URLs or logs.
 - Only `carrier` and `trackingNumber` go to the server. Never send files, recipient names or COD amounts anywhere.
-- No ad or analytics scripts in this app. No parcel data in URLs of our site.
+- Photos and scanned pages are read only in the browser by the vendored tesseract.js in `web/ocr/` (served from our origin, `cacheMethod: "none"`, eng only). No cloud OCR, no CDN, no IndexedDB; images and OCR results live only in page memory (`PageImage` in `BillSource.pageImages`).
+- No ad or analytics scripts in this app. The only request besides `/api/meta` and `/api/tracking/check` is the empty `POST /api/presence` heartbeat from `PresenceReporter` (once a minute while the page is visible); it must never carry data. No parcel data in URLs of our site.
 - Never commit a real bill, customer data, or screenshots of one. Real-bill checks run only through `TRACKBATCH_REAL_BILL_JSON` (unit test) and `TRACKBATCH_REAL_BILL` (E2E) pointing outside the repo; `test/private/` and `e2e/output/` are git-ignored.
-- Fixtures are synthetic (`TH1000xSYN000x`, `EF00000000xTH`, `ลูกค้าทดสอบ`).
+- Fixtures are synthetic (`TH1000xSYN000x`, `EF00000000xTH`, `ลูกค้าทดสอบ`). Real bill photos are used only from paths outside the repo and never committed. Photo fixtures come from `node e2e/make_photo_fixtures.mjs`; OCR results that `flutter test` reads are recorded next to each file as `.ocr.json` with `node tool/ocr_dump.mjs <file> <file>.ocr.json`.
 - Every user-visible string lives in `lib/l10n/app_*.arb` (all three files), including Excel headers the app adds. Never edit `lib/l10n/generated/`.
 - Go status and error codes are translated in `lib/features/results/widgets/result_texts.dart`; carrier event text is shown as-is.
 - Without tracking service configuration the UI says "ยังไม่ได้ตั้งค่าบริการติดตาม" and never shows fake statuses. Export must keep working.
@@ -35,7 +36,7 @@ Files in `lib/` import and export each other as `package:trackbatch/...`, never 
 
 ## Structure
 
-`lib/core` (browser services, carriers, l10n, theme, xlsx) · `lib/features/<feature>/{domain,data,bloc,widgets}` · `lib/shared/widgets/{atoms,composites}` · `web/pdf_bridge.js` + `web/pdfjs/` (self-hosted pdf.js) · `test/` (fixtures + helpers) · `tool/` · `e2e/`.
+`lib/core` (browser services, carriers, l10n, theme, xlsx) · `lib/features/<feature>/{domain,data,bloc,widgets}` · `lib/shared/widgets/{atoms,composites}` · `web/pdf_bridge.js` + `web/pdfjs/` (self-hosted pdf.js) · `web/ocr_bridge.js` + `web/ocr/` (self-hosted tesseract.js 7.0.0; core `.js`/`.wasm` must stay next to `worker.min.js`) · `test/` (fixtures + helpers) · `tool/` · `e2e/`.
 
 ## After each subtask
 

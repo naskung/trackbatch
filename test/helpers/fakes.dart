@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/bill_import/data/ocr/ocr_engine.dart';
+import 'package:trackbatch/features/bill_import/data/ocr/ocr_page.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor.dart';
 import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
@@ -19,6 +21,13 @@ class FixturePdfExtractor implements PdfTextExtractor {
 
   final Map<String, PdfFailure> failures;
   final List<int> sizes = [];
+  final List<int> rendered = [];
+
+  static const _fixtures = [
+    'synthetic_bill.pdf',
+    'scanned_bill.pdf',
+    'mixed_bill.pdf',
+  ];
 
   @override
   Future<PdfDocumentText> extract(Uint8List bytes) async {
@@ -29,16 +38,76 @@ class FixturePdfExtractor implements PdfTextExtractor {
         throw PdfExtractException(entry.value);
       }
     }
-    for (final name in [
-      'synthetic_bill.pdf',
-      'scanned_bill.pdf',
-      'mixed_bill.pdf',
-    ]) {
+    for (final name in _fixtures) {
       if (bytes.length == fixtureBytes(name).length) {
         return pdfFixtureText(name);
       }
     }
     throw const PdfExtractException(PdfFailure.invalid);
+  }
+
+  @override
+  Future<Uint8List> renderPage(Uint8List bytes, int page) async {
+    rendered.add(page);
+    for (final name in _fixtures) {
+      if (bytes.length == fixtureBytes(name).length) {
+        return Uint8List.fromList(utf8.encode('$renderMarker$name:$page'));
+      }
+    }
+    return Uint8List.fromList(utf8.encode('${renderMarker}unknown:$page'));
+  }
+}
+
+const renderMarker = 'render:';
+
+class FixtureOcrEngine implements OcrEngine {
+  FixtureOcrEngine({this.failure, this.pages = const {}, this.always});
+
+  final OcrFailure? failure;
+  final Map<String, OcrPage> pages;
+  final OcrPage? always;
+  final List<String> calls = [];
+
+  @override
+  Future<OcrPage> recognize(Uint8List bytes) async {
+    final marker = utf8.decode(bytes, allowMalformed: true);
+    final failure = this.failure;
+    if (failure != null) {
+      calls.add('failure');
+      throw OcrException(failure);
+    }
+    final always = this.always;
+    if (always != null) {
+      calls.add('always');
+      return always;
+    }
+    if (marker.startsWith(renderMarker)) {
+      final [name, page] = marker.substring(renderMarker.length).split(':');
+      calls.add('$name#$page');
+      final prepared = pages['$name#$page'];
+      if (prepared != null) {
+        return prepared;
+      }
+      return ocrFixturePage(
+        name,
+        page: int.parse(page),
+        image: Uint8List.fromList([1, 2, 3]),
+      );
+    }
+    for (final entry in pages.entries) {
+      if (bytes.length == fixtureBytes(entry.key).length) {
+        calls.add(entry.key);
+        return entry.value;
+      }
+    }
+    for (final name in ['photo_bill.jpg']) {
+      if (bytes.length == fixtureBytes(name).length) {
+        calls.add(name);
+        return ocrFixturePage(name);
+      }
+    }
+    calls.add('unreadable');
+    throw const OcrException(OcrFailure.unreadable);
   }
 }
 
@@ -125,10 +194,15 @@ class FakeTrackingRepository implements TrackingRepository {
 class FakeFilePicker implements FilePicker {
   List<PickedFile> next = const [];
   List<String>? lastAccept;
+  bool? lastCamera;
 
   @override
-  Future<List<PickedFile>> pickFiles({required List<String> accept}) async {
+  Future<List<PickedFile>> pickFiles({
+    required List<String> accept,
+    bool camera = false,
+  }) async {
     lastAccept = accept;
+    lastCamera = camera;
     return next;
   }
 }

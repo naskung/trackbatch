@@ -9,12 +9,14 @@ class FileDropZone extends StatelessWidget {
     super.key,
     required this.hovering,
     required this.onPick,
+    this.onTakePhoto,
     required this.compact,
     required this.readingCount,
   });
 
   final Stream<bool> hovering;
   final VoidCallback onPick;
+  final VoidCallback? onTakePhoto;
   final bool compact;
   final int readingCount;
 
@@ -50,10 +52,25 @@ class FileDropZone extends StatelessWidget {
             ),
           ],
         );
-        final button = AppButton(
-          label: compact ? l10n.addMoreFilesButton : l10n.pickFilesButton,
-          icon: Icons.add,
-          onPressed: onPick,
+        final onTakePhoto = this.onTakePhoto;
+        final button = Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          alignment: WrapAlignment.center,
+          children: [
+            AppButton(
+              label: compact ? l10n.addMoreFilesButton : l10n.pickFilesButton,
+              icon: Icons.add,
+              onPressed: onPick,
+            ),
+            if (onTakePhoto != null)
+              AppButton(
+                label: l10n.takePhotoButton,
+                icon: Icons.photo_camera_outlined,
+                variant: AppButtonVariant.secondary,
+                onPressed: onTakePhoto,
+              ),
+          ],
         );
         return AnimatedContainer(
           duration: const Duration(milliseconds: 150),

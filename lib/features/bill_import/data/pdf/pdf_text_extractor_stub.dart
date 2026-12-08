@@ -9,4 +9,8 @@ class _UnavailablePdfTextExtractor implements PdfTextExtractor {
   @override
   Future<PdfDocumentText> extract(Uint8List bytes) async =>
       throw const PdfExtractException(PdfFailure.unavailable);
+
+  @override
+  Future<Uint8List> renderPage(Uint8List bytes, int page) async =>
+      throw const PdfExtractException(PdfFailure.unavailable);
 }

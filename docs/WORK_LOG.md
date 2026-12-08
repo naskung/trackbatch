@@ -173,28 +173,65 @@
 - ทำ
   - `LanguagePreference` ของเว็บอ่านคุกกี้ `tb_consent`: ยินยอมแล้วเก็บ localStorage + คุกกี้ 1 ปี ไม่อย่างนั้นลบ localStorage และใช้ session cookie
   - fixture ใหม่ (ข้อมูลสมมติ) มี Flash, ไปรษณีย์ไทย, KEX, J&T, SPX, LEX, Ninja Van, BEST, Nim, ขนส่งอื่น และแถวกล่อง สร้างในโฟลเดอร์ชั่วคราวแล้วคัดลอกเฉพาะไฟล์ใหม่ เพื่อไม่ให้ fixture เดิมเปลี่ยน เทสต์ใหม่ตรวจขนส่งทุกแถวและไม่มีธงเตือน
-  - E2E ใหม่ "cookie consent: decline keeps the language for the session only, accept remembers it" (มือถือและเดสก์ท็อป ตรวจคุกกี้ localStorage และหน้าไม่ล้นแนวนอน)
+  - E2E ใหม่ "cookie consent: decline keeps the language for the session only, accept remembers it" (มือถือและเดสก์ท็อป ตรวจคุกกี้ localStorage หน้าไม่ล้นแนวนอน และแถบติดขอบล่างของจอเมื่อเลื่อนหน้า หลังแก้ CSS ค้างแคชใน WORK_LOG ข้อ 15 ของ `api-trackbatch`)
 - ปัญหาและการแก้
   - `node e2e/make_fixtures.mjs` สร้าง PDF เดิมใหม่ทั้งหมด → `git checkout` คืน `synthetic_bill.pdf`, `scanned_bill.pdf`, `mixed_bill.pdf` ซึ่งไม่ได้แก้มาก่อน
   - `python3 -I` มองไม่เห็น openpyxl ที่ติดตั้งแบบ user → รันสคริปต์ของโปรเจกต์โดยไม่ใช้ `-I`
 - ผล (Flutter 3.35.4 จาก fvm): `flutter test` +74 ~1 All tests passed, `flutter analyze` มีเฉพาะ info 9 จุดเรื่อง `DropdownButtonFormField.value` (ดูข้อ 19), `flutter build web ...` ✓ Built build/web, `TRACKBATCH_REAL_BILL=<path นอก repo> node run.mjs` 16/16 scenarios passed แล้วลบ `e2e/output/configured.db`
 
-## ผลการทดสอบล่าสุด (2026-12-07)
+## 21. ใช้ Flutter 3.35.4 ผ่าน fvm
+
+- ที่มา: ผู้ใช้เลือก 3.35.4 ตามที่แนะนำ ผู้ใช้ย้าย `.fvmrc` จาก `e2e/` มาไว้ที่ `trackbatch/` และรัน `fvm use 3.35.4` เองแล้ว (`.fvmrc`, `.vscode/settings.json` ชี้ `.fvm/versions/3.35.4`, `.gitignore` เพิ่ม `.fvm/`)
+- ทำ: เปลี่ยน `value:` เป็น `initialValue:` ของ `DropdownButtonFormField` 9 จุด (`edit_entry_dialog.dart`, `excel_mapping_panel.dart`, `results_toolbar.dart`) ตรวจซอร์ส 3.35.4 แล้วว่า `didUpdateWidget` เรียก `setValue` เมื่อ `initialValue` เปลี่ยน พฤติกรรมเลยเหมือนเดิม, ลบ `synthetic-package` จาก `l10n.yaml` (gen-l10n เตือนว่าไม่มีผลแล้ว), เพิ่ม `flutter: ">=3.35.0"` ใน `pubspec.yaml` โดยคง `sdk: ^3.7.0-0` ไว้ไม่ให้สไตล์ `dart format` เปลี่ยนทั้ง repo, แก้ CLAUDE.md และ README ให้ใช้ `fvm flutter`
+- ผล: `fvm flutter --version` → 3.35.4 / Dart 3.9.2, `fvm flutter analyze` → No issues found! (เดิม 9 infos), `fvm flutter gen-l10n` ไม่เปลี่ยนไฟล์ generated
+
+## 22. สัญญาณออนไลน์จากแอป
+
+- ที่มา: ตัวนับคนออนไลน์และยอดผู้เข้าชม (ฝั่ง Go ดู WORK_LOG ของ `api-trackbatch` ข้อ 17) ผู้ใช้เลือกให้นับคนที่เปิดแอปด้วย
+- ทำ: `PresenceReporter` (`lib/features/presence/data/presence_reporter.dart`) ใช้ `http.Client` เดียวกับ `HttpTrackingRepository`, `AppDependencies.presence` (ไม่บังคับ เทสต์ไม่ต้องส่ง), `main.dart` เริ่มส่งสัญญาณ, E2E เพิ่มการตรวจใน `assertPrivacy` ว่าสัญญาณเป็น POST ไม่มี body และ scenario "visitor counter" (เซิร์ฟเวอร์ใหม่ฐานข้อมูลว่าง: footer ต้องเปลี่ยนเป็น 1 คนหลัง JS ส่งสัญญาณ, แอปส่งสัญญาณ, เข้าทั้งหน้าเว็บและแอปจาก IP เดียวยังนับ 1 คน, มือถือไม่ล้น)
+- เทสต์ใหม่: `test/features/presence/presence_reporter_test.dart` 3 ข้อ (ส่งทันทีและทุกนาทีจนหยุด, ไม่ส่งเมื่อแท็บซ่อนผ่าน `handleAppLifecycleStateChanged`, เครือข่ายล่มไม่ throw)
+- ผล: `fvm flutter analyze` → No issues found!, `fvm flutter test` → +77 ~1 All tests passed!, `fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none` → ✓ Built build/web (มี `pdfjs/`, `pdf_bridge.js`, `assets/fonts/`), `node run.mjs` → 16/16 scenarios passed (ไม่รวมบิลจริง เพราะไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`)
+
+## 23. อ่านรูปถ่ายบิลและหน้าสแกนในเบราว์เซอร์ (OCR)
+
+- ที่มา: ผู้ใช้ถามว่าจะรองรับรูปถ่ายบิลไหม และอยากมีตัวอย่างวิธีถ่าย เลือกแบบที่แนะนำ: OCR ในเบราว์เซอร์ (รูปไม่ออกจากเครื่อง) พร้อมเคล็ดลับและรูปตัวอย่างในคู่มือ
+- ตัดสินใจ
+  - ใช้ tesseract.js 7.0.0 + tesseract.js-core 7.0.0 (Apache-2.0) ฝังใน `web/ocr/` ไม่ใช้ CDN ไม่ใช้ OCR บนคลาวด์ `cacheMethod: "none"` จึงไม่เขียน IndexedDB
+  - ภาษา `eng` อย่างเดียว: ลอง `eng+tha` กับรูปทดสอบแล้วเลข S10 เพี้ยนมากกว่า (อ่าน `EF` ปนตัวไทย) ป้ายขนส่งภาษาไทยในรูปจึงไม่ถูกอ่าน
+  - หมุนรูปเอียงเองด้วย projection profile (−15°..15°) และใช้ Sauvola threshold เพื่อทนเงา ต้นแบบในเบราว์เซอร์อ่านเลขถูก 8/10 ทุกแบบที่ลอง (ตรง เอียง เงา เบลอเล็กน้อย) ที่ผิดคือ O/0 และ S/5 ในเลข `TH...` ซึ่งติดธงให้ผู้ใช้ตรวจ
+  - เลข S10 แก้ตัวคล้ายได้ด้วยเลขตรวจสอบ UPU เลขอื่นไม่เดาแก้ แต่ติด `EntryFlag.photoUncertain` และแสดงภาพส่วนที่อ่านพร้อมขีดเส้นใต้ตัวที่ควรตรวจ
+  - หน้าสแกนใน PDF วาดด้วย pdf.js แล้วอ่านแบบเดียวกัน สูงสุด 20 หน้าต่อไฟล์ เพื่อไม่ให้เบราว์เซอร์ค้างนาน
+  - ถ่ายบิลยาวหลายรูปได้ เลขที่ซ้ำกับรูปก่อนหน้าถูกข้ามและแจ้งจำนวน
+- ทำ
+  - `web/ocr_bridge.js` (ถอดรูปตาม EXIF, หาความเอียง, หมุน, ปรับขนาด, OCR, ภาพแสดงผล JPEG 1,600 px), `web/ocr/` (ไฟล์ของ tesseract + สัญญาอนุญาต), `web/pdf_bridge.js` เพิ่ม `renderPage`
+  - `lib/features/bill_import/data/ocr/` (`ocr_page.dart`, `ocr_engine*.dart`, `ocr_reading.dart`), `domain/page_image.dart`, `TextRegion`/`ParsedParcel.region`/`EntryFlag.photoUncertain`, `ParcelEntry.region`/`EntryIssue.photoUncertain`, `SourceKind.image`, `BillSource.pageImages`/`duplicatesSkipped`/`imageOfPage`, notice ใหม่ 5 แบบ, `BillFileReader` (`imageTypes`, `maxOcrPages`, `_readImage`, `_readScannedPages`), `BillImportBloc._withoutEarlierPhotos`
+  - UI: ปุ่ม "ถ่ายรูปบิล" บนมือถือ (`FilePicker.pickFiles(camera: true)` → `capture="environment"`), ไอคอนและบรรทัด "อ่านจากภาพ n หน้า"/"ข้ามเลขที่ซ้ำ" ใน `SourceCard`, `PhotoSnippet` (shared composite) + `EntryPhoto` ในรายละเอียดและหน้าต่างแก้เลข, ข้อความเตือน `issuePhotoUncertain`, ส่งออกรูปเหมือนบิล PDF
+  - ข้อความใหม่ 12 คีย์ แก้ 6 คีย์ ทั้งสามภาษา (`dropZoneTitle`, `privacyNote` ฯลฯ บอกว่ารับรูปและอ่านในเครื่อง)
+  - fixture สังเคราะห์: `e2e/make_photo_fixtures.mjs` สร้าง `test/fixtures/photo_bill.jpg` (บิลปลอม เอียง 3° มีเงา เบลอ noise) และรูปตัวอย่างในคู่มือของ Go, `tool/ocr_dump.mjs` บันทึกผล OCR จริงเป็น `photo_bill.jpg.ocr.json`, `scanned_bill.pdf.ocr.json`, `mixed_bill.pdf.ocr.json`
+- เทสต์ใหม่: `ocr_reading_test.dart` 6 ข้อ (เลขตรวจสอบ, แก้ตัวคล้ายเฉพาะ S10, `fixLine`, ความไม่แน่ใจ, กรอบและธง, fixture รูปจริง), `photo_import_test.dart` 8 ข้อ (ชนิดไฟล์, อ่านรูป, notice ของรูป, หน้าสแกน, อ่านเฉพาะหน้าที่ไม่มีข้อความ, ไม่มีตัวอ่าน, จำกัดหน้า, ข้ามเลขซ้ำและแก้เลขแล้วกรอบยังอยู่), widget test "a bill photo is read on the device and shown in the details" และไม่มีปุ่มกล้องบนเดสก์ท็อป
+- E2E: แทนสถานการณ์ไฟล์สแกนเดิมด้วย "photos and scanned pages are read in the browser; unreadable files are reported" อัปโหลดรูปผ่านปุ่มกล้องบนมือถือ PDF สแกน PDF ผสม ไฟล์ Excel เสีย และรูปเสีย ตรวจข้อความ ภาพในรายละเอียด ไม่มี IndexedDB ไม่มีคำขอออกนอกเว็บเรา (ยกเว้นฟอนต์) POST ไปแค่ `/api/` และโหลด `eng.traineddata.gz` จาก `/track/ocr/` ไม่มี CSP error
+- ปัญหาที่เจอและแก้
+  - `tool/ocr_dump.mjs` ค้าง (protocol timeout) เมื่อใช้ request interception ของ puppeteer กับ `mixed_bill.pdf` เปลี่ยนเป็นเสิร์ฟ `web/` ด้วย `node:http` บน 127.0.0.1
+  - `EFO00000009TH` ในไฟล์สแกนไม่ถูกแก้เพราะเลขตรวจสอบไม่ผ่าน เปลี่ยน `coerceS10` ให้คืนรูปแบบ S10 เสมอแล้วติดธงไม่แน่ใจ
+  - `PhotoSnippet` ใช้ `LayoutBuilder` แล้วพังใน `AlertDialog` (IntrinsicWidth) เขียนใหม่ด้วย `ConstrainedBox` + `AspectRatio` + `FittedBox`
+  - E2E รอข้อความเลขในรายการที่ยังไม่ถูกสร้าง semantics (list แบบ lazy) เปลี่ยนเป็นรอจำนวนในปุ่มเช็กทั้งหมด
+- ภาพหน้าจอที่ตรวจ (ข้อมูลสังเคราะห์ อยู่ใน `e2e/output/` ไม่เข้า repo): รายละเอียดรูปบนมือถือ (กรอบรอบเลข), รายการไม่แน่ใจ (ขีดเส้นใต้ S, O, O พร้อมคำอธิบาย), ปุ่มกล้องใน drop zone
+- ข้อจำกัด: อ่านเฉพาะตัวละติน, เลข `TH...` แก้ O/0 S/5 เองไม่ได้, รูปที่หมุน 90° โดยไม่มี EXIF ยังไม่หมุนให้, ไม่รับ `.heic`, ครั้งแรกโหลดตัวอ่านประมาณ 6 MB (`build/web/ocr` 8.6 MB รวม core สองแบบ ผู้ใช้โหลดแค่แบบเดียว)
+- ผล: ดู "ผลการทดสอบล่าสุด" ข้างล่าง
+
+## ผลการทดสอบล่าสุด (2026-12-08)
 
 ```text
-$ flutter analyze
-No issues found!
+$ fvm flutter analyze
+No issues found! (ran in 5.9s)
 
-$ flutter test
-+74 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
+$ fvm flutter test
++92 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
-$ TRACKBATCH_REAL_BILL_JSON=<ไฟล์ชั่วคราวนอก repo> flutter test test/features/bill_import/real_bill_test.dart
-+1: All tests passed!
+$ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
+✓ Built build/web                  (มี pdfjs/, pdf_bridge.js, ocr/, ocr_bridge.js, assets/fonts/)
 
-$ flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
-✓ Built build/web
-
-$ TRACKBATCH_REAL_BILL=<path นอก repo> node e2e/run.mjs
+$ node e2e/run.mjs
 PASS th mobile: import, review and export without a tracking service
 PASS th desktop: import, review and export without a tracking service
 PASS en mobile: import, review and export without a tracking service
@@ -205,17 +242,18 @@ PASS check all, partial failure, retry failed only, details and carrier link
 PASS rows without a carrier are detected by the tracking service
 PASS quota exceeded keeps checked items and explains the limit
 PASS rate-limited checks wait for Retry-After and finish every batch
-PASS unreadable and scanned files are reported per file and page
+PASS photos and scanned pages are read in the browser; unreadable files are reported
 PASS direct /track/ links and refresh load the app
 PASS language choice is shared between site pages and the app
 PASS site menu opens pages in the same tab and asks before leaving loaded bills
 PASS cookie consent: decline keeps the language for the session only, accept remembers it
-PASS real bill: 26 Flash, 1 Thailand Post, 2 non-parcel rows skipped
-
+PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
 16/16 scenarios passed
 ```
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test ./...` 62 test functions ผ่าน
+Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`) รอบล่าสุดที่รันบิลจริงคือข้อ 20: unit test +1 และ E2E "real bill" ผ่าน
+
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 73 test functions ผ่าน
 
 ## งานค้าง
 
@@ -224,3 +262,6 @@ PASS real bill: 26 Flash, 1 Thailand Post, 2 non-parcel rows skipped
 - ทดสอบกับบิลจริงรูปแบบอื่นนอกจาก "2315" และไฟล์ Excel จริงจากร้านค้า
 - ยืนยันรูปแบบลิงก์ตรงของ KEX, J&T, SPX, LEX, Ninja Van, BEST และ Nim จากเว็บทางการ ถ้ายืนยันได้ค่อยเพิ่ม `directUrlTemplate` ทั้งสองฝั่ง
 - ทดสอบการหาขนส่งอัตโนมัติของ 17TRACK กับเลขจริงหลายขนส่ง (ตอนนี้ทดสอบกับ mock)
+- ทดสอบการอ่านรูปกับรูปบิลจริงที่ถ่ายด้วยมือถือ (ตอนนี้ทดสอบกับรูปสังเคราะห์เท่านั้น) ใช้รูปจาก path นอก repo แล้วดูว่าเลขไหนอ่านผิดบ่อย
+- ทดสอบปุ่ม "ถ่ายรูปบิล" บน iPhone (Safari) และ Android (Chrome) จริง และเวลาอ่านรูปบนมือถือรุ่นช้า
+- ถ้ารูปจริงมักหมุน 90° โดยไม่มี EXIF ให้เพิ่มการลอง 0/90/180/270° ก่อน OCR, ถ้าต้องอ่านป้ายขนส่งภาษาไทยในรูป ให้ลอง `tha` เฉพาะบรรทัดที่ไม่มีเลข (ต้องโหลดข้อมูลภาษาเพิ่มประมาณ 1–2 MB)

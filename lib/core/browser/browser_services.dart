@@ -3,7 +3,10 @@ import 'dart:typed_data';
 import 'package:trackbatch/core/browser/picked_file.dart';
 
 abstract interface class FilePicker {
-  Future<List<PickedFile>> pickFiles({required List<String> accept});
+  Future<List<PickedFile>> pickFiles({
+    required List<String> accept,
+    bool camera = false,
+  });
 }
 
 abstract interface class FileDropTarget {

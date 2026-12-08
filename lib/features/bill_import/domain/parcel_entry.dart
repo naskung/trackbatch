@@ -9,6 +9,7 @@ enum EntryIssue {
   precisionLost,
   carrierMismatch,
   leadingZerosMaybeLost,
+  photoUncertain,
 }
 
 const blockingIssues = {EntryIssue.invalidNumber, EntryIssue.precisionLost};
@@ -25,6 +26,7 @@ class ParcelEntry extends Equatable {
     this.row,
     this.flags = const {},
     this.edited = false,
+    this.region,
   });
 
   factory ParcelEntry.fromParsed(
@@ -41,6 +43,7 @@ class ParcelEntry extends Equatable {
     page: parcel.page,
     row: parcel.row,
     flags: parcel.flags,
+    region: parcel.region,
   );
 
   final String id;
@@ -53,6 +56,7 @@ class ParcelEntry extends Equatable {
   final int? row;
   final Set<EntryFlag> flags;
   final bool edited;
+  final TextRegion? region;
 
   List<EntryIssue> get issues => [
     if (!CarrierCatalog.of(carrier).accepts(trackingNumber))
@@ -61,6 +65,7 @@ class ParcelEntry extends Equatable {
     if (flags.contains(EntryFlag.labelMismatch)) EntryIssue.carrierMismatch,
     if (flags.contains(EntryFlag.leadingZerosMaybeLost))
       EntryIssue.leadingZerosMaybeLost,
+    if (flags.contains(EntryFlag.photoUncertain)) EntryIssue.photoUncertain,
   ];
 
   bool get isCheckable => !issues.any(blockingIssues.contains);
@@ -82,6 +87,7 @@ class ParcelEntry extends Equatable {
     row: row,
     flags: const {},
     edited: true,
+    region: region,
   );
 
   @override
@@ -96,5 +102,6 @@ class ParcelEntry extends Equatable {
     row,
     flags,
     edited,
+    region,
   ];
 }

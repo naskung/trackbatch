@@ -21,6 +21,15 @@ class PdfBillParseResult {
   final List<int> failedPages;
 
   bool get hasText => emptyPages.length + failedPages.length < pageCount;
+
+  PdfBillParseResult withParcels(List<ParsedParcel> parcels) =>
+      PdfBillParseResult(
+        parcels: parcels,
+        skippedRows: skippedRows,
+        pageCount: pageCount,
+        emptyPages: emptyPages,
+        failedPages: failedPages,
+      );
 }
 
 class BillPdfParser {

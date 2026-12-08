@@ -77,6 +77,17 @@ class _TrackPageState extends State<TrackPage> {
     context.read<BillImportBloc>().add(BillFilesAdded(files));
   }
 
+  Future<void> _takePhoto() async {
+    final files = await _services.filePicker.pickFiles(
+      accept: BillFileReader.imageTypes,
+      camera: true,
+    );
+    if (!mounted || files.isEmpty) {
+      return;
+    }
+    context.read<BillImportBloc>().add(BillFilesAdded(files));
+  }
+
   Future<void> _openSitePage(SitePage page) async {
     final path = switch (page) {
       SitePage.home => '/',
@@ -143,7 +154,11 @@ class _TrackPageState extends State<TrackPage> {
       onOpen: _services.linkOpener.openInNewTab,
       onCopy: _copyNumber,
       onEdit: (row) async {
-        final correction = await EditEntryDialog.show(sheetContext, row.entry);
+        final correction = await EditEntryDialog.show(
+          sheetContext,
+          row.entry,
+          image: row.source.imageOfPage(row.entry.page),
+        );
         if (correction != null && mounted) {
           context.read<BillImportBloc>().add(
             ParcelEntryEdited(
@@ -240,6 +255,7 @@ class _TrackPageState extends State<TrackPage> {
           language: language,
           maxFileMb: widget.maxFileMb,
           onPick: _pickFiles,
+          onTakePhoto: _takePhoto,
           onClear: _clearAll,
           onShowDetail: _showDetail,
           onOpenCarrier: _openCarrier,
@@ -254,6 +270,7 @@ class _TrackBody extends StatelessWidget {
     required this.language,
     required this.maxFileMb,
     required this.onPick,
+    required this.onTakePhoto,
     required this.onClear,
     required this.onShowDetail,
     required this.onOpenCarrier,
@@ -262,6 +279,7 @@ class _TrackBody extends StatelessWidget {
   final AppLanguage language;
   final int maxFileMb;
   final VoidCallback onPick;
+  final VoidCallback onTakePhoto;
   final VoidCallback onClear;
   final ValueChanged<String> onShowDetail;
   final ValueChanged<ResultRow> onOpenCarrier;
@@ -325,6 +343,7 @@ class _TrackBody extends StatelessWidget {
           FileDropZone(
             hovering: context.read<BrowserServices>().dropTarget.hovering,
             onPick: onPick,
+            onTakePhoto: desktop ? null : onTakePhoto,
             compact: !imports.isEmpty,
             readingCount: imports.readingCount,
           ),
@@ -557,6 +576,7 @@ class _TrackBody extends StatelessWidget {
           subtitle: switch (source.kind) {
             SourceKind.pdf => l10n.sourcePdfLabel(source.pageCount),
             SourceKind.excel => l10n.sourceExcelLabel(source.sheetName ?? ''),
+            SourceKind.image => l10n.sourceImageLabel,
           },
           summary: StatusSummary.of(group),
         ),

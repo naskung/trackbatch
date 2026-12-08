@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trackbatch/app/app.dart';
 import 'package:trackbatch/app/app_dependencies.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/data/ocr/ocr_engine.dart';
 
 import 'fakes.dart';
 
@@ -14,6 +15,7 @@ Future<void> pumpTrackApp(
   required FakeBrowser browser,
   required FakeTrackingRepository repository,
   Size size = desktopSize,
+  OcrEngine? ocrEngine,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -23,7 +25,10 @@ Future<void> pumpTrackApp(
       dependencies: AppDependencies(
         browser: browser.services,
         trackingRepository: repository,
-        fileReader: BillFileReader(pdfExtractor: FixturePdfExtractor()),
+        fileReader: BillFileReader(
+          pdfExtractor: FixturePdfExtractor(),
+          ocrEngine: ocrEngine,
+        ),
       ),
     ),
   );

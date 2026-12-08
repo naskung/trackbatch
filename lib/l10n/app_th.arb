@@ -6,8 +6,8 @@
   "navPrivacy": "ความเป็นส่วนตัว",
   "languageLabel": "ภาษา",
   "menuTooltip": "เมนู",
-  "dropZoneTitle": "ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่",
-  "dropZoneSubtitle": "เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx",
+  "dropZoneTitle": "ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่",
+  "dropZoneSubtitle": "เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf .xlsx และรูป .jpg .png .webp",
   "dropZoneActive": "ปล่อยไฟล์เพื่อเพิ่ม",
   "pickFilesButton": "เลือกไฟล์",
   "addMoreFilesButton": "เพิ่มไฟล์",
@@ -17,7 +17,7 @@
   "leavePageConfirmTitle": "ออกจากหน้านี้?",
   "leavePageConfirmBody": "รายการและผลเช็กในหน้านี้จะหายไป ถ้ากลับมาต้องนำเข้าไฟล์และเช็กใหม่ ไฟล์ในเครื่องของคุณไม่ถูกแตะต้อง",
   "leavePageButton": "ออกจากหน้านี้",
-  "privacyNote": "ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ",
+  "privacyNote": "ไฟล์และรูปถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ",
   "readingFiles": "{count, plural, other{กำลังอ่าน {count} ไฟล์…}}",
   "@readingFiles": {
     "placeholders": {
@@ -26,7 +26,7 @@
       }
     }
   },
-  "fileUnsupported": "{fileName}: รองรับเฉพาะไฟล์ .pdf และ .xlsx",
+  "fileUnsupported": "{fileName}: รองรับเฉพาะไฟล์ .pdf .xlsx .jpg .png และ .webp",
   "@fileUnsupported": {
     "placeholders": {
       "fileName": {
@@ -69,7 +69,7 @@
       }
     }
   },
-  "pdfNoText": "{fileName}: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)",
+  "pdfNoText": "{fileName}: ไม่พบข้อความที่อ่านได้ ถ้าเป็นภาพสแกน ลองสแกนหรือถ่ายรูปใหม่ให้ชัดขึ้น",
   "@pdfNoText": {
     "placeholders": {
       "fileName": {
@@ -77,7 +77,7 @@
       }
     }
   },
-  "pdfPageNoText": "{fileName} หน้า {page}: ไม่มีข้อความ อาจเป็นภาพสแกน",
+  "pdfPageNoText": "{fileName} หน้า {page}: ไม่พบข้อความที่อ่านได้",
   "@pdfPageNoText": {
     "placeholders": {
       "fileName": {
@@ -441,5 +441,69 @@
   },
   "exportRemovedRow": "ไม่ถูกเช็ก (ลบออกจากรายการ)",
   "loading": "กำลังโหลด…",
-  "noValue": "—"
+  "noValue": "—",
+  "sourceImageLabel": "รูปภาพ",
+  "sourceOcrPages": "{count, plural, other{อ่านจากภาพ {count} หน้า}}",
+  "@sourceOcrPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicatesSkipped": "{count, plural, other{ข้ามเลขที่ซ้ำกับรูปก่อนหน้า {count} รายการ}}",
+  "@duplicatesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issuePhotoUncertain": "อ่านจากรูป ตัวอักษรบางตัวอาจผิด เช่น O กับ 0 หรือ S กับ 5 เทียบกับรูปก่อนเช็ก",
+  "photoSnippetLabel": "ภาพจากบิล",
+  "photoSnippetHint": "ตัวที่ขีดเส้นใต้เป็นตัวที่มักอ่านสลับกัน เช่น O/0, S/5, B/8, I/1",
+  "takePhotoButton": "ถ่ายรูปบิล",
+  "imageUnreadable": "{fileName}: เปิดรูปนี้ไม่ได้ ลองบันทึกเป็น .jpg หรือ .png แล้วเลือกใหม่",
+  "@imageUnreadable": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "imageNoText": "{fileName}: ไม่พบข้อความในรูป ลองถ่ายใหม่ให้ตรง สว่าง และไม่มีเงา",
+  "@imageNoText": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "imageNoTrackingNumbers": "{fileName}: อ่านรูปได้แต่ไม่พบเลขพัสดุ ลองถ่ายใกล้ขึ้นให้ตัวเลขชัด หรือดูวิธีถ่ายในคู่มือ",
+  "@imageNoTrackingNumbers": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrUnavailable": "{fileName}: โหลดตัวอ่านข้อความจากรูปไม่สำเร็จ ลองโหลดหน้าใหม่แล้วเลือกไฟล์อีกครั้ง",
+  "@ocrUnavailable": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrPageLimit": "{fileName}: อ่านหน้าที่เป็นภาพได้สูงสุด {page} หน้าต่อไฟล์ หน้าที่เหลือไม่ได้อ่าน แยกไฟล์แล้วเพิ่มใหม่",
+  "@ocrPageLimit": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  }
 }

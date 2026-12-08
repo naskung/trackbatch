@@ -5,7 +5,9 @@ import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/domain/page_image.dart';
 import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
+import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_text_field.dart';
 
@@ -17,16 +19,18 @@ class EntryCorrection {
 }
 
 class EditEntryDialog extends StatefulWidget {
-  const EditEntryDialog({super.key, required this.entry});
+  const EditEntryDialog({super.key, required this.entry, this.image});
 
   final ParcelEntry entry;
+  final PageImage? image;
 
   static Future<EntryCorrection?> show(
     BuildContext context,
-    ParcelEntry entry,
-  ) => showDialog<EntryCorrection>(
+    ParcelEntry entry, {
+    PageImage? image,
+  }) => showDialog<EntryCorrection>(
     context: context,
-    builder: (_) => EditEntryDialog(entry: entry),
+    builder: (_) => EditEntryDialog(entry: entry, image: image),
   );
 
   @override
@@ -65,6 +69,7 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
     final number = normalizeTrackingNumber(_number.text);
     final mismatch =
         number.isNotEmpty && !CarrierCatalog.of(carrier).accepts(number);
+    final photo = EntryPhoto.of(widget.entry, widget.image);
     return AlertDialog(
       title: Text(l10n.editEntryTitle),
       content: ConstrainedBox(
@@ -73,6 +78,10 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (photo != null) ...[
+              photo,
+              const SizedBox(height: AppSpacing.lg),
+            ],
             AppTextField(
               controller: _number,
               label: l10n.editTrackingNumberLabel,
@@ -85,7 +94,7 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
             ),
             const SizedBox(height: AppSpacing.lg),
             DropdownButtonFormField<Carrier>(
-              value: carrier,
+              initialValue: carrier,
               isExpanded: true,
               decoration: InputDecoration(labelText: l10n.editCarrierLabel),
               items: [

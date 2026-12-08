@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
+import 'package:trackbatch/shared/widgets/composites/photo_snippet.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fakes.dart';
@@ -112,6 +114,7 @@ void main() {
     final repository = FakeTrackingRepository(info: configured);
     await pumpTrackApp(tester, browser: browser, repository: repository);
     final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    expect(find.text(l10n.takePhotoButton), findsNothing);
     await importFiles(tester, browser, [
       'synthetic_bill.pdf',
       'orders_with_carrier.xlsx',
@@ -224,6 +227,50 @@ void main() {
     expect(find.text(l10n.noResultsForFilter), findsOneWidget);
     await tapVisible(tester, find.text(l10n.clearFilters));
     await reveal(tester, find.text('TH10002SYN0002'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a bill photo is read on the device and shown in the details', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: FakeTrackingRepository(info: notConfigured),
+      size: mobileSize,
+      ocrEngine: FixtureOcrEngine(),
+    );
+    final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    browser.picker.next = [fixtureFile('photo_bill.jpg')];
+    await tapVisible(tester, find.text(l10n.takePhotoButton));
+    expect(browser.picker.lastCamera, isTrue);
+    expect(browser.picker.lastAccept, BillFileReader.imageTypes);
+
+    await reveal(tester, find.text('EF000000014TH'));
+    expect(find.textContaining(l10n.sourceImageLabel), findsWidgets);
+    expect(find.text(l10n.issuePhotoUncertain), findsNWidgets(2));
+
+    final uncertain = find.textContaining('TH10011SYN');
+    await tapVisible(tester, uncertain);
+    expect(find.byType(PhotoSnippet), findsOneWidget);
+    expect(find.text(l10n.photoSnippetLabel), findsOneWidget);
+    expect(find.text(l10n.photoSnippetHint), findsOneWidget);
+    expect(find.text(l10n.issuePhotoUncertain), findsWidgets);
+
+    await tester.ensureVisible(find.text(l10n.editButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.editButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoSnippet), findsNWidgets(2));
+    await tester.enterText(find.byType(TextField).last, 'TH10011SYN0011');
+    await tester.tap(find.text(l10n.saveButton));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.photoSnippetHint), findsNothing);
+    expect(find.byType(PhotoSnippet), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.closeButton).last);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.issuePhotoUncertain), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -42,6 +42,9 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `ErrorBox` | แถบข้อผิดพลาด คำเตือน หรือข้อมูล | `message`, `details` (รายการย่อย), `tone` (`error`, `warning`, `info`), `actionLabel` + `onAction`, `onDismiss` + `dismissTooltip` |
 | `EmptyState` | ยังไม่มีข้อมูล หรือกรองแล้วไม่พบ | `icon`, `title`, `body`, `action` |
 | `LanguageMenu<T>` | เมนูเลือกภาษา | `current`, `options` (`LanguageOption(value:, label:)`), `tooltip`, `onSelected` |
+| `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
+
+`PhotoSnippet` ตัดภาพรอบกรอบ (เผื่อบนล่างเท่าความสูงตัวอักษร ซ้ายขวาสองเท่า) แล้วย่อด้วย `FittedBox` ไม่ใช้ `LayoutBuilder` จึงวางใน `AlertDialog` ได้ (dialog วัดขนาดด้วย `IntrinsicWidth`) ในฟีเจอร์ใช้ผ่าน `EntryPhoto.of(entry, image)` (`features/bill_import/widgets/entry_photo.dart`) ซึ่งคืน `null` เมื่อรายการไม่มีรูปหรือกรอบ
 
 ```dart
 final confirmed = await ConfirmDialog.show(

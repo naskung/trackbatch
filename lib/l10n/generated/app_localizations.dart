@@ -139,13 +139,13 @@ abstract class AppLocalizations {
   /// No description provided for @dropZoneTitle.
   ///
   /// In th, this message translates to:
-  /// **'ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่'**
+  /// **'ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่'**
   String get dropZoneTitle;
 
   /// No description provided for @dropZoneSubtitle.
   ///
   /// In th, this message translates to:
-  /// **'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx'**
+  /// **'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf .xlsx และรูป .jpg .png .webp'**
   String get dropZoneSubtitle;
 
   /// No description provided for @dropZoneActive.
@@ -205,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyNote.
   ///
   /// In th, this message translates to:
-  /// **'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ'**
+  /// **'ไฟล์และรูปถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ'**
   String get privacyNote;
 
   /// No description provided for @readingFiles.
@@ -217,7 +217,7 @@ abstract class AppLocalizations {
   /// No description provided for @fileUnsupported.
   ///
   /// In th, this message translates to:
-  /// **'{fileName}: รองรับเฉพาะไฟล์ .pdf และ .xlsx'**
+  /// **'{fileName}: รองรับเฉพาะไฟล์ .pdf .xlsx .jpg .png และ .webp'**
   String fileUnsupported(String fileName);
 
   /// No description provided for @fileTooLarge.
@@ -247,13 +247,13 @@ abstract class AppLocalizations {
   /// No description provided for @pdfNoText.
   ///
   /// In th, this message translates to:
-  /// **'{fileName}: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)'**
+  /// **'{fileName}: ไม่พบข้อความที่อ่านได้ ถ้าเป็นภาพสแกน ลองสแกนหรือถ่ายรูปใหม่ให้ชัดขึ้น'**
   String pdfNoText(String fileName);
 
   /// No description provided for @pdfPageNoText.
   ///
   /// In th, this message translates to:
-  /// **'{fileName} หน้า {page}: ไม่มีข้อความ อาจเป็นภาพสแกน'**
+  /// **'{fileName} หน้า {page}: ไม่พบข้อความที่อ่านได้'**
   String pdfPageNoText(String fileName, int page);
 
   /// No description provided for @pdfPageUnreadable.
@@ -1155,6 +1155,78 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'—'**
   String get noValue;
+
+  /// No description provided for @sourceImageLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'รูปภาพ'**
+  String get sourceImageLabel;
+
+  /// No description provided for @sourceOcrPages.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{อ่านจากภาพ {count} หน้า}}'**
+  String sourceOcrPages(int count);
+
+  /// No description provided for @duplicatesSkipped.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ข้ามเลขที่ซ้ำกับรูปก่อนหน้า {count} รายการ}}'**
+  String duplicatesSkipped(int count);
+
+  /// No description provided for @issuePhotoUncertain.
+  ///
+  /// In th, this message translates to:
+  /// **'อ่านจากรูป ตัวอักษรบางตัวอาจผิด เช่น O กับ 0 หรือ S กับ 5 เทียบกับรูปก่อนเช็ก'**
+  String get issuePhotoUncertain;
+
+  /// No description provided for @photoSnippetLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ภาพจากบิล'**
+  String get photoSnippetLabel;
+
+  /// No description provided for @photoSnippetHint.
+  ///
+  /// In th, this message translates to:
+  /// **'ตัวที่ขีดเส้นใต้เป็นตัวที่มักอ่านสลับกัน เช่น O/0, S/5, B/8, I/1'**
+  String get photoSnippetHint;
+
+  /// No description provided for @takePhotoButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ถ่ายรูปบิล'**
+  String get takePhotoButton;
+
+  /// No description provided for @imageUnreadable.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: เปิดรูปนี้ไม่ได้ ลองบันทึกเป็น .jpg หรือ .png แล้วเลือกใหม่'**
+  String imageUnreadable(String fileName);
+
+  /// No description provided for @imageNoText.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: ไม่พบข้อความในรูป ลองถ่ายใหม่ให้ตรง สว่าง และไม่มีเงา'**
+  String imageNoText(String fileName);
+
+  /// No description provided for @imageNoTrackingNumbers.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: อ่านรูปได้แต่ไม่พบเลขพัสดุ ลองถ่ายใกล้ขึ้นให้ตัวเลขชัด หรือดูวิธีถ่ายในคู่มือ'**
+  String imageNoTrackingNumbers(String fileName);
+
+  /// No description provided for @ocrUnavailable.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: โหลดตัวอ่านข้อความจากรูปไม่สำเร็จ ลองโหลดหน้าใหม่แล้วเลือกไฟล์อีกครั้ง'**
+  String ocrUnavailable(String fileName);
+
+  /// No description provided for @ocrPageLimit.
+  ///
+  /// In th, this message translates to:
+  /// **'{fileName}: อ่านหน้าที่เป็นภาพได้สูงสุด {page} หน้าต่อไฟล์ หน้าที่เหลือไม่ได้อ่าน แยกไฟล์แล้วเพิ่มใหม่'**
+  String ocrPageLimit(String fileName, int page);
 }
 
 class _AppLocalizationsDelegate

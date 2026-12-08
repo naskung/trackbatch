@@ -27,11 +27,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get menuTooltip => 'เมนู';
 
   @override
-  String get dropZoneTitle => 'ลากไฟล์บิล PDF หรือ Excel มาวางที่นี่';
+  String get dropZoneTitle => 'ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่';
 
   @override
   String get dropZoneSubtitle =>
-      'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf และ .xlsx';
+      'เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf .xlsx และรูป .jpg .png .webp';
 
   @override
   String get dropZoneActive => 'ปล่อยไฟล์เพื่อเพิ่ม';
@@ -64,7 +64,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get privacyNote =>
-      'ไฟล์ถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ';
+      'ไฟล์และรูปถูกอ่านในเบราว์เซอร์ของคุณ ระบบส่งเฉพาะรหัสขนส่งและเลขพัสดุไปเช็กสถานะ';
 
   @override
   String readingFiles(int count) {
@@ -78,7 +78,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String fileUnsupported(String fileName) {
-    return '$fileName: รองรับเฉพาะไฟล์ .pdf และ .xlsx';
+    return '$fileName: รองรับเฉพาะไฟล์ .pdf .xlsx .jpg .png และ .webp';
   }
 
   @override
@@ -103,12 +103,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String pdfNoText(String fileName) {
-    return '$fileName: ไม่มีข้อความให้อ่าน อาจเป็นภาพสแกน (ยังไม่รองรับ OCR)';
+    return '$fileName: ไม่พบข้อความที่อ่านได้ ถ้าเป็นภาพสแกน ลองสแกนหรือถ่ายรูปใหม่ให้ชัดขึ้น';
   }
 
   @override
   String pdfPageNoText(String fileName, int page) {
-    return '$fileName หน้า $page: ไม่มีข้อความ อาจเป็นภาพสแกน';
+    return '$fileName หน้า $page: ไม่พบข้อความที่อ่านได้';
   }
 
   @override
@@ -661,4 +661,66 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get noValue => '—';
+
+  @override
+  String get sourceImageLabel => 'รูปภาพ';
+
+  @override
+  String sourceOcrPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'อ่านจากภาพ $count หน้า',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String duplicatesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ข้ามเลขที่ซ้ำกับรูปก่อนหน้า $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get issuePhotoUncertain =>
+      'อ่านจากรูป ตัวอักษรบางตัวอาจผิด เช่น O กับ 0 หรือ S กับ 5 เทียบกับรูปก่อนเช็ก';
+
+  @override
+  String get photoSnippetLabel => 'ภาพจากบิล';
+
+  @override
+  String get photoSnippetHint =>
+      'ตัวที่ขีดเส้นใต้เป็นตัวที่มักอ่านสลับกัน เช่น O/0, S/5, B/8, I/1';
+
+  @override
+  String get takePhotoButton => 'ถ่ายรูปบิล';
+
+  @override
+  String imageUnreadable(String fileName) {
+    return '$fileName: เปิดรูปนี้ไม่ได้ ลองบันทึกเป็น .jpg หรือ .png แล้วเลือกใหม่';
+  }
+
+  @override
+  String imageNoText(String fileName) {
+    return '$fileName: ไม่พบข้อความในรูป ลองถ่ายใหม่ให้ตรง สว่าง และไม่มีเงา';
+  }
+
+  @override
+  String imageNoTrackingNumbers(String fileName) {
+    return '$fileName: อ่านรูปได้แต่ไม่พบเลขพัสดุ ลองถ่ายใกล้ขึ้นให้ตัวเลขชัด หรือดูวิธีถ่ายในคู่มือ';
+  }
+
+  @override
+  String ocrUnavailable(String fileName) {
+    return '$fileName: โหลดตัวอ่านข้อความจากรูปไม่สำเร็จ ลองโหลดหน้าใหม่แล้วเลือกไฟล์อีกครั้ง';
+  }
+
+  @override
+  String ocrPageLimit(String fileName, int page) {
+    return '$fileName: อ่านหน้าที่เป็นภาพได้สูงสุด $page หน้าต่อไฟล์ หน้าที่เหลือไม่ได้อ่าน แยกไฟล์แล้วเพิ่มใหม่';
+  }
 }

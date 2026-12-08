@@ -3,7 +3,7 @@
 ## ภาพรวม
 
 ```text
-ไฟล์ PDF/Excel ──► bill_import (BillImportBloc) ──► รายการ ParcelEntry + BillSource
+ไฟล์ PDF/Excel/รูป ──► bill_import (BillImportBloc) ──► รายการ ParcelEntry + BillSource
                                                         │
                               results (buildResultRows) ◄┤ รวมกับผลเช็ก
                                                         │
@@ -43,7 +43,33 @@
    - เลขที่ไม่มีป้ายขนส่ง: รูปแบบ S10 ที่ลงท้าย `TH` เป็นไปรษณีย์ไทย นอกนั้นเป็น `other` (ให้ระบบหาขนส่ง) ระบบไม่เดาว่าเลขขึ้นต้น `TH` เป็น Flash เพราะ SPX ก็ใช้เลขขึ้นต้น `TH`
    - รายการที่มีป้ายขนส่งแต่ไม่มีเลขรูปแบบ S10 หรือ `TH...` ระบบใช้ก้อนตัวอักษรหรือตัวเลขแรกในบรรทัดแรก ยาว 8–30 ตัว มีตัวเลขอย่างน้อย 4 ตัว และไม่ใช่เบอร์โทร (`isLabelledCandidate`)
    - รายการที่ไม่มีเลขพัสดุ (เช่นกล่องหรือค่าบริการ) นับเป็น "แถวที่ข้าม"
-4. หน้าที่ไม่มีข้อความได้ notice `pdfPageNoText` (ชื่อไฟล์ + หน้า) ถ้าทั้งไฟล์ไม่มีข้อความได้ `pdfNoText` ไม่มี OCR
+4. หน้าที่ไม่มีข้อความ (สแกน) ถูกส่งไปอ่านจากภาพ (ดูหัวข้อถัดไป) แล้วใช้ผลแทนหน้าเดิมก่อนเข้า `BillPdfParser` หน้าที่ยังว่างได้ notice `pdfPageNoText` (ชื่อไฟล์ + หน้า) ถ้าทั้งไฟล์ไม่มีข้อความได้ `pdfNoText`
+
+### รูปถ่ายและหน้าสแกน (OCR ในเบราว์เซอร์)
+
+รูป `.jpg`/`.jpeg`/`.png`/`.webp` ได้ `SourceKind.image` ผ่านเส้นทางเดียวกับ PDF: ข้อความจากรูปถูกแปลงเป็น `PdfPageText` แล้วใช้ `BillPdfParser` ตัวเดิม ผลออกมาเป็น `PdfBillRead` ที่มี `kind` และ `pageImages`
+
+1. `web/ocr_bridge.js` (โหลดแบบ lazy ด้วย `importModule` ผ่าน `ocr_engine_web.dart`) ใช้ tesseract.js 7.0.0 ที่ฝังใน `web/ocr/` สร้าง worker ครั้งแรกที่มีรูปให้อ่าน ปิดเองเมื่อว่าง 120 วินาที
+   - ตั้งค่า: ภาษา `eng` อย่างเดียว (ลอง `eng+tha` แล้วเลข S10 เพี้ยนมากกว่า), LSTM (`oem 1`), `psm 6`, `preserve_interword_spaces=1`, `thresholding_method=2` (Sauvola ทนเงา), `cacheMethod: "none"` (ไม่เขียน IndexedDB), `workerBlobURL: false` (worker มาจาก URL ของเรา ผ่าน CSP `worker-src 'self'`)
+   - เลือก `tesseract-core-simd-lstm` ถ้า `WebAssembly.validate` รับคำสั่ง SIMD ไม่อย่างนั้นใช้ `tesseract-core-lstm`
+   - โหลดครั้งแรกประมาณ 6 MB (core wasm 2.86 MB + `eng.traineddata.gz` 2.95 MB) เฉพาะเมื่อผู้ใช้เพิ่มรูปหรือ PDF สแกน
+2. เตรียมภาพก่อนอ่าน
+   - ถอดรูปด้วย `createImageBitmap(blob, {imageOrientation: "from-image"})` (หมุนตาม EXIF) ถ้าไม่ได้ใช้ `<img>` จาก object URL รูปที่ถอดไม่ได้ตอบ `{"error":"unreadable"}`
+   - หาความเอียง: ย่อเหลือด้านยาว 600 px หาจุดมืดด้วยค่าเฉลี่ยรอบจุด (หน้าต่าง 30 px ผ่าน integral image, มืดถ้าต่ำกว่า 85% ของค่าเฉลี่ย) แล้วลองมุม −15° ถึง 15° ทีละ 0.5° เลือกมุมที่ผลรวมกำลังสองของ projection profile สูงสุด
+   - หมุนกลับบน canvas พื้นขาว ปรับด้านยาวให้อยู่ระหว่าง 1,600–3,000 px แล้วส่งให้ tesseract
+   - ภาพสำหรับแสดงผลเป็น JPEG ด้านยาว 1,600 px คุณภาพ 0.85 อยู่ในหน่วยความจำเท่านั้น
+   - ผลเป็น JSON `{width, height, angle, confidence, lines: [[text, x0, y0, x1, y1, conf, words], ...]}` และไบต์ของภาพแสดงผล (`OcrPage` ใน `data/ocr/ocr_page.dart`)
+3. `OcrReading` (`data/ocr/ocr_reading.dart`)
+   - `fixLine` ต่อก้อนที่แยกด้วยช่องว่างหรือขีด (ไม่เกิน 3 ก้อน) ให้ได้ 13 ตัว แล้วใช้ `coerceS10`: ช่องตัวเลขแปลง O/Q/D→0, I/L→1, Z→2, S→5, G→6, B→8 ช่องตัวอักษรแปลงกลับ ต้องมีตัวอักษรเดิมในช่องตัวอักษรอย่างน้อย 3 ตัวและแก้ไม่เกิน 3 ตัว ได้รูปแบบ S10 แม้เลขตรวจสอบไม่ผ่าน (รายการนั้นจะติดธงไม่แน่ใจ)
+   - เลขตรวจสอบ S10 ตาม UPU: น้ำหนัก 8,6,4,2,3,5,9,7 แล้ว `11 − ผลรวม mod 11` (10→0, 11→5)
+   - `pageText` แปลงคำเป็นชิ้นข้อความแบบ pdf.js (`y` นับจากล่าง) เพื่อให้ `PdfLineBuilder` และ `BillPdfParser` ทำงานเหมือนเดิม
+   - `annotate` หาคำที่ประกอบเป็นเลขแต่ละรายการ (เทียบแบบแปลงตัวคล้ายเป็นตัวเลขก่อน) เก็บกรอบเป็นสัดส่วนของภาพใน `TextRegion` และติด `EntryFlag.photoUncertain` เมื่อ: เลข S10 ที่เลขตรวจสอบไม่ผ่าน หรือเลขอื่นที่ความมั่นใจต่ำกว่า 75 หรือมีตัวอักษรที่คล้ายตัวเลข (`OQDILZSGB`) ตั้งแต่ตัวที่ 3 เป็นต้นไป เลข `TH...` ของ Flash/SPX ไม่มีเลขตรวจสอบ ระบบจึงไม่เดาแก้ ให้ผู้ใช้เทียบกับรูป
+4. หน้าสแกนใน PDF: `pdf_bridge.js` `renderPage` วาดหน้าเป็น PNG ด้านยาว 2,400 px (scale ไม่เกิน 4) แล้วอ่านแบบเดียวกับรูป อ่านเฉพาะหน้าที่ไม่มีข้อความ สูงสุด `BillFileReader.maxOcrPages` (20) หน้าต่อไฟล์ เกินได้ `ocrPageLimit`
+5. Notice ของรูป: `imageUnreadable` (ถอดรูปไม่ได้), `imageNoText`, `imageNoTrackingNumbers`, `ocrUnavailable` (โหลดตัวอ่านไม่สำเร็จ หรือไม่มี `OcrEngine` เช่นใน `flutter test`)
+6. `BillImportBloc` เก็บภาพไว้ใน `BillSource.pageImages` (`Map<int, PageImage>`) ถ้าเพิ่มรูปหลายรูปของบิลยาว เลขที่มีอยู่แล้วจากรูปก่อนหน้าจะถูกข้ามและนับใน `duplicatesSkipped` (เทียบเฉพาะกับแหล่งที่เป็นรูป)
+7. UI: `ParcelEntry.region` + `BillSource.imageOfPage(page)` → `EntryPhoto.of` สร้าง `PhotoSnippet` ในรายละเอียด (`ParcelDetailView`) และใน `EditEntryDialog` ขีดเส้นใต้ตำแหน่งจาก `OcrReading.confusablePositions` เฉพาะรายการที่ไม่แน่ใจ `EntryIssue.photoUncertain` ไม่บล็อกการเช็ก แก้เลขแล้ว (`corrected`) ธงหายแต่กรอบยังอยู่ บนมือถือ `FileDropZone` มีปุ่ม `takePhotoButton` ที่เรียก `FilePicker.pickFiles(accept: imageTypes, camera: true)`
+
+ทดสอบ: `flutter test` ไม่มีเบราว์เซอร์ จึงใช้ `FixtureOcrEngine` ที่อ่านผล OCR จริงที่บันทึกไว้ใน `test/fixtures/*.ocr.json` (สร้างด้วย `tool/ocr_dump.mjs`) ส่วน E2E ใช้ตัวอ่านจริงใน Chrome
 
 ### Excel
 
@@ -97,7 +123,7 @@
 
 | บริการ | ทำงานอย่างไร |
 | --- | --- |
-| `FilePicker` | `<input type=file multiple>` ที่ซ่อนไว้ |
+| `FilePicker` | `<input type=file multiple>` ที่ซ่อนไว้ ถ้า `camera: true` เลือกได้ไฟล์เดียวและตั้ง `capture="environment"` (กล้องหลังบนมือถือ) |
 | `FileDropTarget` | ฟัง `dragover`/`drop` ทั้งหน้าต่าง |
 | `FileSaver` | Blob + `<a download>` แล้ว revoke URL |
 | `LinkOpener` | `openInNewTab`: `window.open(url, '_blank', 'noopener,noreferrer')` สำหรับเว็บขนส่ง / `navigate`: `window.location.assign(url)` สำหรับหน้าแรก วิธีใช้ และความเป็นส่วนตัว |
@@ -105,7 +131,11 @@
 
 เมนูหน้าแรก วิธีใช้ และความเป็นส่วนตัวใน `/track/` เปิดในแถบเดิม ถ้ามีไฟล์ที่นำเข้าแล้วหรือกำลังอ่านไฟล์ จะถามยืนยันก่อน (`leavePageConfirm*`) เพราะข้อมูลบิลอยู่แค่ในหน่วยความจำของแถบนั้น ลิงก์เว็บขนส่งยังเปิดแถบใหม่เพื่อไม่ให้ผลที่เช็กแล้วหาย
 
-ข้อจำกัดจาก CSP ของ Go: ห้ามโหลดสคริปต์จากโดเมนอื่น ห้าม `eval` (pdf.js ตั้ง `isEvalSupported: false`) worker ของ pdf.js มาจากเซิร์ฟเวอร์เราเอง
+## ตัวนับผู้เข้าชม
+
+`features/presence/data/presence_reporter.dart` ส่ง `POST /api/presence` แบบไม่มี body ทันทีที่แอปเริ่ม (`main.dart` เรียก `AppDependencies.presence?.start()`) แล้วทุก 1 นาที ข้ามเมื่อ `WidgetsBinding.lifecycleState` เป็น `hidden`/`paused`/`detached` (แท็บไม่แสดง) ไม่สนใจผลตอบกลับและความผิดพลาดของเครือข่าย แอปไม่แสดงตัวเลข ตัวเลขแสดงท้ายหน้าเว็บของ Go วิธีนับและสิ่งที่เซิร์ฟเวอร์เก็บอยู่ใน `../api-trackbatch/docs/ARCHITECTURE.md` เทสต์ใน widget/E2E ไม่ส่ง `presence` จึงไม่มีสัญญาณ ยกเว้น E2E "visitor counter"
+
+ข้อจำกัดจาก CSP ของ Go: ห้ามโหลดสคริปต์จากโดเมนอื่น ห้าม `eval` (pdf.js ตั้ง `isEvalSupported: false`) worker ของ pdf.js และ tesseract.js มาจากเซิร์ฟเวอร์เราเอง WebAssembly ของ tesseract ใช้ `'wasm-unsafe-eval'` ตัวเดียวกับ CanvasKit
 
 ## ภาษา
 
@@ -120,7 +150,7 @@
 | โฟลเดอร์ | ครอบคลุม |
 | --- | --- |
 | `test/core/` | รูปแบบเลขและป้ายขนส่ง, ลิงก์ทางการ, อ่าน/เขียน xlsx, ภาษาและรูปแบบวันที่ |
-| `test/features/bill_import/` | แยก PDF (fixture สังเคราะห์), Excel (ศูนย์นำหน้า ไม่มีคอลัมน์ขนส่ง), BLoC นำเข้าหลายไฟล์ แก้ ลบ และบิลจริงผ่านตัวแปร env |
+| `test/features/bill_import/` | แยก PDF (fixture สังเคราะห์), Excel (ศูนย์นำหน้า ไม่มีคอลัมน์ขนส่ง), BLoC นำเข้าหลายไฟล์ แก้ ลบ, รูปถ่ายและหน้าสแกน (`ocr_reading_test`, `photo_import_test`) และบิลจริงผ่านตัวแปร env |
 | `test/features/tracking/` | แบ่งชุด ความคืบหน้า ล้มเหลวบางส่วน โควตา rate limit เช็กซ้ำ ล้างผล และ HTTP repository |
 | `test/features/results/` | จัดกลุ่ม ตัดซ้ำแล้วกระจายผล ตัวกรอง |
 | `test/features/export/` | ชีตต่อบิล คงคอลัมน์ Excel เดิม เปิดไฟล์ที่ส่งออกกลับมาอ่าน ส่งออกเมื่อไม่มี API |

@@ -7,4 +7,6 @@ export 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor_stub
 
 abstract interface class PdfTextExtractor {
   Future<PdfDocumentText> extract(Uint8List bytes);
+
+  Future<Uint8List> renderPage(Uint8List bytes, int page);
 }

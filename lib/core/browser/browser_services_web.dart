@@ -49,13 +49,19 @@ class _WebFilePicker implements FilePicker {
   final int _maxBytes;
 
   @override
-  Future<List<PickedFile>> pickFiles({required List<String> accept}) {
+  Future<List<PickedFile>> pickFiles({
+    required List<String> accept,
+    bool camera = false,
+  }) {
     final completer = Completer<List<PickedFile>>();
     final input =
         web.HTMLInputElement()
           ..type = 'file'
-          ..multiple = true
+          ..multiple = !camera
           ..accept = accept.join(',');
+    if (camera) {
+      input.setAttribute('capture', 'environment');
+    }
     input.style.display = 'none';
     web.document.body?.append(input);
 

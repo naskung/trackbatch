@@ -17,6 +17,11 @@ extension NoticeTexts on AppLocalizations {
       ImportNoticeKind.pdfNoTrackingNumbers => pdfNoTrackingNumbers(name),
       ImportNoticeKind.xlsxUnreadable => xlsxUnreadable(name),
       ImportNoticeKind.xlsxNoSheets => xlsxNoSheets(name),
+      ImportNoticeKind.imageUnreadable => imageUnreadable(name),
+      ImportNoticeKind.imageNoText => imageNoText(name),
+      ImportNoticeKind.imageNoTrackingNumbers => imageNoTrackingNumbers(name),
+      ImportNoticeKind.ocrUnavailable => ocrUnavailable(name),
+      ImportNoticeKind.ocrPageLimit => ocrPageLimit(name, page),
     };
   }
 }

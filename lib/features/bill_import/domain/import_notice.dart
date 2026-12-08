@@ -12,6 +12,11 @@ enum ImportNoticeKind {
   pdfNoTrackingNumbers,
   xlsxUnreadable,
   xlsxNoSheets,
+  imageUnreadable,
+  imageNoText,
+  imageNoTrackingNumbers,
+  ocrUnavailable,
+  ocrPageLimit,
 }
 
 class ImportNotice extends Equatable {

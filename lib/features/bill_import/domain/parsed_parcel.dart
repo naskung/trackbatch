@@ -6,6 +6,27 @@ enum EntryFlag {
   precisionLost,
   leadingZerosRestored,
   leadingZerosMaybeLost,
+  photoUncertain,
+}
+
+class TextRegion extends Equatable {
+  const TextRegion({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  double get width => right - left;
+  double get height => bottom - top;
+
+  @override
+  List<Object?> get props => [left, top, right, bottom];
 }
 
 class ParsedParcel extends Equatable {
@@ -17,6 +38,7 @@ class ParsedParcel extends Equatable {
     this.page,
     this.row,
     this.flags = const {},
+    this.region,
   });
 
   final String trackingNumber;
@@ -26,6 +48,19 @@ class ParsedParcel extends Equatable {
   final int? page;
   final int? row;
   final Set<EntryFlag> flags;
+  final TextRegion? region;
+
+  ParsedParcel withReading({TextRegion? region, bool uncertain = false}) =>
+      ParsedParcel(
+        trackingNumber: trackingNumber,
+        originalText: originalText,
+        carrier: carrier,
+        carrierLabel: carrierLabel,
+        page: page,
+        row: row,
+        flags: uncertain ? {...flags, EntryFlag.photoUncertain} : flags,
+        region: region ?? this.region,
+      );
 
   @override
   List<Object?> get props => [
@@ -36,5 +71,6 @@ class ParsedParcel extends Equatable {
     page,
     row,
     flags,
+    region,
   ];
 }

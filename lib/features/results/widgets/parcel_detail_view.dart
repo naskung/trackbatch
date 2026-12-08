@@ -4,6 +4,7 @@ import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
+import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
@@ -46,6 +47,7 @@ class ParcelDetailView extends StatelessWidget {
       if (row.source.sheetName != null) row.source.sheetName!,
       l10n.rowOrigin(row),
     ].where((part) => part.isNotEmpty).join(' · ');
+    final photo = EntryPhoto.of(entry, row.source.imageOfPage(entry.page));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -88,6 +90,7 @@ class ParcelDetailView extends StatelessWidget {
           ),
         if (entry.flags.contains(EntryFlag.leadingZerosRestored))
           Text(l10n.issueLeadingZerosRestored, style: textTheme.bodySmall),
+        if (photo != null) ...[const SizedBox(height: AppSpacing.md), photo],
         if (row.issues.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           ErrorBox(
