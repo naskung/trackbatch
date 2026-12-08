@@ -112,12 +112,45 @@ void main() {
       }
     });
 
-    test('only verified carriers have direct links', () {
-      final withLinks = {
-        for (final profile in CarrierCatalog.profiles.values)
-          if (profile.directUrlTemplate != null) profile.carrier,
+    test('direct links use the formats verified on each carrier site', () {
+      const want = {
+        Carrier.thailandPost:
+            'https://track.thailandpost.co.th/?trackNumber=SYN00000001',
+        Carrier.flash:
+            'https://www.flashexpress.co.th/fle/tracking?se=SYN00000001',
+        Carrier.kex: 'https://th.kex-express.com/th/track/?track=SYN00000001',
+        Carrier.jt:
+            'https://www.jtexpress.co.th/service/track?waybillNo=SYN00000001',
+        Carrier.spx: 'https://spx.co.th/track?SYN00000001',
+        Carrier.lex: 'https://lex.th/tracking?references=SYN00000001',
+        Carrier.ninjaVan:
+            'https://www.ninjavan.co/th-th/tracking?id=SYN00000001',
+        Carrier.best: 'https://www.best-inc.co.th/track?bills=SYN00000001',
+        Carrier.nim:
+            'https://www.nimexpress.com/web/p/tracking?h_i=SYN00000001',
       };
-      expect(withLinks, {Carrier.flash, Carrier.thailandPost});
+      for (final profile in CarrierCatalog.profiles.values) {
+        final template = profile.directUrlTemplate;
+        if (profile.carrier == Carrier.other) {
+          expect(template, isNull);
+          continue;
+        }
+        expect(
+          template!.replaceFirst(
+            CarrierProfile.numberPlaceholder,
+            'SYN00000001',
+          ),
+          want[profile.carrier],
+          reason: profile.carrier.name,
+        );
+        if (profile.numberPattern == CarrierProfile.genericPattern) {
+          expect(
+            profile.directUrl('SYN00000001').toString(),
+            want[profile.carrier],
+            reason: profile.carrier.name,
+          );
+        }
+      }
     });
 
     test('generic carriers need 8 to 30 letters or digits with 4 digits', () {

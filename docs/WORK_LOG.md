@@ -219,6 +219,13 @@
 - ข้อจำกัด: อ่านเฉพาะตัวละติน, เลข `TH...` แก้ O/0 S/5 เองไม่ได้, รูปที่หมุน 90° โดยไม่มี EXIF ยังไม่หมุนให้, ไม่รับ `.heic`, ครั้งแรกโหลดตัวอ่านประมาณ 6 MB (`build/web/ocr` 8.6 MB รวม core สองแบบ ผู้ใช้โหลดแค่แบบเดียว)
 - ผล: ดู "ผลการทดสอบล่าสุด" ข้างล่าง
 
+## 24. ลิงก์เว็บขนส่งพร้อมเลขพัสดุครบทุกเจ้า
+
+- ที่มา: เปิดใช้ฟรีก่อนโดยให้ขนส่งเอกชนกดไปเว็บขนส่ง ผู้ใช้ไม่อยากให้ต้องคัดลอกเลขไปวางเอง (ฝั่ง Go และวิธียืนยันดู WORK_LOG ของ `api-trackbatch` ข้อ 21 และ `../api-trackbatch/docs/PROVIDERS.md`)
+- ทำ: `CarrierCatalog` เพิ่ม `directUrlTemplate` ของ KEX (`?track=`), J&T (`?waybillNo=`), SPX (`track?<เลข>`), LEX (`?references=`), Ninja Van (`?id=`), BEST (`?bills=`), Nim (`?h_i=`) ปุ่มในรายละเอียดจึงเป็น "เปิดเว็บขนส่ง" พร้อมเลขทุกขนส่งที่รู้จัก ข้อความ `noDirectLinkHint` เหลือใช้เฉพาะเมื่อเลขไม่ตรงรูปแบบของขนส่งที่เลือก (เช่นเลือก Flash แต่เลขไม่ขึ้นต้น TH)
+- เทสต์: `carrier_test.dart` ตรวจลิงก์ที่คาดของทุกขนส่ง widget test ของ KEX เปิด `https://th.kex-express.com/th/track/?track=KEXSYN000000001`
+- ผล: `fvm flutter analyze` → No issues found!, `fvm flutter test` → +92 ~1 All tests passed!, `fvm flutter build web ...` → ✓ Built build/web, `node e2e/run.mjs` → 16/16 scenarios passed (ไม่รวมบิลจริง)
+
 ## ผลการทดสอบล่าสุด (2026-12-08)
 
 ```text

@@ -105,7 +105,7 @@
 
 ## ลิงก์เว็บขนส่ง
 
-`core/carriers/carrier_catalog.dart` สร้างลิงก์ตรงเฉพาะเมื่อเลขตรงรูปแบบ โดเมนตรงกับโดเมนทางการ และใช้ https (ตอนนี้มีแค่ Flash และไปรษณีย์ไทย) ไม่อย่างนั้น `CarrierLinks` ให้ปุ่มคัดลอกเลขและเปิดหน้าค้นหาทางการ ขนส่ง `other` ที่ยังหาไม่เจอไม่มีลิงก์ มีแค่ปุ่มคัดลอกเลข ลิงก์เปิดแท็บใหม่ด้วย `noopener,noreferrer` ข้อมูลชุดนี้ต้องตรงกับ `api-trackbatch/internal/carrier/carrier.go`
+`core/carriers/carrier_catalog.dart` สร้างลิงก์ตรงเฉพาะเมื่อเลขตรงรูปแบบ โดเมนตรงกับโดเมนทางการ และใช้ https (ทุกขนส่งยกเว้น `other` รูปแบบและวิธียืนยันอยู่ใน `../api-trackbatch/docs/PROVIDERS.md`) ไม่อย่างนั้น `CarrierLinks` ให้ปุ่มคัดลอกเลขและเปิดหน้าค้นหาทางการ ขนส่ง `other` ที่ยังหาไม่เจอไม่มีลิงก์ มีแค่ปุ่มคัดลอกเลข ลิงก์เปิดแท็บใหม่ด้วย `noopener,noreferrer` ข้อมูลชุดนี้ต้องตรงกับ `api-trackbatch/internal/carrier/carrier.go`
 
 ## การส่งออก
 

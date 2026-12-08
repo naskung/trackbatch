@@ -170,11 +170,11 @@ void main() {
     await reveal(tester, find.text(l10n.checkAllButton(5)));
     await tapVisible(tester, find.text('KEXSYN000000001'));
     expect(find.text(l10n.carrierKex), findsWidgets);
-    expect(find.text(l10n.noDirectLinkHint), findsOneWidget);
-    await tester.tap(find.text(l10n.openOfficialSearch));
+    expect(find.text(l10n.noDirectLinkHint), findsNothing);
+    await tester.tap(find.text(l10n.openCarrierWebsite));
     expect(
       browser.links.opened.single.toString(),
-      'https://th.kex-express.com/th/track/',
+      'https://th.kex-express.com/th/track/?track=KEXSYN000000001',
     );
     await tester.tap(find.text(l10n.editButton));
     await tester.pumpAndSettle();
