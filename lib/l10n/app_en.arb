@@ -19,7 +19,7 @@
   "footerCookies": "Cookie settings",
   "consentLabel": "Cookie consent",
   "consentBody": "This site uses a cookie and browser storage to remember your language. If you decline, everything still works, but your language is only remembered until you close the browser.",
-  "consentBodyAds": "This site uses cookies to remember your language and to let Google show ads on its pages. If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.",
+  "consentBodyAds": "This site uses cookies to remember your language and to let Google show ads on its pages (never on the tracking page). If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.",
   "consentMore": "Learn more",
   "consentAccept": "Accept",
   "consentDecline": "Decline",

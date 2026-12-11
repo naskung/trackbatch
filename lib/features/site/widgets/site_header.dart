@@ -25,6 +25,11 @@ class SiteHeader extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final side = SiteLayout.sideOf(width);
     final compact = width <= SiteLayout.compactWidth;
+    final twoRows =
+        width <=
+        (accountLabel == null
+            ? SiteLayout.compactWidth
+            : SiteLayout.compactHeaderWithAccountWidth);
     final links = [
       for (final (page, label) in [
         (SitePage.home, l10n.navHome),
@@ -56,7 +61,18 @@ class SiteHeader extends StatelessWidget {
     );
 
     final Widget content;
-    if (compact) {
+    if (twoRows) {
+      final linkRow = SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (index, link) in links.indexed) ...[
+              if (index > 0) SizedBox(width: compact ? 2 : 4),
+              link,
+            ],
+          ],
+        ),
+      );
       content = Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Column(
@@ -68,22 +84,20 @@ class SiteHeader extends StatelessWidget {
                   child: Align(alignment: Alignment.centerLeft, child: brand),
                 ),
                 const SizedBox(width: 10),
-                languageMenu,
-                if (account != null) ...[const SizedBox(width: 10), account],
+                account ?? languageMenu,
               ],
             ),
             const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+            if (account == null)
+              linkRow
+            else
+              Row(
                 children: [
-                  for (final (index, link) in links.indexed) ...[
-                    if (index > 0) const SizedBox(width: 2),
-                    link,
-                  ],
+                  Expanded(child: linkRow),
+                  const SizedBox(width: 10),
+                  languageMenu,
                 ],
               ),
-            ),
           ],
         ),
       );
@@ -110,10 +124,7 @@ class SiteHeader extends StatelessWidget {
             const SizedBox(width: 12),
             languageMenu,
             if (account != null) ...[const SizedBox(width: 12), account],
-            if (width - side * 2 >=
-                (account == null
-                    ? SiteLayout.headerCtaWidth
-                    : SiteLayout.headerCtaWithAccountWidth)) ...[
+            if (width - side * 2 >= SiteLayout.headerCtaWidth) ...[
               const SizedBox(width: 20),
               FilledButton(
                 style: SiteLayout.pillButton(),

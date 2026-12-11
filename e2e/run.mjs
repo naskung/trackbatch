@@ -862,7 +862,17 @@ try {
       const account = await visitor.newPage();
       await account.setViewport(viewports.mobile);
       await account.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
-      await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
+      await account.goto(`${members.base}/`, { waitUntil: "networkidle0" });
+      const headerButton = await account.$eval("[data-header-account]", (node) => {
+        const box = node.getBoundingClientRect();
+        return { text: node.textContent.trim(), left: box.left, right: box.right, top: box.top, width: window.innerWidth };
+      });
+      assert(
+        headerButton.text === siteTh["nav.signin"] && headerButton.left >= 0 && headerButton.right <= headerButton.width && headerButton.top < 40,
+        `the sign-in button should sit on the top row of the mobile header: ${JSON.stringify(headerButton)}`,
+      );
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-header-account]")]);
+      assert(account.url().endsWith("/account"), `the header button should open the account page: ${account.url()}`);
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
       assert(mock.calls.googleTokens === 1, "Google token endpoint should be called once with a valid PKCE verifier");
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
@@ -877,6 +887,7 @@ try {
       assert(balance.includes("10"), `balance after paying: ${balance}`);
 
       const { page, requests, errors } = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
+      await findText(page, th.navAccount);
       await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
       await findText(page, "TH10001SYN0001");
       await waitForText(page, format(th.meteredCreditsLeft, { count: 10 }));

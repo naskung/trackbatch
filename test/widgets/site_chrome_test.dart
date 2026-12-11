@@ -83,13 +83,108 @@ void main() {
         size == desktopSize ? findsOneWidget : findsNothing,
       );
 
-      final account = within(SiteHeader, find.text(l10n.navSignIn));
-      await tester.ensureVisible(account);
-      await tester.pumpAndSettle();
+      final account = find.ancestor(
+        of: within(SiteHeader, find.text(l10n.navSignIn)),
+        matching: find.bySubtype<OutlinedButton>(),
+      );
+      expect(account, findsOneWidget);
+      expect(
+        find.descendant(of: account, matching: find.byIcon(Icons.person)),
+        findsOneWidget,
+      );
       await tester.tap(account);
       await tester.pumpAndSettle();
       expect(browser.links.navigated, [Uri.base.resolve('/account')]);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final language in AppLanguage.values) {
+    final text = lookupAppLocalizations(language.locale);
+    for (final signedIn in [false, true]) {
+      final label = signedIn ? text.navAccount : text.navSignIn;
+      for (final width in [320.0, 360.0, 390.0, 640.0, 700.0, 720.0]) {
+        testWidgets(
+          'the account button sits on the top row beside the brand at '
+          '${width.toInt()} px in ${language.code}, signed in: $signedIn',
+          (tester) async {
+            final browser = FakeBrowser()..language.code = language.code;
+            await pumpTrackApp(
+              tester,
+              browser: browser,
+              repository: repositoryWith(
+                SiteInfo(membersEnabled: true, signedIn: signedIn),
+              ),
+              size: Size(width, 800),
+            );
+            expect(tester.takeException(), isNull);
+            final button = tester.getRect(
+              find.ancestor(
+                of: within(SiteHeader, find.text(label)),
+                matching: find.bySubtype<OutlinedButton>(),
+              ),
+            );
+            final brand = tester.getRect(
+              within(SiteHeader, find.text(text.appTitle)),
+            );
+            final menu = tester.getRect(
+              within(SiteHeader, find.byTooltip(text.languageLabel)),
+            );
+            final home = tester.getRect(
+              within(SiteHeader, find.text(text.navHome)),
+            );
+            expect(button.right, lessThanOrEqualTo(width - 20));
+            expect(button.left, greaterThan(brand.right));
+            expect(button.center.dy, closeTo(brand.center.dy, 2));
+            expect(menu.top, greaterThan(button.bottom));
+            expect(menu.right, lessThanOrEqualTo(width - 20));
+            expect(home.center.dy, closeTo(menu.center.dy, 2));
+            expect(within(SiteHeader, find.text(text.navStart)), findsNothing);
+          },
+        );
+      }
+    }
+  }
+
+  for (final width in [721.0, 859.0]) {
+    testWidgets('a ${width.toInt()} px screen keeps the account button on '
+        'the header row', (tester) async {
+      await pumpTrackApp(
+        tester,
+        browser: FakeBrowser(),
+        repository: repositoryWith(
+          const SiteInfo(membersEnabled: true, signedIn: true),
+        ),
+        size: Size(width, 800),
+      );
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(
+        within(SiteHeader, find.bySubtype<OutlinedButton>()),
+      );
+      final menu = tester.getRect(
+        within(SiteHeader, find.byTooltip(l10n.languageLabel)),
+      );
+      expect(button.center.dy, closeTo(menu.center.dy, 2));
+      expect(button.left, greaterThan(menu.right));
+      expect(button.right, lessThanOrEqualTo(width - 20));
+      expect(within(SiteHeader, find.text(l10n.navStart)), findsNothing);
+    });
+  }
+
+  for (final (width, start) in [(859.0, false), (860.0, true)]) {
+    testWidgets('the start button ${start ? 'shows' : 'hides'} at '
+        '${width.toInt()} px like the site pages', (tester) async {
+      await pumpTrackApp(
+        tester,
+        browser: FakeBrowser(),
+        repository: repositoryWith(const SiteInfo()),
+        size: Size(width, 800),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        within(SiteHeader, find.text(l10n.navStart)),
+        start ? findsOneWidget : findsNothing,
+      );
     });
   }
 
@@ -113,6 +208,7 @@ void main() {
     );
     expect(within(SiteHeader, find.text(l10n.navSignIn)), findsNothing);
     expect(within(SiteHeader, find.text(l10n.navAccount)), findsNothing);
+    expect(within(SiteHeader, find.bySubtype<OutlinedButton>()), findsNothing);
   });
 
   testWidgets('the header language menu switches the page', (tester) async {
