@@ -247,14 +247,132 @@
   - E2E: ครั้งแรก mock ตอบทุกเลขเหมือนลงทะเบียนแล้ว ทุกเลขจึง `Uncharged` และโควตาไม่ลด แก้ให้ mock จำการลงทะเบียน แล้วเลข `800000000456` มี "0004" ที่ mock ปฏิเสธครั้งแรก จึงยัง pending (ขนส่งเอกชนเหลือ 7 ไม่ใช่ 6) ซึ่งตรงกับพฤติกรรมจริง: เลขที่ลงทะเบียนแล้วถูกนับแม้ผลยังไม่มา
 - ผล: ดู "ผลการทดสอบล่าสุด"
 
-## ผลการทดสอบล่าสุด (2026-12-08)
+## 26. แสดงเครดิตสมาชิกในแอป และ E2E ของสมาชิก หลังบ้าน แชท
+
+- ที่มา: เจ้าของเว็บเพิ่มระบบสมาชิกแบบเติมเครดิตที่ฝั่ง Go (ดู WORK_LOG ข้อ 23 ของ `api-trackbatch`) แอปต้องบอกผู้ใช้ว่ากำลังใช้เครดิตหรือโควตาฟรี และพาไปเข้าสู่ระบบหรือเติมเครดิตโดยไม่ทำให้รายการบิลหาย
+- ทำ
+  - `service_info.dart`: `AccountInfo {signedIn, credits}`, `MeteredSource {free, credits}`, `MeteredQuota.source`, `QuotaInfo.account`, `usingCredits`, `freeMeteredOff` อ่านจาก `account` และ `quota.metered.source` ทั้งใน `/api/meta` และผลเช็ก คำขอยังส่งแค่ `carrier` กับ `trackingNumber`
+  - `ServiceInfoCubit.refresh()` (โหลดเงียบ) และ `TrackingQuotaRefreshed` ใน `TrackingCheckBloc` `TrackPage` ใช้ `AppLifecycleListener(onResume: refresh)` เมื่อกลับมาที่แท็บ แล้วส่งโควตาใหม่ให้ bloc
+  - `CheckActionsBar._MeteredSection`: ข้อความ "ใช้เครดิตสมาชิกอยู่ เหลือ N เครดิต" / "การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก" และปุ่ม "เข้าสู่ระบบเพื่อใช้เครดิต" หรือ "เติมเครดิต" (เปิด `/account` หรือ `/account#topup` ในแท็บใหม่) `ParcelDetailView`: "ใช้ 1 เครดิต เหลือ N เครดิต" และข้อความเมื่อไม่มีโควตาฟรี
+  - ARB 6 คีย์ใหม่ทั้งสามภาษา (`meteredCreditsLeft`, `meteredCreditsOnly`, `meteredSignInButton`, `meteredTopUpButton`, `meteredAccountNewTab`, `checkInSiteCreditHint`)
+  - เทสต์: `reads the member account and where metered checks come from`, `servers without members send no account`, `members spend credits and top up in a new tab` (มือถือและเดสก์ท็อป: ใช้เครดิต เปิดหน้าเติมเงินในแท็บใหม่ แล้วกลับมาที่แท็บเห็นยอดใหม่), `without free in-site checks, visitors are asked to sign in for credits` `FakeTrackingRepository` เพิ่ม `spendCredits`
+  - E2E: `mock_providers.mjs` เพิ่ม mock Google (`/google/auth` redirect กลับพร้อม code, `/google/token` ตรวจ PKCE S256, redirect_uri และ client_id แล้วคืน id_token พร้อม nonce) และ mock Stripe (`/stripe/v1/checkout/sessions` ตรวจ secret key, `/stripe/pay/<id>` ส่ง webhook `checkout.session.completed` ที่ลงลายเซ็นแบบ Stripe แล้ว redirect ไป success_url) `run.mjs`: `startServer` รับ env เป็นฟังก์ชันของ base URL และคืน `dbPath`, `openTrack` รับ browser context, build `cmd/admin` ด้วย
+  - สถานการณ์ใหม่ "members: ..." (งบฟรีของขนส่งเอกชน = 0): สร้าง owner ด้วย `cmd/admin` (รหัสผ่านทดสอบผ่าน stdin) → เข้าหลังบ้าน ตั้งเติมอัตโนมัติ แพ็กเกจ 10:20 โควตา 100 → ผู้ใช้เข้าสู่ระบบด้วย Google ที่ `/account` ได้รหัส `XXXX-XXXX` → จ่าย PromptPay (session `promptpay` 2,000 สตางค์ webhook ได้ 200) เครดิต 10 → `/track/` แสดง "เหลือ 10 เครดิต" กดเช็กในเว็บ 4 เลข 17TRACK ได้ 4 เลข meta เหลือ 6 (`source: credits`) ผู้ใช้ไม่ล็อกอินได้ `available: 0` → แอดมินเติมเอง 5 → 11 → footer มี 090-9966818 และ 09.00–17.00, ป้ายโฆษณาว่าง → แชทจากหน้าแรก แอดมินเห็นพร้อมรหัสสมาชิกแล้วตอบ ผู้ใช้เห็นคำตอบ ตรวจว่าแอปไม่โหลดแชทหรือรูปสปอนเซอร์ ไม่มีเลขพัสดุ รหัสผ่าน หรือข้อความแชทใน log ของเซิร์ฟเวอร์
+- ปัญหาและการแก้
+  - รันเต็มชุดแล้วเครดิตไม่ลด (เหลือ 10) แต่รันเดี่ยวผ่าน เพราะสถานการณ์ก่อนหน้าลงทะเบียนเลขเดียวกันกับ mock 17TRACK แล้ว เซิร์ฟเวอร์จึงนับเป็น `Uncharged` และคืนเครดิตถูกต้องตามจริง (17TRACK ไม่คิดเงินเลขที่ลงทะเบียนแล้ว) แก้เทสต์ให้ล้างรายการลงทะเบียนของ mock ก่อนเช็ก (`mock.registered.clear()`) จึงทดสอบการหักเครดิตจริงทุกครั้ง
+  - หัวบทสนทนาในหลังบ้านแสดงรหัสแบบ `XXXX-XXXX` (เหมือนที่ลูกค้าเห็น) เทสต์เดิมเทียบแบบไม่มีขีด แก้เทสต์ และให้ตารางเครดิตในหลังบ้านแสดงแบบมีขีดเหมือนกัน
+  - เมนูหน้าเว็บบนมือถือ 390px มี 4 รายการแล้ว "หน้าแรก" ตัดเป็นสองบรรทัด แก้ CSS ให้ไม่ตัดบรรทัดและลดระยะบนมือถือ ตรวจจากภาพ `account-mobile.png`
+
+## 27. ลำดับ ชื่อผู้รับ ค้นหาด้วยชื่อ และพิมพ์เลขพัสดุเองโดยไม่ต้องรู้ขนส่ง
+
+- ที่มา: ผู้ใช้ส่งภาพตารางผลบนเดสก์ท็อปแล้วขอ "เพิ่มลำดับ เพิ่มชื่อ ไปด้วย และเพิ่มช่องค้นหาด้วย" และ "อยากใส่แค่เลขพัสดุแค่อันเดียวได้ด้วย เพราะบางทีเขาอาจจะไม่รู้ขนส่งอะไร" ช่องค้นหาเลขมีอยู่แล้ว จึงขยายให้ค้นชื่อได้ และเพิ่มช่องพิมพ์เลขแยกจากช่องค้นหา (ช่องค้นหากรองรายการที่มีอยู่ ช่องพิมพ์เลขเพิ่มรายการใหม่แล้วเช็ก)
+- ทำ
+  - ชื่อผู้รับ: `ParsedParcel.recipient` และ `ParcelEntry.recipient` ใหม่ `data/recipient_name.dart` (`recipientOnLine`, `cleanRecipient`, `joinThaiPdfSpacing`) อ่านบรรทัด `ผู้รับ`/`ชื่อผู้รับ`/`ผู้รับสินค้า`, `Recipient:`/`Receiver:`/`Consignee:`, `收件人`/`收货人` ตัดเบอร์โทรและส่วนหลังคำว่า โทร/เบอร์/ที่อยู่ จำกัด 60 ตัว `BillPdfParser._assignRecipients` เลือกว่าบรรทัดผู้รับอยู่ก่อนหรือหลังบรรทัดลำดับจากรายการแรกของไฟล์ (บิลที่ใช้อยู่วางผู้ส่ง → ผู้รับ → `1. เลข ขนส่ง`)
+  - Excel: `ExcelMapping.nameColumn` เดาจากหัวตาราง (`ExcelColumnGuesser.nameHeaderRank`: คำของผู้รับมาก่อน `ชื่อลูกค้า`/`Name`/`姓名` และไม่เลือกหัวของเบอร์ ที่อยู่ ผู้ส่ง ร้าน สินค้า รหัส) และเลือกเองได้ใน `ExcelMappingPanel` (ตัวเลือก "ไม่มีคอลัมน์ชื่อ")
+  - ผล: คอลัมน์ "ลำดับ" (กว้าง 52 px) และ "ชื่อผู้รับ" ในตาราง เดสก์ท็อป ลำดับ `1.` หน้าเลขและชื่อใต้เลขบนมือถือ ชื่อในรายละเอียด ลำดับนับจากแถวทั้งหมดก่อนกรอง ค้นหาแล้วลำดับไม่เปลี่ยน `ResultsFilter` ค้นชื่อแบบไม่สนตัวพิมพ์และช่องว่าง คำค้นที่มีแต่อักษรอังกฤษ ตัวเลข ช่องว่าง ขีด เทียบกับเลขพัสดุด้วย ช่องค้นหากว้างขึ้นเป็น 300 px และคำแนะนำเป็น "ค้นหาเลขพัสดุหรือชื่อผู้รับ"
+  - พิมพ์เลขเอง: `TypedNumberBar` ใต้ช่องวางไฟล์ `parseTypedNumbers` (`data/typed_numbers.dart`) แยกเลข ตรวจรูปแบบ ตัดซ้ำ `TrackingNumbersTyped` เพิ่มรายการเข้า `BillSource` ชนิดใหม่ `SourceKind.manual` (ขนส่งจาก `inferCarrier` หรือ `other`) `TrackPage._lookUpTyped` เช็กทันทีเฉพาะขนส่งฟรี เลขเดียวเปิดรายละเอียด หลายเลขขึ้น snackbar `SourceTexts` รวมชื่อ ไอคอน และชนิดของแหล่งข้อมูลไว้ที่เดียว (แทน switch ที่กระจายอยู่ใน 5 ไฟล์)
+  - ส่งออก: ชีตของ PDF รูป และเลขที่พิมพ์เองมีคอลัมน์ "ชื่อผู้รับ" ต่อจากเลขพัสดุ เลขที่พิมพ์เองอยู่ชีต "เลขที่พิมพ์เอง"
+  - ARB ใหม่ทั้งสามภาษา: `columnNo`, `columnRecipient`, `excelNameColumnLabel`, `excelNoNameColumn`, `sourceManualTitle`, `sourceManualLabel`, `detailRecipient`, `typedNumberTitle`, `typedNumberHelp`, `typedNumberHint`, `typedNumberButton`, `typedNumberEmpty`, `typedNumberInvalid`, `typedNumbersAdded` และแก้ `searchHint`
+  - คู่มือฝั่ง Go (`guide.step1`, `guide.step2`, `guide.step5`, `guide.pdf.body`) อธิบายช่องพิมพ์เลข คอลัมน์ชื่อ และการค้นหาด้วยชื่อ (WORK_LOG ข้อ 25 ของ `api-trackbatch`) หน้า privacy เขียนไว้แล้วว่าชื่ออยู่ในหน่วยความจำ จึงไม่ต้องแก้
+- ความเป็นส่วนตัว: ชื่อผู้รับอยู่ใน `ParcelEntry` ในหน่วยความจำเท่านั้น คำขอเช็กยังส่งแค่ `carrier` กับ `trackingNumber` เลขที่พิมพ์ไม่ไปอยู่ใน URL E2E ตรวจว่าไม่มีคำขอไหนมีคำว่า "ลูกค้า" และ log ของเซิร์ฟเวอร์ไม่มีเลขพัสดุ
+- ไฟล์: `lib/features/bill_import/domain/{parsed_parcel,parcel_entry,bill_source}.dart`, `lib/features/bill_import/data/{recipient_name,typed_numbers,bill_file_reader}.dart`, `lib/features/bill_import/data/pdf/bill_pdf_parser.dart`, `lib/features/bill_import/data/excel/{excel_column_guesser,excel_entry_builder}.dart`, `lib/features/bill_import/bloc/{bill_import_event,bill_import_bloc}.dart`, `lib/features/bill_import/widgets/{source_texts,typed_number_bar,excel_mapping_panel,source_card}.dart`, `lib/features/results/domain/results_filter.dart`, `lib/features/results/widgets/{result_row_views,parcel_detail_view,results_toolbar}.dart`, `lib/features/export/data/{export_labels,export_workbook_builder}.dart`, `lib/features/export/widgets/export_labels_factory.dart`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb`, เทสต์ใน `test/features/{bill_import,results,export}/` และ `test/widgets/track_page_test.dart`, `e2e/run.mjs`, `README.md`, `docs/ARCHITECTURE.md`
+- เทสต์
+  - unit: `recipient_name_test` (ป้ายสามภาษา ช่องว่างของ pdf.js ตัดเบอร์ ตัดความยาว), `typed_numbers_test` (คั่นหลายแบบ เลขที่มีช่องว่าง ตัดซ้ำ เลขผิด), `bill_pdf_parser_test` (ชื่อของทุกรายการใน `synthetic_bill.pdf` รายการผู้รับอยู่หลังลำดับ และไฟล์ที่ไม่มีชื่อ), `excel_import_test` (`nameColumn`, `nameHeaderRank`, ชื่อในรายการ), `bill_import_bloc_test` (เพิ่มเลขที่พิมพ์ ไม่ซ้ำ ลบแล้วแหล่งหาย), `result_selectors_test` (ค้นชื่อ), `export_test` (คอลัมน์ชื่อ และชีตเลขที่พิมพ์เอง)
+  - `real_bill_test`: เพิ่ม "real bill gives every parcel a recipient name" (เทียบแค่จำนวน ไม่มีชื่อจริงในโค้ด) ข้ามเมื่อไม่ตั้ง `TRACKBATCH_REAL_BILL_JSON`
+  - widget (มือถือและเดสก์ท็อป): "rows show their order and recipient, and search finds names" และ "a typed number is looked up without a bill or a carrier"
+  - E2E สถานการณ์ใหม่ (มือถือ เซิร์ฟเวอร์ที่ตั้งค่าบริการ): พิมพ์ `abc` ได้ข้อความเตือน → `EF000000003TH` ถูกเช็กเองและเปิดรายละเอียด → `KEXSYN000000009` รอเช็กในเว็บ → เพิ่ม `synthetic_bill.pdf` ค้น "ลูกค้าทดสอบ 2" → ส่งออกได้ชีต "เลขที่พิมพ์เอง" และชื่อ "ลูกค้าทดสอบ 1" ในชีตของบิล ภาพ `typed-detail-mobile.png`, `names-search-mobile.png`
+- ปัญหาและการแก้
+  - เพิ่ม `SourceKind.manual` แล้ว switch ใน 5 ไฟล์ไม่ครบ ย้ายไปที่ `SourceTexts` และให้ `BillFileReader` ตอบ `unsupportedType` สำหรับ manual
+  - ลำดับบนมือถือเคยลองใส่เป็น rich text ร่วมกับเลข ทำให้ `find.text(เลข)` ในเทสต์เดิมหาไม่เจอ แยกเป็น `Text` ของตัวเอง
+  - widget test ขนส่งเอกชนบนมือถือหา `meteredSectionTitle` ไม่เจอเพราะช่องพิมพ์เลขทำให้หน้ายาวขึ้น เพิ่ม `reveal` ก่อน
+  - E2E พิมพ์ลงช่องเลขไม่ได้: aria-label ของช่องคือหัวข้อ + คำอธิบาย + hint รวมกัน และ hint หายไปเมื่อมีข้อความเตือน จึงหาช่องด้วยหัวข้อ `typedNumberTitle`
+  - E2E รันเต็มชุดแล้วนับการเรียก mock ไปรษณีย์ไทยได้ 0 เพราะสถานการณ์ก่อนหน้าเช็ก `EF000000003TH` ไปแล้วและเซิร์ฟเวอร์ตอบจาก cache เปลี่ยนไปตรวจคำขอ `/api/tracking/check` ของหน้าเว็บแทน
+  - E2E สถานการณ์รูปถ่ายกดปุ่ม "เพิ่มไฟล์" ไม่ได้ (FileChooser timeout) เพราะ Flutter ทิ้ง semantics ของปุ่มที่เลื่อนพ้นจอด้านบนไปแล้ว `click` ใน `run.mjs` จึงเลื่อนทั้งขึ้นและลง (กลับทิศเมื่อข้อความใน `flt-semantics-host` ไม่เปลี่ยน)
+- ข้อจำกัด
+  - ลำดับคือตำแหน่งในรายการที่อ่านได้ แถวที่ข้าม (เช่นกล่อง) ไม่ถูกนับ จึงอาจไม่ตรงกับเลขลำดับในบิล (`synthetic_bill.pdf` รายการ 5 เป็นกล่อง รายการ 6 ของบิลจึงเป็นลำดับ 5)
+  - ยังไม่ได้ตรวจการอ่านชื่อกับบิลจริง ให้รัน `real_bill_test.dart` ด้วย `TRACKBATCH_REAL_BILL_JSON` ชื่อที่คำแรกลงท้ายด้วยสระบน/ล่างหรือวรรณยุกต์อาจติดกับคำถัดไป
+  - รูปถ่ายและหน้าสแกนไม่มีชื่อผู้รับ (OCR อ่านภาษาอังกฤษอย่างเดียว) ตารางแสดง "—"
+- ผล: ดู "ผลการทดสอบล่าสุด"
+
+## 28. หน้าเช็กพัสดุใช้ส่วนหัว ท้ายหน้า แชท แถบคุกกี้ และพื้นที่โฆษณาเหมือนทุกหน้า
+
+- ที่มา: ผู้ใช้ขอ "พื้นที่โฆษณาที่ไม่ได้ปิดก็ควรตามไปทุกหน้า", "ทำไมทำ appbar ไม่เหมือนกันกับหน้าแรก แต่ปุ่มเปลี่ยนภาษาขอแบบหน้าเช็ค แชทกับเราก็ควรไปทุกหน้า footer ก็ด้วย", "คุกกี้ด้วยถ้ายังไม่มีการกดยอมรับหรือปฏิเสธก็ควรตามไป" และ "หน้าเช็คพัสดุ ... เอาให้เหมือน"
+- การตัดสินใจ
+  - วาดส่วนหัว ท้ายหน้า แชท แถบคุกกี้ และกล่องผู้สนับสนุนด้วย Flutter ให้เหมือน HTML ของ Go ไม่ฝังแอปใน layout ของ Go เพราะจะมีแถบเลื่อนสองชั้น และบนมือถือเลื่อนไปถึงท้ายหน้าไม่ได้
+  - ไม่โหลดโฆษณา Google ใน `/track/` ตามกติกาเดิม "หน้า /track/ ไม่โหลดสคริปต์โฆษณา" แสดงเฉพาะกล่องผู้สนับสนุนที่รูปมาจากเว็บเราเอง
+  - ปุ่มภาษาทุกหน้าใช้แบบของแอป (ไอคอนแปลภาษา ชื่อภาษา ▾ และเครื่องหมายถูก) หน้าเว็บของ Go เปลี่ยนตาม (WORK_LOG ข้อ 26 ของ `../api-trackbatch`)
+- ทำ
+  - `lib/features/site/` ใหม่: `domain/site_info.dart` (บล็อก `site` ของ `/api/meta`), `domain/chat_message.dart`, `data/chat_repository.dart` (`HttpChatRepository` ใช้ `/chat/messages`), `bloc/chat_cubit.dart`, `widgets/{site_layout,site_header,site_footer,consent_bar,chat_dock,sponsor_box}.dart`
+  - `TrackPage`: ส่วนหัวแทน `TrackAppBar` (ลบ `track_page/widgets/track_app_bar.dart`) เนื้อหากว้าง 1120 เท่าหน้าเว็บ ท้ายหน้าอยู่ท้าย scroll (`SliverFillRemaining`) กล่องผู้สนับสนุนอยู่ด้านขวาเมื่อจอ ≥ 1544 ไม่อย่างนั้นอยู่ใต้เนื้อหา ปุ่มแชทมุมขวาล่าง แถบคุกกี้ด้านล่างเมื่อยังไม่เลือก
+  - `SitePreferences` ใหม่ใน `core/browser`: อ่าน/เขียน `tb_consent` และเพิ่ม `sponsor` ใน `tb_ads_closed` เลือกคุกกี้แล้วบันทึกภาษาใหม่ให้คุกกี้ภาษาเป็นแบบ 1 ปีหรือ session ตามคำตอบ เหมือน `POST /consent`
+  - `PresenceReporter.stats` เก็บ `{online, visitors}` จากคำตอบ แล้วแสดงท้ายหน้า
+  - `ServiceInfo.site` อ่านบล็อก `site`, `AppFormats.time`, ARB ใหม่ทั้งสามภาษา (`nav*`, `footer*`, `supportDays*`, `consent*`, `chat*`, `adLabel`, `adClose`, `sponsor*`) ลบ `menuTooltip`
+  - `LanguageMenu`: เมนูสีขาว มีเส้นขอบ มุม 10 เปิดใต้ปุ่มเหมือนหน้าเว็บ ปุ่มหลักสูง 48 เท่าปุ่มของหน้าเว็บ (`VisualDensity.standard`)
+- ไฟล์: `lib/features/site/**`, `lib/features/track_page/track_page.dart`, `lib/features/presence/data/presence_reporter.dart`, `lib/features/tracking/domain/service_info.dart`, `lib/core/browser/browser_services{,_web,_stub}.dart`, `lib/core/l10n/app_formats.dart`, `lib/shared/widgets/composites/language_menu.dart`, `lib/app/{app,app_dependencies}.dart`, `lib/l10n/app_{th,en,zh}.arb`, `test/helpers/{fakes,app_harness}.dart`, `test/features/site/*`, `test/features/presence/presence_reporter_test.dart`, `test/widgets/{track_page_test,site_chrome_test}.dart`, `e2e/run.mjs`, `CLAUDE.md`, `README.md`, `docs/{ARCHITECTURE,SHARED_WIDGETS}.md`, `.claude/skills/flutter-feature/SKILL.md`
+- เทสต์
+  - unit: `site_info_test` (อ่านบล็อก `site` ทิ้งลิงก์ `javascript:` รูปจากโดเมนอื่น และ `tel` ที่ไม่ใช่ `tel:`), `chat_repository_test` (URL `?after=` body มีแค่ `body` แปลงรหัส `rate_limited`/`too_long`/`closed`/อื่น ๆ), `chat_cubit_test` (ไม่ถามเซิร์ฟเวอร์เมื่อยังไม่มีบทสนทนา จุดข้อความใหม่ ส่งแล้วเริ่มดึง ข้อผิดพลาด แท็บซ่อน), `presence_reporter_test` (เก็บตัวเลข คำตอบผิดรูปไม่ทับค่าเดิม)
+  - widget `site_chrome_test` (21 เทสต์): ลิงก์ส่วนหัวและปุ่มบัญชี ปุ่มภาษา ท้ายหน้า (เบอร์ ตัวนับ ลิงก์คุกกี้) แถบคุกกี้ยอมรับ/ปฏิเสธบนมือถือและเดสก์ท็อป แชทส่งและรับบนมือถือและเดสก์ท็อป จุดข้อความใหม่ พื้นที่ว่างของผู้สนับสนุน รูปผู้สนับสนุนบนมือถือ เดสก์ท็อป และจอกว้าง ปุ่มที่ใช้ผ่านโปรแกรมอ่านหน้าจอ ชื่อปุ่มไม่ซ้ำ และข้อความแชทอยู่ใน semantics
+  - E2E สถานการณ์ใหม่ "the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor": แอดมินอัปโหลดรูปผู้สนับสนุน → `/track/` มีส่วนหัว ท้ายหน้า แถบคุกกี้ และรูป → ยอมรับคุกกี้ในแอปแล้วหน้าแรกไม่มีแถบ → ส่งแชทจากแอป แอดมินเห็นและตอบ แอปเห็นคำตอบ หน้าแรกเห็นบทสนทนาเดียวกัน → ปิดกล่องในแอปแล้วหน้าแรกไม่มีกล่อง → ผู้ใช้อีกคนปฏิเสธคุกกี้และปิดกล่องในหน้าแรกแล้ว `/track/` บนมือถือไม่มีทั้งสองอย่างและไม่โหลดรูป
+  - E2E ทุกสถานการณ์ของแอปตรวจ `assertAppRequests`: path ของเว็บเราได้แค่ `/track/`, `/api/meta`, `/api/tracking/check`, `/api/presence`, `/chat/messages`, `/media/sponsor/{id}` โดเมนอื่นได้แค่ `fonts.gstatic.com` (ฟอนต์สำรองของ Flutter)
+  - E2E `openTrack` ตั้ง `tb_consent=declined` เป็นค่าเริ่มต้น (สถานการณ์อื่นไม่ต้องเจอแถบ) ส่ง `consent: null` เมื่อต้องการแถบ สถานการณ์ cookie consent กดเมนูภาษาแบบใหม่ (`[data-lang-menu] summary` แล้ว `[data-lang-option="en"]`)
+- ปัญหาและการแก้
+  - เทสต์เปิดหน้าเว็บใช้ `menuTooltip` ของเมนูเดิม ตอนนี้ลิงก์อยู่ในส่วนหัวเสมอ บนมือถือลิงก์อยู่แถวที่สองที่เลื่อนแนวนอนได้ จึง `ensureVisible` ก่อนกด
+  - ส่วนหัวล้น 36–38 px ในเทสต์ (ฟอนต์ทดสอบกว้างกว่าจริง) ชื่อเว็บบนมือถือย่อด้วย `…` ได้ ลิงก์บนเดสก์ท็อปอยู่ใน `Expanded` ที่เลื่อนได้ หน้าจริงไม่ล้นที่ 390 และ 1280
+  - เทสต์ใหม่เจอบั๊ก: `ChatMessage.fromJson`, `PresenceStats.fromJson` และ `SiteInfo` ใช้ `as num?`/`as String?` ถ้าเซิร์ฟเวอร์ส่งชนิดผิดจะเป็น `TypeError` ซึ่ง `on Exception` ไม่จับ เปลี่ยนเป็นตรวจชนิดก่อนใช้
+  - E2E กดลิงก์ "คู่มือ" ไม่ได้ เพราะ Flutter web วาด node ที่เป็นลิงก์เป็น `<a>` ที่ไม่มี role ตัวช่วยใน `run.mjs` จึงหา `flt-semantics-host a` ด้วย
+  - E2E กดปุ่มแชทแล้วหน้าต่างไม่เปิด: `Semantics(excludeSemantics: true)` ที่ห่อ `InkWell` ทิ้ง action แตะของ `InkWell` ไปด้วย ผู้ใช้โปรแกรมอ่านหน้าจอจึงกดปุ่มแชท โลโก้ ปุ่มปิด และรูปผู้สนับสนุนไม่ได้ ใส่ `onTap` ที่ `Semantics` และเพิ่มเทสต์ที่กดผ่าน `tester.semantics.tap` (ลองเอาแก้ออกแล้วเทสต์ล้มจริง)
+  - E2E พิมพ์ในช่องแชทไม่ได้: ช่องหลายบรรทัดเป็น `<textarea>` และเมื่อช่องได้โฟกัส ป้าย "ข้อความถึงทีมงาน" (`FloatingLabelBehavior.never`) หายไปจากชื่อของช่อง เหลือแค่ hint ใช้ `Semantics(label: chatInputLabel)` ห่อช่องแทน และตัวช่วย `typeInto` รองรับ `textarea`
+  - ข้อความในแชทไม่อยู่ในข้อความที่โปรแกรมอ่านหน้าจอเห็น เพราะ `SelectableText` บนเว็บเป็นช่องข้อความแบบอ่านอย่างเดียว เปลี่ยนเป็น `Text` ใน `SelectionArea` (ยังลากเลือกคัดลอกได้) และเทสต์หาข้อความผ่าน semantics
+  - ปุ่มปิดและปุ่มแชทบนมือถือมีชื่อซ้ำสองครั้ง (โปรแกรมอ่านหน้าจออ่าน "ปิดแชท" สองรอบ) เพราะ `Tooltip` เพิ่มข้อความของตัวเองซ้ำกับ `Semantics` ใส่ `excludeFromSemantics: true` ที่ `Tooltip` และเทสต์ว่าชื่อมีครั้งเดียว
+  - ปุ่มในแอปสูง 36 px แต่หน้าเว็บ 48 px เพราะ Flutter web ใช้ density แบบกะทัดรัด ตั้ง `VisualDensity.standard` และสูงขั้นต่ำ 48
+- ข้อจำกัด
+  - `/track/` ไม่มีโฆษณา Google ถ้าต้องการต้องแก้กติกาความเป็นส่วนตัว CSP ของแอป และหน้า privacy ก่อน
+  - ปิดโฆษณาแล้วหายทุกหน้าจนปิดเบราว์เซอร์ (คุกกี้ session) เปิดเบราว์เซอร์ใหม่จะเห็นอีก
+  - หน้าตาใน Flutter ใกล้เคียง CSS แต่ไม่ตรงทุกพิกเซล (การวาดฟอนต์และเงา) ตรวจด้วยภาพหน้าจอที่ 390, 1440 และ 1600 px
+- ผล: ดู "ผลการทดสอบล่าสุด"
+
+## 29. โฆษณา Google ใน `/track/` (ด้านขวา เหนือปุ่มแชท)
+
+- ที่มา: ผู้ใช้ขอ "เพิ่ม google ads ด้วย ด้านขวานะ" หลังข้อ 28 ที่ `/track/` ยังไม่มีโฆษณา Google ตามกติกาเดิม คำขอนี้เปลี่ยนกติกา "หน้า /track/ ไม่โหลดสคริปต์โฆษณา"
+- การตัดสินใจ
+  - วางที่เดียวกับหน้าอื่น: มุมขวาล่างเหนือปุ่ม "แชทกับเรา" (`.corner-dock`) 300x250 เมื่อจอ ≥ 768 px และ 320x50 บนมือถือ มีป้าย "โฆษณา" ปุ่มปิด ซ่อนตอนเปิดแชท ปิดแล้วหายทุกหน้าจนปิดเบราว์เซอร์ (`tb_ads_closed` มี `ad`)
+  - ไม่โหลด GPT ในเอกสารของแอป แอปเปิด iframe `/ads/frame?size=WxH` ที่ Go สร้างแทน CSP ของแอปจึงเหมือนเดิม (เพิ่มแค่ `frame-src 'self'`) และแอปส่งให้กรอบแค่ขนาด
+  - ใช้กรอบ origin เดียวกัน ไม่ใช้ sandbox: ลองแล้ว GPT ใน iframe ที่ sandbox ไม่มี `allow-same-origin` เขียนคุกกี้ไม่ได้ (SecurityError) และไม่แสดงโฆษณา ข้อเสียคือสคริปต์ในกรอบเข้าถึงหน้าแม่ได้ในทางเทคนิค จึงไม่ใช่การแยกเด็ดขาด
+- ทำ
+  - `core/browser`: interface `AdFrames` (`states` ฟัง `message` ของหน้าต่าง รับเฉพาะ origin เดียวกันและ `source: "trackbatch-ad"`; `frame()` สร้าง `<iframe>` ด้วย `HtmlElementView.fromTagName`) และ `SitePreferences.closeGoogleAd()` เพิ่ม `ad` ใน `tb_ads_closed`
+  - `SiteInfo.googleAd` (`GoogleAdInfo`, `AdBoxSize`) รับเฉพาะ `frame` = `/ads/frame` และขนาด `WxH` ทั้งสองขนาด
+  - `widgets/google_ad_box.dart` ใหม่ หน้าตาแบบ `.ad-box` ของหน้าเว็บ ถ้าพื้นที่แคบกว่ากล่องจะไม่แสดงและไม่สร้างกรอบ `ChatDock` รับ `ad` วางเหนือปุ่มแชท และเอาออกตอนเปิดแชท
+  - `TrackPage`: แสดงเมื่อมี `site.googleAd` ผู้ใช้ยอมรับคุกกี้ ยังไม่ปิด และกรอบยังไม่รายงานว่าว่าง
+  - `consentBodyAds` ทั้งสามภาษาเอา "(ยกเว้นหน้าเช็กพัสดุ)" ออก
+  - semantics: `SiteCloseButton` เป็น node ของตัวเอง (`container: true`) `SponsorBox` และ `GoogleAdBox` ใช้ `explicitChildNodes: true` แทนป้ายของกล่อง
+- ไฟล์: `lib/core/browser/browser_services{,_web,_stub}.dart`, `lib/features/site/domain/site_info.dart`, `lib/features/site/widgets/{google_ad_box,chat_dock,site_layout,sponsor_box}.dart`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb`, `test/helpers/fakes.dart` (`FakeAdFrames`), `test/features/site/site_info_test.dart`, `test/widgets/site_chrome_test.dart`, `e2e/{run,mock_providers}.mjs`, `CLAUDE.md`, `README.md`, `docs/ARCHITECTURE.md`, `.claude/skills/flutter-feature/SKILL.md`
+- เทสต์
+  - unit `site_info_test`: อ่าน `googleAd` และเลือกขนาดที่ 767/768 ทิ้งกรอบที่ชี้ไปโดเมนอื่น มี query ขนาดผิด หรือขาดขนาด
+  - widget `site_chrome_test` (+6 เป็น 27): ไม่มีโฆษณาก่อนยอมรับคุกกี้ ยอมรับแล้วกรอบขนาดถูกต้องบนมือถือและเดสก์ท็อปอยู่เหนือปุ่มแชทชิดขวา ซ่อนตอนเปิดแชท ปิดแล้วหายและนับ `closeGoogleAd`, ปฏิเสธคุกกี้แล้วไม่สร้างกรอบ, กรอบรายงานว่าว่างแล้วกล่องหาย (ไม่มีแชทก็แสดงได้), โปรแกรมอ่านหน้าจอกดปุ่มปิดได้, จอ 340 px ไม่สร้างกรอบ
+  - E2E ใหม่ "Google ads on /track/ load in their own frame after consent, sit above the chat, close everywhere and never see bill data" ใช้ mock GPT (`/gpt.js` ใน `mock_providers.mjs`): นำเข้าบิลสังเคราะห์ ก่อนยอมรับคุกกี้ไม่มีกรอบและไม่ขอ GPT → ยอมรับในแอปแล้วโฆษณา 300x250 ขึ้นในกรอบ ชิดขวาเหนือปุ่มแชท ขอแบบไม่ปรับตามบุคคล และ `googletag` ไม่อยู่ในหน้าแอป → เปิดแชทแล้วกรอบหาย ปิดแชทแล้วกลับมา → กดปิดแล้วกรอบหาย คุกกี้ session มี `ad` และหน้าแรกไม่มีช่องโฆษณา → ผู้ใช้อีกคนยอมรับที่หน้าแรกแล้ว `/track/` บนมือถือได้ 320x50 → ad unit ที่ไม่มีโฆษณาทำให้กล่องหายเอง ทุกขั้นตรวจว่าไม่มีเลขพัสดุใน URL ของทุก frame และใน URL หรือ referer ของคำขอ GPT
+  - E2E: `openTrack` บันทึกว่าคำขอมาจากหน้าแอปหรือกรอบ (`main`) `assertAppRequests` ตรวจเฉพาะหน้าแอป `assertAdFrameRequests` ใหม่ตรวจกรอบ (path ของเราได้แค่ `/ads/frame?size=WxH`, `/static/adframe.js`, `/static/adframe.css` โดเมนอื่นได้แค่ของสคริปต์โฆษณา) `assertPrivacy` ห้ามคำขอโฆษณาจากหน้าแอป `openTrack` รับ `cookies` เพิ่ม
+- ปัญหาและการแก้
+  - เทสต์โปรแกรมอ่านหน้าจอเจอบั๊ก: Flutter รวมกล่องโฆษณาทั้งกล่องเป็นปุ่มเดียวชื่อ "โฆษณา โฆษณา ปิดโฆษณา โฆษณา" ปุ่มปิดจึงไม่มี node ของตัวเอง แก้ด้วย `container: true` ที่ `SiteCloseButton` และ `explicitChildNodes` ที่กล่อง (กล่องผู้สนับสนุนก็แก้ด้วย เทสต์เดิมเพิ่มการตรวจลิงก์ผู้สนับสนุน)
+  - เทสต์เดสก์ท็อปวัดขอบขวาของข้อความในปุ่มแชทแทนตัวปุ่ม (ห่าง 34 px) แก้เทสต์ให้วัดปุ่ม
+  - E2E กรณีโฆษณาว่างล้ม: กรอบหายแล้วจริง (ตรวจด้วยสคริปต์แยกว่า `postMessage` ถึงแอป) แต่ปุ่ม "ปิดโฆษณา" ของกล่องผู้สนับสนุนยังอยู่ ตั้ง `tb_ads_closed=sponsor` ให้ผู้ใช้คนนั้นก่อน
+- ข้อจำกัด
+  - กรอบอยู่ origin เดียวกับแอป สคริปต์ Google ในกรอบอ่านหน้าแม่ได้ถ้าตั้งใจ แอปเองไม่ส่งข้อมูลบิลเข้าไป ถ้าต้องการแยกเด็ดขาดต้องเสิร์ฟกรอบจากโดเมนย่อยอื่น (ต้องตั้ง DNS และ HTTPS เพิ่ม)
+  - ปิดแชทแล้วกรอบโหลดใหม่ (ขอโฆษณาใหม่) เพราะกล่องถูกเอาออกตอนเปิดแชท
+  - บนมือถือกล่อง 320x50 ลอยทับเนื้อหาส่วนล่างเหมือนหน้าเว็บอื่น ปิดได้ด้วยปุ่ม ×
+  - ยังไม่ได้ทดสอบกับ Google Ad Manager จริง (E2E ใช้ mock GPT)
+- ผล: ดู "ผลการทดสอบล่าสุด"
+
+## ผลการทดสอบล่าสุด (2026-12-09)
 
 ```text
 $ fvm flutter analyze
-No issues found! (ran in 5.5s)
+No issues found!
 
 $ fvm flutter test
-+97 ~1: All tests passed!          (~1 = real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++168 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
+
+$ fvm dart format --output=none --set-exit-if-changed lib test
+Formatted 130 files (0 changed)
 
 $ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 ✓ Built build/web
@@ -277,19 +395,29 @@ PASS language choice is shared between site pages and the app
 PASS site menu opens pages in the same tab and asks before leaving loaded bills
 PASS cookie consent: decline keeps the language for the session only, accept remembers it
 PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
+PASS members: Google sign-in, PromptPay top-up, credits in /track/, back office grant and chat
+PASS the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor
+PASS Google ads on /track/ load in their own frame after consent, sit above the chat, close everywhere and never see bill data
+PASS typed numbers are looked up without a bill; recipient names show, search and export, and never leave the browser
 SKIP real bill (set TRACKBATCH_REAL_BILL to the PDF path)
-17/17 scenarios passed
+21/21 scenarios passed
 ```
 
-Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`) รอบล่าสุดที่รันบิลจริงคือข้อ 20 สถานการณ์บิลจริงใน E2E ถูกแก้ให้ใช้ปุ่มเช็กทั้งหมด (1 เลขไปรษณีย์ไทย) แล้ว "เช็กในเว็บ 26 เลข" แต่ยังไม่ได้รันกับบิลจริงหลังแก้
+Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`)
 
-ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 83 test functions ผ่าน
+ฝั่ง Go: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` 132 test functions ผ่าน 0 ล้มเหลว
 
 ## งานค้าง
+
+- ดูหน้าตา `/track/` เทียบกับหน้าแรกบน Safari และ Firefox (ภาพหน้าจอรอบนี้ใช้ Chrome)
+- ทดสอบโฆษณา Google ใน `/track/` กับ Ad Manager จริงเมื่อตั้ง `ADS_ENABLED=true` (ดูว่าโฆษณาขึ้นในกรอบ คลิกแล้วเปิดแท็บใหม่ และช่องว่างซ่อนเอง) ถ้าต้องการแยกสคริปต์โฆษณาออกจาก origin ของแอปเด็ดขาด ต้องเสิร์ฟ `/ads/frame` จากโดเมนย่อยอื่น
+- ทดสอบเข้าสู่ระบบด้วย Google จริงและ Stripe test mode จริง (E2E ใช้ mock) เมื่อเจ้าของเว็บตั้งค่า `GOOGLE_*` และ `STRIPE_*`
 
 - ทดสอบกับบริการติดตามจริงเมื่อได้คีย์ (ตอนนี้ทดสอบกับ mock เท่านั้น) และตรวจว่าข้อความเหตุการณ์จริงแสดงผลดีทั้งสามภาษา
 - ทดสอบบน Windows จริง (ขั้นตอนใน README เขียนตามเครื่องมือมาตรฐานแต่ยังไม่ได้รันบน Windows) และบน Safari/Firefox (E2E ใช้ Chrome)
 - ทดสอบกับบิลจริงรูปแบบอื่นนอกจาก "2315" และไฟล์ Excel จริงจากร้านค้า
+- ตรวจชื่อผู้รับกับบิลจริง (`TRACKBATCH_REAL_BILL_JSON` แล้วดูว่า "real bill gives every parcel a recipient name" ผ่าน และชื่อในหน้าแอปไม่แตกหรือติดกันผิด) และคอลัมน์ชื่อของไฟล์ Excel จริงจากร้านค้า
+- ถ้าต้องการชื่อจากรูปถ่าย ต้องเพิ่ม OCR ภาษาไทย (`tha`) เฉพาะบรรทัดผู้รับ (โหลดเพิ่มประมาณ 1–2 MB)
 - รันสถานการณ์บิลจริงใน E2E อีกครั้งหลังเปลี่ยนเป็นปุ่ม "เช็กในเว็บ" (ต้องตั้ง `TRACKBATCH_REAL_BILL`)
 - ทดสอบการหาขนส่งอัตโนมัติของ 17TRACK กับเลขจริงหลายขนส่ง (ตอนนี้ทดสอบกับ mock)
 - ทดสอบการอ่านรูปกับรูปบิลจริงที่ถ่ายด้วยมือถือ (ตอนนี้ทดสอบกับรูปสังเคราะห์เท่านั้น) ใช้รูปจาก path นอก repo แล้วดูว่าเลขไหนอ่านผิดบ่อย

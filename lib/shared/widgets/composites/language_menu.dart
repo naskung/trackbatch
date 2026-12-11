@@ -35,6 +35,17 @@ class LanguageMenu<T> extends StatelessWidget {
       tooltip: tooltip,
       initialValue: current,
       onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 4),
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shadowColor: const Color(0x330F172A),
+      menuPadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.small),
+        side: const BorderSide(color: AppColors.border),
+      ),
       itemBuilder:
           (context) => [
             for (final option in options)

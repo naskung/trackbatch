@@ -6,6 +6,7 @@ import 'package:trackbatch/features/bill_import/bloc/bill_import_state.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/bill_import/data/excel/excel_column_guesser.dart';
 import 'package:trackbatch/features/bill_import/data/excel/excel_entry_builder.dart';
+import 'package:trackbatch/features/bill_import/data/typed_numbers.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
@@ -23,6 +24,7 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
        _columnGuesser = columnGuesser,
        super(const BillImportState()) {
     on<BillFilesAdded>(_onFilesAdded, transformer: sequential());
+    on<TrackingNumbersTyped>(_onNumbersTyped);
     on<BillSourceRemoved>(_onSourceRemoved);
     on<ExcelSheetSelected>(_onSheetSelected);
     on<ExcelMappingChanged>(_onMappingChanged);
@@ -136,6 +138,43 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
           );
       }
     }
+  }
+
+  void _onNumbersTyped(
+    TrackingNumbersTyped event,
+    Emitter<BillImportState> emit,
+  ) {
+    final known = {for (final entry in state.entries) entry.trackingNumber};
+    final fresh = [
+      for (final number in event.numbers)
+        if (number.isNotEmpty && known.add(number)) number,
+    ];
+    if (fresh.isEmpty) {
+      return;
+    }
+    final existing =
+        state.sources
+            .where((source) => source.kind == SourceKind.manual)
+            .firstOrNull;
+    final source =
+        existing ??
+        BillSource(id: _id('s'), fileName: '', kind: SourceKind.manual);
+    emit(
+      state.copyWith(
+        sources: existing == null ? [...state.sources, source] : null,
+        entries: [
+          ...state.entries,
+          for (final number in fresh)
+            ParcelEntry(
+              id: _id('e'),
+              sourceId: source.id,
+              trackingNumber: number,
+              originalText: number,
+              carrier: carrierOfTyped(number),
+            ),
+        ],
+      ),
+    );
   }
 
   void _onSourceRemoved(
@@ -262,17 +301,25 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
       return;
     }
     final row = removed.row;
+    final sourceId = removed.sourceId;
+    final entries = [
+      for (final entry in state.entries)
+        if (entry.id != event.entryId) entry,
+    ];
+    final emptied =
+        state.sourceById(sourceId)?.kind == SourceKind.manual &&
+        !entries.any((entry) => entry.sourceId == sourceId);
     emit(
       state.copyWith(
-        entries: [
-          for (final entry in state.entries)
-            if (entry.id != event.entryId) entry,
-        ],
+        entries: entries,
         sources: [
           for (final source in state.sources)
-            source.id == removed.sourceId && row != null
-                ? source.copyWith(removedRows: {...source.removedRows, row})
-                : source,
+            if (source.id != sourceId)
+              source
+            else if (!emptied)
+              row == null
+                  ? source
+                  : source.copyWith(removedRows: {...source.removedRows, row}),
         ],
       ),
     );

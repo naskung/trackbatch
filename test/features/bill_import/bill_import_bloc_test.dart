@@ -22,6 +22,38 @@ BillImportBloc newBloc({Map<String, PdfFailure> failures = const {}}) =>
 
 void main() {
   test(
+    'typed numbers go into one source, skip numbers already listed and leave with their last entry',
+    () async {
+      final bloc = newBloc();
+      bloc.add(BillFilesAdded([fixtureFile('synthetic_bill.pdf')]));
+      await bloc.stream.firstWhere((s) => !s.isReading && s.sources.isNotEmpty);
+
+      bloc.add(const TrackingNumbersTyped(['EF000000009TH', 'TH10001SYN0001']));
+      var state = await bloc.stream.firstWhere((s) => s.sources.length == 2);
+      final typed = state.sources.last;
+      expect(typed.kind, SourceKind.manual);
+      final added = state.entriesOf(typed.id);
+      expect(added.map((e) => e.trackingNumber), ['EF000000009TH']);
+      expect(added.single.carrier, Carrier.thailandPost);
+      expect(added.single.isCheckable, isTrue);
+
+      bloc.add(const TrackingNumbersTyped(['KEXSYN000000009']));
+      state = await bloc.stream.firstWhere(
+        (s) => s.entriesOf(typed.id).length == 2,
+      );
+      expect(state.sources, hasLength(2));
+      expect(state.entriesOf(typed.id).last.carrier, Carrier.other);
+
+      for (final entry in state.entriesOf(typed.id)) {
+        bloc.add(ParcelEntryRemoved(entry.id));
+      }
+      state = await bloc.stream.firstWhere((s) => s.sources.length == 1);
+      expect(state.sources.single.kind, SourceKind.pdf);
+      await bloc.close();
+    },
+  );
+
+  test(
     'imports several PDF and Excel files in order with links to each source',
     () async {
       final bloc = newBloc();

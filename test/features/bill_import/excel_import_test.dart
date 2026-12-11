@@ -19,6 +19,21 @@ void main() {
     expect(mapping.headerRow, 1);
     expect(mapping.trackingColumn, 2);
     expect(mapping.carrierColumn, 3);
+    expect(mapping.nameColumn, 1);
+  });
+
+  test('name headers pick the recipient over other name columns', () {
+    expect(ExcelColumnGuesser.nameHeaderRank('ชื่อผู้รับ'), 0);
+    expect(ExcelColumnGuesser.nameHeaderRank('Recipient Name'), 0);
+    expect(ExcelColumnGuesser.nameHeaderRank('收件人'), 0);
+    expect(ExcelColumnGuesser.nameHeaderRank('ชื่อลูกค้า'), 1);
+    expect(ExcelColumnGuesser.nameHeaderRank('Customer'), 1);
+    expect(ExcelColumnGuesser.nameHeaderRank('ชื่อผู้ส่ง'), isNull);
+    expect(ExcelColumnGuesser.nameHeaderRank('เบอร์ผู้รับ'), isNull);
+    expect(ExcelColumnGuesser.nameHeaderRank('ที่อยู่ผู้รับ'), isNull);
+    expect(ExcelColumnGuesser.nameHeaderRank('ชื่อสินค้า'), isNull);
+    expect(ExcelColumnGuesser.nameHeaderRank('File name'), isNull);
+    expect(ExcelColumnGuesser.nameHeaderRank('Recipient ID'), isNull);
   });
 
   test('builds entries keeping row links and carrier text', () {
@@ -30,6 +45,8 @@ void main() {
     expect(result.skippedRows, 1);
     expect(rows[2]!.trackingNumber, 'TH10002SYN0002');
     expect(rows[2]!.carrier, Carrier.flash);
+    expect(rows[2]!.recipient, 'ลูกค้าทดสอบ A');
+    expect(rows[7]!.recipient, 'ลูกค้าทดสอบ E');
     expect(rows[3]!.carrier, Carrier.thailandPost);
     expect(rows[4]!.trackingNumber, 'TH10007SYN0007');
     expect(rows[4]!.originalText, 'th10007syn0007');

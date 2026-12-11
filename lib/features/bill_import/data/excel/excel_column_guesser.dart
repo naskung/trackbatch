@@ -49,6 +49,64 @@ class ExcelColumnGuesser {
     '快递',
   ];
 
+  static const _recipientWords = [
+    'ชื่อผู้รับ',
+    'ผู้รับ',
+    'recipient',
+    'receiver',
+    'consignee',
+    '收件人',
+    '收货人',
+  ];
+
+  static const _nameWords = [
+    'ชื่อลูกค้า',
+    'ลูกค้า',
+    'ชื่อ',
+    'customer',
+    'name',
+    '姓名',
+    '客户',
+  ];
+
+  static const _notNameWords = [
+    'เบอร์',
+    'โทร',
+    'phone',
+    'tel',
+    'mobile',
+    'ที่อยู่',
+    'address',
+    'ผู้ส่ง',
+    'sender',
+    'ร้าน',
+    'shop',
+    'store',
+    'สินค้า',
+    'product',
+    'item',
+    'sku',
+    'ไฟล์',
+    'file',
+    'sheet',
+    'ชีต',
+    'ขนส่ง',
+    'carrier',
+    'courier',
+    'id',
+    'รหัส',
+    'code',
+    'อีเมล',
+    'email',
+    '电话',
+    '手机',
+    '地址',
+    '寄件',
+    '发件',
+    '商品',
+    '快递',
+  ];
+
   static const _notCarrierWords = [
     'ค่า',
     'ราคา',
@@ -68,6 +126,20 @@ class ExcelColumnGuesser {
   static bool isTrackingHeader(String text) {
     final header = _normalizeHeader(text);
     return header.isNotEmpty && _trackingWords.any(header.contains);
+  }
+
+  static int? nameHeaderRank(String text) {
+    final header = _normalizeHeader(text);
+    if (header.isEmpty || _notNameWords.any(header.contains)) {
+      return null;
+    }
+    if (_recipientWords.any(header.contains)) {
+      return 0;
+    }
+    if (_nameWords.any(header.contains)) {
+      return 1;
+    }
+    return null;
   }
 
   static bool isCarrierHeader(String text) {
@@ -100,6 +172,7 @@ class ExcelColumnGuesser {
     final start = headerRow == null ? 0 : headerRow + 1;
     int? tracking;
     int? carrier;
+    int? name;
     if (headerRow != null) {
       final row = sheet.rows[headerRow];
       for (var column = 0; column < row.length; column++) {
@@ -114,6 +187,17 @@ class ExcelColumnGuesser {
           carrier = column;
         }
       }
+      int? bestRank;
+      for (var column = 0; column < row.length; column++) {
+        if (column == tracking || column == carrier) {
+          continue;
+        }
+        final rank = nameHeaderRank(row[column]?.text ?? '');
+        if (rank != null && (bestRank == null || rank < bestRank)) {
+          name = column;
+          bestRank = rank;
+        }
+      }
     }
     tracking ??= _trackingByContent(sheet, start);
     carrier ??= _carrierByContent(sheet, start, tracking);
@@ -122,6 +206,7 @@ class ExcelColumnGuesser {
       headerRow: headerRow,
       trackingColumn: tracking,
       carrierColumn: carrier,
+      nameColumn: name == tracking || name == carrier ? null : name,
     );
   }
 

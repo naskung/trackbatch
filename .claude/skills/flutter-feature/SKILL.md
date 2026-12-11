@@ -12,7 +12,8 @@ Background: `docs/ARCHITECTURE.md` (BLoCs and flows), `docs/I18N.md` (translatio
 | Area | Files |
 | --- | --- |
 | App wiring | `lib/app/app.dart` (BlocProviders), `lib/app/app_dependencies.dart` (services, repository, file reader) |
-| Page | `lib/features/track_page/track_page.dart`, `widgets/track_app_bar.dart` |
+| Page | `lib/features/track_page/track_page.dart` |
+| Site parts | `lib/features/site/{domain,data,bloc,widgets}` (header, footer, cookie bar, chat, sponsor box; keep in step with `../api-trackbatch/internal/web/templates/layout.html`) |
 | Import | `lib/features/bill_import/{domain,data,bloc,widgets}`, `lib/core/xlsx/`, `web/pdf_bridge.js` |
 | Tracking | `lib/features/tracking/{domain,data,bloc,widgets}` |
 | Results | `lib/features/results/{domain,bloc,widgets}` |
@@ -32,7 +33,7 @@ Background: `docs/ARCHITECTURE.md` (BLoCs and flows), `docs/I18N.md` (translatio
 4. **Browser access** goes through an interface in `lib/core/browser/browser_services.dart`, with the real code in `browser_services_web.dart` and a no-op in `browser_services_stub.dart`, plus a fake in `test/helpers/fakes.dart`.
 5. **Text.** Add every new string to all three ARB files with placeholders/plurals, run `flutter gen-l10n`, and use `context.l10n`. New server codes get a case in `result_texts.dart`.
 6. **UI.** Compose from shared atoms/composites; use `AppSpacing`/`AppColors`; switch layouts at `AppBreakpoints.desktop` (900). Give icon-only buttons a translated tooltip. Check 390 px and 1280 px.
-7. **Privacy check.** Bill data stays in memory; only `carrier` + `trackingNumber` go to the API; nothing goes into URLs, storage, or logs; no third-party scripts.
+7. **Privacy check.** Bill data stays in memory; only `carrier` + `trackingNumber` go to the API; nothing goes into URLs, storage, or logs; no third-party scripts in the app document (the Google ad lives only in the `/ads/frame` iframe and gets nothing but its size).
 8. **Export.** If the feature adds data users expect in the spreadsheet, extend `ExportWorkbookBuilder` and `ExportLabels` (headers come from ARB via `exportLabelsFor`).
 9. **Tests.**
    - Unit/bloc tests next to similar ones in `test/features/<feature>/` (use `bloc_test`).

@@ -3,6 +3,7 @@ import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
@@ -15,13 +16,7 @@ const _numberStyle = TextStyle(
 );
 
 const _actionsWidth = 80.0;
-
-String _sourceText(ResultRow row) {
-  final sheet = row.source.sheetName;
-  return sheet == null
-      ? row.source.fileName
-      : '${row.source.fileName} · $sheet';
-}
+const _orderWidth = 52.0;
 
 class ResultsTableHeader extends StatelessWidget {
   const ResultsTableHeader({super.key, required this.showSource});
@@ -50,11 +45,20 @@ class ResultsTableHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          SizedBox(
+            width: _orderWidth,
+            child: Text(
+              l10n.columnNo,
+              style: style,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           cell(l10n.columnTrackingNumber, 18),
+          cell(l10n.columnRecipient, 16),
           cell(l10n.columnCarrier, 12),
-          cell(l10n.columnStatus, 30),
-          cell(l10n.columnEventTime, 13),
-          cell(l10n.columnCheckedAt, 13),
+          cell(l10n.columnStatus, 26),
+          cell(l10n.columnEventTime, 12),
+          cell(l10n.columnCheckedAt, 12),
           if (showSource) cell(l10n.columnSource, 14),
           const SizedBox(width: _actionsWidth),
         ],
@@ -67,6 +71,7 @@ class ResultTableRow extends StatelessWidget {
   const ResultTableRow({
     super.key,
     required this.row,
+    required this.order,
     required this.showSource,
     required this.formats,
     required this.onTap,
@@ -75,6 +80,7 @@ class ResultTableRow extends StatelessWidget {
   });
 
   final ResultRow row;
+  final int order;
   final bool showSource;
   final AppFormats formats;
   final VoidCallback onTap;
@@ -104,6 +110,15 @@ class ResultTableRow extends StatelessWidget {
           ),
           child: Row(
             children: [
+              SizedBox(
+                width: _orderWidth,
+                child: Text(
+                  '$order',
+                  style: muted?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
               Expanded(
                 flex: 18,
                 child: Column(
@@ -115,6 +130,17 @@ class ResultTableRow extends StatelessWidget {
                 ),
               ),
               Expanded(
+                flex: 16,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.md),
+                  child: Text(
+                    row.entry.recipient ?? l10n.noValue,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
                 flex: 12,
                 child: Text(
                   l10n.carrierDisplay(row.carrier, row.entry.carrierLabel),
@@ -122,7 +148,7 @@ class ResultTableRow extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 30,
+                flex: 26,
                 child: Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.md),
                   child: Column(
@@ -144,7 +170,7 @@ class ResultTableRow extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 13,
+                flex: 12,
                 child: Text(
                   eventTime == null
                       ? l10n.noValue
@@ -153,7 +179,7 @@ class ResultTableRow extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 13,
+                flex: 12,
                 child: Text(
                   checkedAt == null
                       ? l10n.noValue
@@ -165,7 +191,7 @@ class ResultTableRow extends StatelessWidget {
                 Expanded(
                   flex: 14,
                   child: Text(
-                    _sourceText(row),
+                    l10n.sourceName(row.source),
                     style: muted,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -215,12 +241,14 @@ class ResultListTile extends StatelessWidget {
   const ResultListTile({
     super.key,
     required this.row,
+    required this.order,
     required this.showSource,
     required this.formats,
     required this.onTap,
   });
 
   final ResultRow row;
+  final int order;
   final bool showSource;
   final AppFormats formats;
   final VoidCallback onTap;
@@ -235,9 +263,10 @@ class ResultListTile extends StatelessWidget {
     final meta = [
       l10n.carrierDisplay(row.carrier, row.entry.carrierLabel),
       l10n.rowOrigin(row),
-      if (showSource) _sourceText(row),
+      if (showSource) l10n.sourceName(row.source),
       if (eventTime != null) formats.dateTime(eventTime),
     ].where((part) => part.isNotEmpty).join(' · ');
+    final recipient = row.entry.recipient;
     return Material(
       color: AppColors.surface,
       child: InkWell(
@@ -262,10 +291,21 @@ class ResultListTile extends StatelessWidget {
                       runSpacing: AppSpacing.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        Text('$order.', style: textTheme.bodySmall),
                         Text(row.entry.trackingNumber, style: _numberStyle),
                         StatusBadge(label: label, tone: tone),
                       ],
                     ),
+                    if (recipient != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          recipient,
+                          style: textTheme.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(meta, style: textTheme.bodySmall),
                     if (detail.isNotEmpty)

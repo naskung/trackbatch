@@ -19,6 +19,9 @@ class AppFormats {
     };
   }
 
+  String time(DateTime value) =>
+      DateFormat.Hm(language.intlLocale).format(value.toLocal());
+
   static String sortable(DateTime value) =>
       DateFormat('yyyy-MM-dd HH:mm').format(value.toLocal());
 

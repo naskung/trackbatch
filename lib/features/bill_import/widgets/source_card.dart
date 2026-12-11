@@ -4,6 +4,7 @@ import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 import 'package:trackbatch/features/bill_import/widgets/notice_texts.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 
 class SourceCard extends StatelessWidget {
@@ -26,11 +27,7 @@ class SourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final kindLabel = switch (source.kind) {
-      SourceKind.pdf => l10n.sourcePdfLabel(source.pageCount),
-      SourceKind.excel => l10n.sourceExcelLabel(source.sheetName ?? ''),
-      SourceKind.image => l10n.sourceImageLabel,
-    };
+    final kindLabel = l10n.sourceKindLabel(source);
     final ocrPages =
         source.kind == SourceKind.pdf ? source.pageImages.length : 0;
     final warnings = <ImportNotice>[...source.notices];
@@ -43,18 +40,14 @@ class SourceCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(switch (source.kind) {
-                  SourceKind.pdf => Icons.picture_as_pdf_outlined,
-                  SourceKind.excel => Icons.table_chart_outlined,
-                  SourceKind.image => Icons.photo_outlined,
-                }, color: AppColors.brand),
+                Icon(sourceIcon(source.kind), color: AppColors.brand),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        source.fileName,
+                        l10n.sourceTitle(source),
                         style: textTheme.titleSmall,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -27,6 +27,7 @@ class ParcelEntry extends Equatable {
     this.flags = const {},
     this.edited = false,
     this.region,
+    this.recipient,
   });
 
   factory ParcelEntry.fromParsed(
@@ -44,6 +45,7 @@ class ParcelEntry extends Equatable {
     row: parcel.row,
     flags: parcel.flags,
     region: parcel.region,
+    recipient: parcel.recipient,
   );
 
   final String id;
@@ -57,6 +59,7 @@ class ParcelEntry extends Equatable {
   final Set<EntryFlag> flags;
   final bool edited;
   final TextRegion? region;
+  final String? recipient;
 
   List<EntryIssue> get issues => [
     if (!CarrierCatalog.of(carrier).accepts(trackingNumber))
@@ -88,6 +91,7 @@ class ParcelEntry extends Equatable {
     flags: const {},
     edited: true,
     region: region,
+    recipient: recipient,
   );
 
   @override
@@ -103,5 +107,6 @@ class ParcelEntry extends Equatable {
     flags,
     edited,
     region,
+    recipient,
   ];
 }

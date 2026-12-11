@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
@@ -9,6 +10,8 @@ import 'package:trackbatch/features/bill_import/data/ocr/ocr_engine.dart';
 import 'package:trackbatch/features/bill_import/data/ocr/ocr_page.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_text_extractor.dart';
+import 'package:trackbatch/features/site/data/chat_repository.dart';
+import 'package:trackbatch/features/site/domain/chat_message.dart';
 import 'package:trackbatch/features/tracking/data/tracking_repository.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
@@ -149,11 +152,13 @@ class FakeTrackingRepository implements TrackingRepository {
     ),
     this.respond,
     this.meteredAvailable,
+    this.spendCredits = false,
   });
 
   ServiceInfo info;
   TrackingResult Function(TrackingKey key)? respond;
   int? meteredAvailable;
+  bool spendCredits;
   Object? failNextWith;
   Object? metaError;
   final List<List<TrackingKey>> requests = [];
@@ -212,9 +217,62 @@ class FakeTrackingRepository implements TrackingRepository {
                   clientLimit: 20,
                   clientUsedToday: 0,
                   available: available,
+                  source:
+                      spendCredits ? MeteredSource.credits : MeteredSource.free,
                 ),
+        account:
+            spendCredits
+                ? AccountInfo(signedIn: true, credits: available ?? 0)
+                : info.quota?.account,
       ),
     );
+  }
+}
+
+class FakeChatRepository implements ChatRepository {
+  FakeChatRepository({this.active = false});
+
+  bool active;
+  final List<ChatMessage> stored = [];
+  final List<String> sent = [];
+  final List<int> reads = [];
+  ChatSendError? failNext;
+  final DateTime at = DateTime(2026, 12, 9, 10, 30);
+  var _nextId = 1;
+
+  void reply(String body) {
+    stored.add(ChatMessage(id: _nextId++, fromTeam: true, body: body, at: at));
+    active = true;
+  }
+
+  @override
+  Future<ChatPage> messages({required int after}) async {
+    reads.add(after);
+    return ChatPage(
+      active: active,
+      messages: [
+        for (final message in stored)
+          if (message.id > after) message,
+      ],
+    );
+  }
+
+  @override
+  Future<ChatMessage> send(String body) async {
+    if (failNext case final error?) {
+      failNext = null;
+      throw ChatSendException(error);
+    }
+    sent.add(body);
+    final message = ChatMessage(
+      id: _nextId++,
+      fromTeam: false,
+      body: body,
+      at: at,
+    );
+    stored.add(message);
+    active = true;
+    return message;
   }
 }
 
@@ -295,12 +353,58 @@ class MemoryLanguagePreference implements LanguagePreference {
   void save(String code) => this.code = code;
 }
 
+class MemorySitePreferences implements SitePreferences {
+  ConsentChoice? choice = ConsentChoice.declined;
+  int sponsorClosed = 0;
+  int googleAdClosed = 0;
+
+  @override
+  ConsentChoice? consent() => choice;
+
+  @override
+  void saveConsent(ConsentChoice choice) => this.choice = choice;
+
+  @override
+  void closeSponsor() => sponsorClosed++;
+
+  @override
+  void closeGoogleAd() => googleAdClosed++;
+}
+
+class FakeAdFrames implements AdFrames {
+  final _states = StreamController<AdFrameState>.broadcast();
+  final List<Uri> loaded = [];
+
+  void report(AdFrameState state) => _states.add(state);
+
+  @override
+  Stream<AdFrameState> get states => _states.stream;
+
+  @override
+  Widget frame({
+    required Uri source,
+    required int width,
+    required int height,
+    required String title,
+  }) {
+    loaded.add(source);
+    return SizedBox(
+      key: ValueKey('ad-frame:$source'),
+      width: width.toDouble(),
+      height: height.toDouble(),
+      child: Semantics(label: title, child: const SizedBox.expand()),
+    );
+  }
+}
+
 class FakeBrowser {
   final picker = FakeFilePicker();
   final drop = FakeDropTarget();
   final saver = FakeFileSaver();
   final links = FakeLinkOpener();
   final language = MemoryLanguagePreference();
+  final site = MemorySitePreferences();
+  final ads = FakeAdFrames();
 
   BrowserServices get services => BrowserServices(
     filePicker: picker,
@@ -308,5 +412,7 @@ class FakeBrowser {
     fileSaver: saver,
     linkOpener: links,
     languagePreference: language,
+    sitePreferences: site,
+    adFrames: ads,
   );
 }

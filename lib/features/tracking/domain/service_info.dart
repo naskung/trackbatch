@@ -1,8 +1,26 @@
 import 'package:equatable/equatable.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/features/site/domain/site_info.dart';
 
 int _int(Map<String, Object?> json, String key) =>
     (json[key] as num?)?.toInt() ?? 0;
+
+enum MeteredSource { free, credits }
+
+class AccountInfo extends Equatable {
+  const AccountInfo({required this.signedIn, required this.credits});
+
+  factory AccountInfo.fromJson(Map<String, Object?> json) => AccountInfo(
+    signedIn: json['signedIn'] == true,
+    credits: _int(json, 'credits'),
+  );
+
+  final bool signedIn;
+  final int credits;
+
+  @override
+  List<Object?> get props => [signedIn, credits];
+}
 
 class MeteredQuota extends Equatable {
   const MeteredQuota({
@@ -13,6 +31,7 @@ class MeteredQuota extends Equatable {
     required this.clientLimit,
     required this.clientUsedToday,
     required this.available,
+    this.source = MeteredSource.free,
   });
 
   factory MeteredQuota.fromJson(Map<String, Object?> json) => MeteredQuota(
@@ -23,6 +42,10 @@ class MeteredQuota extends Equatable {
     clientLimit: _int(json, 'clientLimit'),
     clientUsedToday: _int(json, 'clientUsedToday'),
     available: _int(json, 'available'),
+    source:
+        json['source'] == 'credits'
+            ? MeteredSource.credits
+            : MeteredSource.free,
   );
 
   final int monthlyLimit;
@@ -32,6 +55,7 @@ class MeteredQuota extends Equatable {
   final int clientLimit;
   final int clientUsedToday;
   final int available;
+  final MeteredSource source;
 
   @override
   List<Object?> get props => [
@@ -42,6 +66,7 @@ class MeteredQuota extends Equatable {
     clientLimit,
     clientUsedToday,
     available,
+    source,
   ];
 }
 
@@ -52,9 +77,10 @@ class QuotaInfo extends Equatable {
     required this.clientLimit,
     required this.clientUsedToday,
     this.metered,
+    this.account,
   });
 
-  factory QuotaInfo.fromJson(Map<String, Object?> json) {
+  factory QuotaInfo.fromJson(Map<String, Object?> json, {Object? account}) {
     final metered = json['metered'];
     return QuotaInfo(
       dailyLimit: _int(json, 'dailyLimit'),
@@ -65,6 +91,10 @@ class QuotaInfo extends Equatable {
           metered is Map<String, Object?>
               ? MeteredQuota.fromJson(metered)
               : null,
+      account:
+          account is Map<String, Object?>
+              ? AccountInfo.fromJson(account)
+              : null,
     );
   }
 
@@ -73,8 +103,14 @@ class QuotaInfo extends Equatable {
   final int clientLimit;
   final int clientUsedToday;
   final MeteredQuota? metered;
+  final AccountInfo? account;
 
   int get meteredAvailable => metered?.available ?? 0;
+
+  bool get usingCredits => metered?.source == MeteredSource.credits;
+
+  bool get freeMeteredOff =>
+      metered != null && metered!.monthlyLimit == 0 && !usingCredits;
 
   @override
   List<Object?> get props => [
@@ -83,6 +119,7 @@ class QuotaInfo extends Equatable {
     clientLimit,
     clientUsedToday,
     metered,
+    account,
   ];
 }
 
@@ -95,6 +132,7 @@ class ServiceInfo extends Equatable {
     required this.availableCarriers,
     this.meteredCarriers = const {},
     this.quota,
+    this.site = const SiteInfo(),
   });
 
   factory ServiceInfo.fromJson(Map<String, Object?> json) {
@@ -117,7 +155,11 @@ class ServiceInfo extends Equatable {
       maxItemsPerRequest: (json['maxItemsPerRequest'] as num?)?.toInt() ?? 50,
       availableCarriers: available,
       meteredCarriers: metered,
-      quota: quota is Map<String, Object?> ? QuotaInfo.fromJson(quota) : null,
+      quota:
+          quota is Map<String, Object?>
+              ? QuotaInfo.fromJson(quota, account: json['account'])
+              : null,
+      site: SiteInfo.fromJson(json['site']),
     );
   }
 
@@ -126,6 +168,7 @@ class ServiceInfo extends Equatable {
   final Set<Carrier> availableCarriers;
   final Set<Carrier> meteredCarriers;
   final QuotaInfo? quota;
+  final SiteInfo site;
 
   bool canTrack(Carrier carrier) =>
       trackingConfigured && availableCarriers.contains(carrier);
@@ -155,5 +198,6 @@ class ServiceInfo extends Equatable {
     availableCarriers,
     meteredCarriers,
     quota,
+    site,
   ];
 }

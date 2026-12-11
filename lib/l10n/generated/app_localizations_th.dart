@@ -24,7 +24,139 @@ class AppLocalizationsTh extends AppLocalizations {
   String get languageLabel => 'ภาษา';
 
   @override
-  String get menuTooltip => 'เมนู';
+  String get navStart => 'เริ่มเช็กพัสดุ';
+
+  @override
+  String get navAccount => 'บัญชีของฉัน';
+
+  @override
+  String get navSignIn => 'เข้าสู่ระบบ';
+
+  @override
+  String get footerFree => 'ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก';
+
+  @override
+  String get footerSupport => 'ติดต่อ support';
+
+  @override
+  String footerSupportHours(String hours, String days) {
+    return 'เวลา $hours $days';
+  }
+
+  @override
+  String get supportDaysMonSat => 'วันจันทร์–เสาร์';
+
+  @override
+  String get supportDaysMonFri => 'วันจันทร์–ศุกร์';
+
+  @override
+  String get supportDaysEveryday => 'ทุกวัน';
+
+  @override
+  String footerOnline(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'ออนไลน์ตอนนี้ $countString คน';
+  }
+
+  @override
+  String footerVisitors(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'ผู้เข้าชมทั้งหมด $countString คน';
+  }
+
+  @override
+  String get footerCookies => 'ตั้งค่าคุกกี้';
+
+  @override
+  String get consentLabel => 'การยินยอมใช้คุกกี้';
+
+  @override
+  String get consentBody =>
+      'เว็บนี้ใช้คุกกี้และพื้นที่จัดเก็บในเบราว์เซอร์เพื่อจำภาษาที่คุณเลือก ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่เว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์';
+
+  @override
+  String get consentBodyAds =>
+      'เว็บนี้ใช้คุกกี้เพื่อจำภาษาที่คุณเลือก และให้ Google แสดงโฆษณาในหน้าเว็บ ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่จะไม่มีโฆษณาของ Google และเว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์';
+
+  @override
+  String get consentMore => 'อ่านรายละเอียด';
+
+  @override
+  String get consentAccept => 'ยอมรับ';
+
+  @override
+  String get consentDecline => 'ไม่ยอมรับ';
+
+  @override
+  String get chatTitle => 'แชทกับทีมงาน';
+
+  @override
+  String get chatOpen => 'แชทกับเรา';
+
+  @override
+  String get chatClose => 'ปิดแชท';
+
+  @override
+  String get chatNote =>
+      'พิมพ์คำถามได้เลย ทีมงานจะตอบในช่องนี้ อย่าส่งชื่อ ที่อยู่ เบอร์โทร หรือเลขพัสดุของลูกค้าในแชท';
+
+  @override
+  String chatHours(String days, String hours) {
+    return 'ทีมงานตอบ$days เวลา $hours';
+  }
+
+  @override
+  String get chatYou => 'คุณ';
+
+  @override
+  String get chatTeam => 'ทีมงาน';
+
+  @override
+  String get chatUnread => 'มีข้อความใหม่จากทีมงาน';
+
+  @override
+  String get chatErrorSend => 'ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง';
+
+  @override
+  String get chatErrorLimit => 'ส่งถี่เกินไป รอสักครู่แล้วส่งใหม่';
+
+  @override
+  String get chatErrorLong => 'ข้อความยาวได้ไม่เกิน 1,000 ตัวอักษร';
+
+  @override
+  String get chatErrorClosed => 'ปิดแชทชั่วคราว ติดต่อทางโทรศัพท์แทน';
+
+  @override
+  String get chatInputLabel => 'ข้อความถึงทีมงาน';
+
+  @override
+  String get chatPlaceholder => 'พิมพ์ข้อความ…';
+
+  @override
+  String get chatSend => 'ส่ง';
+
+  @override
+  String get adLabel => 'โฆษณา';
+
+  @override
+  String get adClose => 'ปิดโฆษณา';
+
+  @override
+  String get sponsorEmptyTitle => 'พื้นที่โฆษณา';
+
+  @override
+  String get sponsorEmptyBody => 'สนใจลงโฆษณากับเรา ติดต่อ support';
+
+  @override
+  String sponsorCall(String phone) {
+    return 'โทร $phone';
+  }
 
   @override
   String get dropZoneTitle => 'ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่';
@@ -201,6 +333,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get excelNoCarrierColumn => 'ไม่มีคอลัมน์ขนส่ง';
 
   @override
+  String get excelNameColumnLabel => 'คอลัมน์ชื่อผู้รับ';
+
+  @override
+  String get excelNoNameColumn => 'ไม่มีคอลัมน์ชื่อ';
+
+  @override
   String get excelNoColumnSelected => 'ยังไม่ได้เลือก';
 
   @override
@@ -357,7 +495,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'ค้นหาเลขพัสดุ';
+  String get searchHint => 'ค้นหาเลขพัสดุหรือชื่อผู้รับ';
 
   @override
   String get filterBillLabel => 'บิล';
@@ -410,6 +548,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get columnSource => 'ที่มา';
+
+  @override
+  String get columnNo => 'ลำดับ';
+
+  @override
+  String get columnRecipient => 'ชื่อผู้รับ';
 
   @override
   String get carrierFlash => 'Flash Express';
@@ -612,6 +756,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get detailSource => 'ที่มา';
 
   @override
+  String detailRecipient(String name) {
+    return 'ผู้รับ: $name';
+  }
+
+  @override
   String get detailCurrentStatus => 'สถานะปัจจุบัน';
 
   @override
@@ -725,6 +874,44 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sourceImageLabel => 'รูปภาพ';
 
   @override
+  String get sourceManualTitle => 'เลขที่พิมพ์เอง';
+
+  @override
+  String get sourceManualLabel => 'พิมพ์เอง';
+
+  @override
+  String get typedNumberTitle => 'เช็กเลขพัสดุ ไม่ต้องรู้ว่าขนส่งไหน';
+
+  @override
+  String get typedNumberHelp =>
+      'พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค';
+
+  @override
+  String get typedNumberHint => 'เช่น EF123456789TH';
+
+  @override
+  String get typedNumberButton => 'ค้นหา';
+
+  @override
+  String get typedNumberEmpty => 'พิมพ์เลขพัสดุก่อน';
+
+  @override
+  String typedNumberInvalid(String numbers) {
+    return '$numbers ไม่ใช่รูปแบบเลขพัสดุ (ตัวอักษรอังกฤษและตัวเลข 8–30 ตัว)';
+  }
+
+  @override
+  String typedNumbersAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เพิ่ม $count เลขในรายการแล้ว',
+      zero: 'เลขเหล่านี้อยู่ในรายการแล้ว',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sourceOcrPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -781,5 +968,38 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String ocrPageLimit(String fileName, int page) {
     return '$fileName: อ่านหน้าที่เป็นภาพได้สูงสุด $page หน้าต่อไฟล์ หน้าที่เหลือไม่ได้อ่าน แยกไฟล์แล้วเพิ่มใหม่';
+  }
+
+  @override
+  String meteredCreditsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ใช้เครดิตสมาชิกอยู่ เหลือ $count เครดิต',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredCreditsOnly =>
+      'การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม';
+
+  @override
+  String get meteredSignInButton => 'เข้าสู่ระบบเพื่อใช้เครดิต';
+
+  @override
+  String get meteredTopUpButton => 'เติมเครดิต';
+
+  @override
+  String get meteredAccountNewTab => 'เปิดในแท็บใหม่ รายการในหน้านี้ยังอยู่ครบ';
+
+  @override
+  String checkInSiteCreditHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ใช้ 1 เครดิต เหลือ $count เครดิต',
+    );
+    return '$_temp0';
   }
 }

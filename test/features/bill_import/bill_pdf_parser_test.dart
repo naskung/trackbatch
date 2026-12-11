@@ -39,6 +39,48 @@ void main() {
     expect(result.emptyPages, isEmpty);
   });
 
+  test('each record takes the recipient line printed above it', () {
+    final result = parser.parse(pdfFixtureText('synthetic_bill.pdf'));
+    expect(
+      {for (final p in result.parcels) p.trackingNumber: p.recipient},
+      {
+        'TH10001SYN0001': 'ลูกค้าทดสอบ 1',
+        'TH10002SYN0002': 'ลูกค้าทดสอบ 2',
+        'EF000000001TH': 'ลูกค้าทดสอบ 3',
+        'KEXSYN000000001': 'ลูกค้าทดสอบ 4',
+        'TH10004SYN0004': 'ลูกค้าทดสอบ 6',
+        'EF000000002TH': 'ลูกค้าทดสอบ 7',
+      },
+    );
+  });
+
+  test('recipients printed below the number belong to that record', () {
+    final result = parser.parse(
+      document([
+        [
+          item('1. TH10001SYN0001 FLASH', 10, 700),
+          item('Recipient: Test Customer A, Tel 0812345678', 10, 688),
+          item('2. EF000000001TH', 10, 670),
+          item('3. TH10002SYN0002 FLASH', 10, 650),
+          item('Recipient: Test Customer C', 10, 638),
+        ],
+      ]),
+    );
+    expect(
+      [for (final p in result.parcels) p.recipient],
+      ['Test Customer A', null, 'Test Customer C'],
+    );
+  });
+
+  test('bills without recipient lines leave names empty', () {
+    final result = parser.parse(
+      document([
+        [item('1. TH10001SYN0001 FLASH', 10, 700)],
+      ]),
+    );
+    expect(result.parcels.single.recipient, isNull);
+  });
+
   test('image-only PDF reports no text', () {
     final result = parser.parse(pdfFixtureText('scanned_bill.pdf'));
     expect(result.parcels, isEmpty);

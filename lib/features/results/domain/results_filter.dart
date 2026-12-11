@@ -5,6 +5,13 @@ import 'package:trackbatch/features/results/domain/result_row.dart';
 
 enum ResultsView { bySource, combined }
 
+final _numberQuery = RegExp(
+  r'^[A-Za-z0-9\s\-\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]+$',
+);
+final _spaces = RegExp(r'\s+');
+
+String foldName(String text) => text.toLowerCase().replaceAll(_spaces, '');
+
 class ResultsFilter extends Equatable {
   const ResultsFilter({
     this.query = '',
@@ -36,11 +43,18 @@ class ResultsFilter extends Equatable {
     if (group != null && row.group != group) {
       return false;
     }
-    final needle = normalizeTrackingNumber(query);
-    if (needle.isNotEmpty && !row.entry.trackingNumber.contains(needle)) {
-      return false;
+    final text = query.trim();
+    if (text.isEmpty) {
+      return true;
     }
-    return true;
+    final name = row.entry.recipient;
+    final nameMatches = name != null && foldName(name).contains(foldName(text));
+    if (!_numberQuery.hasMatch(text)) {
+      return nameMatches;
+    }
+    final number = normalizeTrackingNumber(text);
+    return nameMatches ||
+        (number.isNotEmpty && row.entry.trackingNumber.contains(number));
   }
 
   ResultsFilter copyWith({

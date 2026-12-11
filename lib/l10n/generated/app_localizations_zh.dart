@@ -24,7 +24,138 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageLabel => '语言';
 
   @override
-  String get menuTooltip => '菜单';
+  String get navStart => '开始查件';
+
+  @override
+  String get navAccount => '我的账户';
+
+  @override
+  String get navSignIn => '登录';
+
+  @override
+  String get footerFree => '在每日额度内免费使用，无需注册。';
+
+  @override
+  String get footerSupport => '客服：';
+
+  @override
+  String footerSupportHours(String hours, String days) {
+    return '$days $hours';
+  }
+
+  @override
+  String get supportDaysMonSat => '周一至周六';
+
+  @override
+  String get supportDaysMonFri => '周一至周五';
+
+  @override
+  String get supportDaysEveryday => '每天';
+
+  @override
+  String footerOnline(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '当前在线 $countString 人';
+  }
+
+  @override
+  String footerVisitors(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '累计访客 $countString 人';
+  }
+
+  @override
+  String get footerCookies => 'Cookie 设置';
+
+  @override
+  String get consentLabel => 'Cookie 同意';
+
+  @override
+  String get consentBody =>
+      '本站使用 Cookie 和浏览器存储来记住你选择的语言。如果拒绝，网站仍可正常使用，只是语言设置在关闭浏览器后就会失效。';
+
+  @override
+  String get consentBodyAds =>
+      '本站使用 Cookie 来记住你选择的语言，并允许 Google 在网站页面上展示广告。如果拒绝，网站仍可正常使用，但不会展示 Google 广告，语言设置在关闭浏览器后就会失效。';
+
+  @override
+  String get consentMore => '了解详情';
+
+  @override
+  String get consentAccept => '接受';
+
+  @override
+  String get consentDecline => '拒绝';
+
+  @override
+  String get chatTitle => '联系客服';
+
+  @override
+  String get chatOpen => '在线咨询';
+
+  @override
+  String get chatClose => '关闭聊天';
+
+  @override
+  String get chatNote => '直接提问即可，客服会在这里回复。请勿在聊天中发送客户姓名、地址、电话或单号。';
+
+  @override
+  String chatHours(String days, String hours) {
+    return '客服回复时间：$days $hours。';
+  }
+
+  @override
+  String get chatYou => '你';
+
+  @override
+  String get chatTeam => '客服';
+
+  @override
+  String get chatUnread => '客服有新消息';
+
+  @override
+  String get chatErrorSend => '消息发送失败，请重试。';
+
+  @override
+  String get chatErrorLimit => '发送太频繁，请稍后再试。';
+
+  @override
+  String get chatErrorLong => '消息不能超过 1,000 个字符。';
+
+  @override
+  String get chatErrorClosed => '聊天暂时关闭，请改用电话联系。';
+
+  @override
+  String get chatInputLabel => '发给客服的消息';
+
+  @override
+  String get chatPlaceholder => '输入消息…';
+
+  @override
+  String get chatSend => '发送';
+
+  @override
+  String get adLabel => '广告';
+
+  @override
+  String get adClose => '关闭广告';
+
+  @override
+  String get sponsorEmptyTitle => '广告位招租';
+
+  @override
+  String get sponsorEmptyBody => '想在这里投放广告？请联系客服。';
+
+  @override
+  String sponsorCall(String phone) {
+    return '电话 $phone';
+  }
 
   @override
   String get dropZoneTitle => '把 PDF、Excel 账单或账单照片拖到这里';
@@ -199,6 +330,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get excelNoCarrierColumn => '没有快递公司列';
 
   @override
+  String get excelNameColumnLabel => '收件人姓名列';
+
+  @override
+  String get excelNoNameColumn => '没有姓名列';
+
+  @override
   String get excelNoColumnSelected => '未选择';
 
   @override
@@ -347,7 +484,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get searchHint => '搜索单号';
+  String get searchHint => '搜索单号或收件人';
 
   @override
   String get filterBillLabel => '账单';
@@ -400,6 +537,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get columnSource => '来源';
+
+  @override
+  String get columnNo => '序号';
+
+  @override
+  String get columnRecipient => '收件人';
 
   @override
   String get carrierFlash => 'Flash Express';
@@ -596,6 +739,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get detailSource => '来源';
 
   @override
+  String detailRecipient(String name) {
+    return '收件人：$name';
+  }
+
+  @override
   String get detailCurrentStatus => '当前状态';
 
   @override
@@ -705,6 +853,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceImageLabel => '图片';
 
   @override
+  String get sourceManualTitle => '手动输入的单号';
+
+  @override
+  String get sourceManualLabel => '手动输入';
+
+  @override
+  String get typedNumberTitle => '查询单号，无需知道快递公司';
+
+  @override
+  String get typedNumberHelp => '输入或粘贴单号。系统根据单号格式判断快递公司，或交给查询服务识别。多个单号用逗号分隔。';
+
+  @override
+  String get typedNumberHint => '例如 EF123456789TH';
+
+  @override
+  String get typedNumberButton => '查询';
+
+  @override
+  String get typedNumberEmpty => '请先输入单号。';
+
+  @override
+  String typedNumberInvalid(String numbers) {
+    return '$numbers 不是有效的单号格式（8–30 位英文字母和数字）。';
+  }
+
+  @override
+  String typedNumbersAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 个单号加入列表',
+      zero: '这些单号已在列表中',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sourceOcrPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -759,5 +944,37 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String ocrPageLimit(String fileName, int page) {
     return '$fileName：每个文件最多识别 $page 个图片页面，其余页面未读取。请拆分文件后再添加。';
+  }
+
+  @override
+  String meteredCreditsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在使用会员点数，剩余 $count 点',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredCreditsOnly => '在本站查询民营快递需使用会员点数，“打开快递官网”仍然免费。';
+
+  @override
+  String get meteredSignInButton => '登录以使用点数';
+
+  @override
+  String get meteredTopUpButton => '充值点数';
+
+  @override
+  String get meteredAccountNewTab => '在新标签页打开，本页列表会保留。';
+
+  @override
+  String checkInSiteCreditHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '使用 1 点，剩余 $count 点。',
+    );
+    return '$_temp0';
   }
 }

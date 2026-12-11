@@ -21,6 +21,9 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
        super(const TrackingCheckState()) {
     on<TrackingCheckRequested>(_onCheck, transformer: droppable());
     on<TrackingResultsCleared>(_onCleared);
+    on<TrackingQuotaRefreshed>(
+      (event, emit) => emit(state.copyWith(quota: event.quota)),
+    );
   }
 
   static const maxBatchSize = 10;

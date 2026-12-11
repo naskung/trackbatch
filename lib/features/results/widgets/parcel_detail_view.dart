@@ -5,6 +5,7 @@ import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
@@ -26,6 +27,8 @@ class ParcelDetailView extends StatelessWidget {
     required this.onClose,
     this.checkOption = CheckOption.checkAll,
     this.meteredAvailable = 0,
+    this.usingCredits = false,
+    this.freeMeteredOff = false,
     this.onCheckInSite,
   });
 
@@ -38,6 +41,8 @@ class ParcelDetailView extends StatelessWidget {
   final VoidCallback onClose;
   final CheckOption checkOption;
   final int meteredAvailable;
+  final bool usingCredits;
+  final bool freeMeteredOff;
   final VoidCallback? onCheckInSite;
 
   @override
@@ -50,10 +55,10 @@ class ParcelDetailView extends StatelessWidget {
     final events = result?.events ?? const <TrackingEvent>[];
     final checkedAt = result?.checkedAt;
     final source = [
-      row.source.fileName,
-      if (row.source.sheetName != null) row.source.sheetName!,
+      l10n.sourceName(row.source),
       l10n.rowOrigin(row),
     ].where((part) => part.isNotEmpty).join(' · ');
+    final recipient = entry.recipient;
     final photo = EntryPhoto.of(entry, row.source.imageOfPage(entry.page));
 
     return Column(
@@ -88,6 +93,14 @@ class ParcelDetailView extends StatelessWidget {
             ),
           ],
         ),
+        if (recipient != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: SelectableText(
+              l10n.detailRecipient(recipient),
+              style: textTheme.bodyMedium,
+            ),
+          ),
         const SizedBox(height: AppSpacing.sm),
         Text('${l10n.detailSource}: $source', style: textTheme.bodySmall),
         if (row.duplicateCount > 1)
@@ -143,7 +156,8 @@ class ParcelDetailView extends StatelessWidget {
           Text(switch (checkOption) {
             CheckOption.checkAll => l10n.detailNotCheckedYet,
             CheckOption.inSite => l10n.detailNotCheckedMetered,
-            CheckOption.inSiteUsedUp => l10n.meteredUsedUp,
+            CheckOption.inSiteUsedUp =>
+              freeMeteredOff ? l10n.meteredCreditsOnly : l10n.meteredUsedUp,
             CheckOption.carrierSiteOnly => l10n.detailNotCheckedLinkOnly,
           }, style: textTheme.bodySmall),
         ],
@@ -178,7 +192,9 @@ class ParcelDetailView extends StatelessWidget {
                 onPressed: onCheckInSite,
               ),
               Text(
-                l10n.checkInSiteHint(meteredAvailable),
+                usingCredits
+                    ? l10n.checkInSiteCreditHint(meteredAvailable)
+                    : l10n.checkInSiteHint(meteredAvailable),
                 style: textTheme.bodySmall,
               ),
             ],

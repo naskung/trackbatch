@@ -15,10 +15,14 @@ class ExportWorkbookBuilder {
     return [
       for (final source in sources)
         switch (source.kind) {
-          SourceKind.pdf || SourceKind.image => _pdfSheet(source, [
-            for (final row in rows)
-              if (row.source.id == source.id) row,
-          ], labels),
+          SourceKind.pdf || SourceKind.image || SourceKind.manual => _pdfSheet(
+            source,
+            [
+              for (final row in rows)
+                if (row.source.id == source.id) row,
+            ],
+            labels,
+          ),
           SourceKind.excel => _excelSheet(source, [
             for (final row in rows)
               if (row.source.id == source.id) row,
@@ -61,10 +65,15 @@ class ExportWorkbookBuilder {
     List<ResultRow> rows,
     ExportLabels labels,
   ) {
+    final bill =
+        source.kind == SourceKind.manual
+            ? labels.manualSource
+            : source.fileName;
     final header = [
       for (final text in [
         labels.number,
         labels.trackingNumber,
+        labels.recipient,
         labels.carrier,
         labels.billLabel,
         labels.bill,
@@ -80,19 +89,23 @@ class ExportWorkbookBuilder {
       body.add([
         XlsxOutCell.number(index + 1),
         XlsxOutCell.text(row.entry.trackingNumber),
+        XlsxOutCell.text(row.entry.recipient ?? ''),
         XlsxOutCell.text(
           labels.carrierName(row.carrier, row.entry.carrierLabel),
         ),
         XlsxOutCell.text(row.entry.carrierLabel ?? ''),
-        XlsxOutCell.text(source.fileName),
+        XlsxOutCell.text(bill),
         page == null ? null : XlsxOutCell.number(page),
         ..._statusCells(row, labels),
       ]);
     }
     return XlsxOutSheet(
-      name: _baseName(source.fileName),
+      name:
+          source.kind == SourceKind.manual
+              ? labels.manualSource
+              : _baseName(source.fileName),
       rows: [header, ...body],
-      columnWidths: const [7, 22, 16, 14, 24, 7, 18, 40, 18, 18, 30],
+      columnWidths: const [7, 22, 24, 16, 14, 24, 7, 18, 40, 18, 18, 30],
       frozenRows: 1,
     );
   }

@@ -1,17 +1,26 @@
+import crypto from "node:crypto";
 import http from "node:http";
 
-function readJson(request) {
+function readBody(request) {
   return new Promise((resolve, reject) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
-    request.on("end", () => {
-      try {
-        resolve(body ? JSON.parse(body) : null);
-      } catch (error) {
-        reject(error);
-      }
-    });
+    request.on("end", () => resolve(body));
+    request.on("error", reject);
   });
+}
+
+function parseJson(raw) {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function redirect(response, location) {
+  response.writeHead(302, { Location: location });
+  response.end();
 }
 
 function send(response, status, payload) {
@@ -19,8 +28,60 @@ function send(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
-export function startMockProviders({ port = 0 } = {}) {
-  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [] };
+export const stripeWebhookSecret = "whsec_e2e_mock";
+
+const mockGpt = `(function () {
+  var tag = window.googletag || { cmd: [] };
+  var queued = tag.cmd || [];
+  var slots = [];
+  var listeners = [];
+  var pubads = {
+    setPrivacySettings: function (settings) {
+      window.e2eNonPersonalized = Boolean(settings && settings.nonPersonalizedAds);
+      return pubads;
+    },
+    addEventListener: function (name, listener) {
+      if (name === "slotRenderEnded") {
+        listeners.push(listener);
+      }
+      return pubads;
+    },
+    collapseEmptyDivs: function () { return pubads; },
+    enableLazyLoad: function () { return pubads; },
+  };
+  tag.pubads = function () { return pubads; };
+  tag.defineSlot = function (unit, sizes, id) {
+    var slot = { unit: unit, sizes: sizes, id: id };
+    slot.addService = function () { return slot; };
+    slot.defineSizeMapping = function () { return slot; };
+    slots.push(slot);
+    return slot;
+  };
+  tag.enableServices = function () {};
+  tag.display = function (id) {
+    var slot = slots.filter(function (item) { return item.id === id; })[0];
+    var empty = /empty/.test(slot.unit);
+    if (!empty) {
+      var box = document.getElementById(id);
+      box.textContent = "E2E Google ad " + slot.sizes[0].join("x");
+      box.style.background = "#fde68a";
+      box.style.width = slot.sizes[0][0] + "px";
+      box.style.height = slot.sizes[0][1] + "px";
+    }
+    setTimeout(function () {
+      listeners.forEach(function (listener) { listener({ slot: slot, isEmpty: empty }); });
+    }, 50);
+  };
+  tag.cmd = { push: function (fn) { fn(); } };
+  window.googletag = tag;
+  queued.forEach(function (fn) { fn(); });
+})();
+`;
+
+export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } = {}) {
+  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [], googleTokens: 0, stripeSessions: [], stripeWebhooks: [], gpt: [] };
+  const googleCodes = new Map();
+  const stripeSessions = new Map();
   const flashKey = 100235;
   const jtKey = 100271;
   const detect = (ref) => ref.carrier ?? (ref.number.startsWith("TH") ? flashKey : jtKey);
@@ -38,7 +99,74 @@ export function startMockProviders({ port = 0 } = {}) {
 
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
-    const body = await readJson(request).catch(() => null);
+    const raw = await readBody(request).catch(() => "");
+    const body = parseJson(raw);
+    const self = `http://127.0.0.1:${server.address().port}`;
+
+    if (url.pathname === "/gpt.js") {
+      calls.gpt.push({ url: request.url, referer: request.headers.referer ?? "" });
+      response.writeHead(200, { "Content-Type": "text/javascript", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
+      return response.end(mockGpt);
+    }
+    if (url.pathname === "/google/auth") {
+      const q = url.searchParams;
+      const code = crypto.randomBytes(12).toString("hex");
+      googleCodes.set(code, { nonce: q.get("nonce"), challenge: q.get("code_challenge"), clientId: q.get("client_id"), redirect: q.get("redirect_uri") });
+      const target = new URL(q.get("redirect_uri"));
+      target.searchParams.set("code", code);
+      target.searchParams.set("state", q.get("state"));
+      return redirect(response, target.toString());
+    }
+    if (url.pathname === "/google/token" && request.method === "POST") {
+      const form = new URLSearchParams(raw);
+      const entry = googleCodes.get(form.get("code"));
+      googleCodes.delete(form.get("code"));
+      const challenge = crypto.createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
+      if (!entry || challenge !== entry.challenge || form.get("redirect_uri") !== entry.redirect || form.get("client_id") !== entry.clientId) {
+        return send(response, 400, { error: "invalid_grant" });
+      }
+      calls.googleTokens++;
+      const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+      const claims = { iss: "https://accounts.google.com", aud: entry.clientId, sub: googleSubject, exp: Math.floor(Date.now() / 1000) + 3600, nonce: entry.nonce };
+      return send(response, 200, { id_token: `${part({ alg: "RS256" })}.${part(claims)}.mock-signature`, token_type: "Bearer" });
+    }
+    if (url.pathname === "/stripe/v1/checkout/sessions" && request.method === "POST") {
+      if (request.headers.authorization !== "Bearer sk_test_e2e") {
+        return send(response, 401, { error: { message: "bad key" } });
+      }
+      const form = new URLSearchParams(raw);
+      const id = `cs_e2e_${crypto.randomBytes(6).toString("hex")}`;
+      const session = {
+        ref: form.get("client_reference_id"),
+        amount: Number(form.get("line_items[0][price_data][unit_amount]")),
+        currency: form.get("line_items[0][price_data][currency]"),
+        method: form.get("payment_method_types[0]"),
+        success: form.get("success_url"),
+      };
+      stripeSessions.set(id, session);
+      calls.stripeSessions.push(session);
+      return send(response, 200, { id, url: `${self}/stripe/pay/${id}` });
+    }
+    if (url.pathname.startsWith("/stripe/pay/")) {
+      const id = url.pathname.split("/").pop();
+      const session = stripeSessions.get(id);
+      if (!session) {
+        return send(response, 404, { message: "unknown session" });
+      }
+      const payload = JSON.stringify({
+        type: "checkout.session.completed",
+        data: { object: { id, client_reference_id: session.ref, payment_status: "paid", amount_total: session.amount, currency: session.currency } },
+      });
+      const t = Math.floor(Date.now() / 1000);
+      const signature = crypto.createHmac("sha256", stripeWebhookSecret).update(`${t}.${payload}`).digest("hex");
+      const delivered = await fetch(`${new URL(session.success).origin}/webhooks/stripe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${t},v1=${signature}` },
+        body: payload,
+      });
+      calls.stripeWebhooks.push(delivered.status);
+      return redirect(response, session.success);
+    }
 
     if (url.pathname === "/post/api/v1/authenticate/token") {
       return send(response, 200, { expire: "2099-12-31 00:00:00+07:00", token: "mock-access-token" });
@@ -118,7 +246,7 @@ export function startMockProviders({ port = 0 } = {}) {
 
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () => {
-      resolve({ port: server.address().port, calls, close: () => new Promise((done) => server.close(done)) });
+      resolve({ port: server.address().port, calls, registered, close: () => new Promise((done) => server.close(done)) });
     });
   });
 }

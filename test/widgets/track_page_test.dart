@@ -4,6 +4,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
 import 'package:trackbatch/shared/widgets/composites/photo_snippet.dart';
@@ -65,17 +66,14 @@ Future<void> importFiles(
   await tapVisible(tester, find.text(pickLabel));
 }
 
-Future<void> openSitePage(
-  WidgetTester tester,
-  AppLocalizations l10n,
-  String label, {
-  required bool desktop,
-}) async {
-  if (!desktop) {
-    await tester.tap(find.byTooltip(l10n.menuTooltip));
-    await tester.pumpAndSettle();
-  }
-  await tester.tap(find.text(label).last);
+Future<void> openSitePage(WidgetTester tester, String label) async {
+  final link = find.descendant(
+    of: find.byType(SiteHeader),
+    matching: find.text(label),
+  );
+  await tester.ensureVisible(link);
+  await tester.pumpAndSettle();
+  await tester.tap(link);
   await tester.pumpAndSettle();
 }
 
@@ -246,6 +244,7 @@ void main() {
           'synthetic_bill.pdf',
         ], l10n.pickFilesButton);
 
+        await reveal(tester, find.text(l10n.meteredSectionTitle(4)));
         expect(find.text(l10n.meteredSectionTitle(4)), findsOneWidget);
         expect(find.text(l10n.meteredAvailableToday(3)), findsOneWidget);
         await tapVisible(tester, find.text(l10n.checkAllButton(2)));
@@ -303,6 +302,146 @@ void main() {
       },
     );
   }
+
+  ServiceInfo memberInfo({
+    required bool signedIn,
+    required int credits,
+    required int available,
+    int monthlyLimit = 200,
+    bool usingCredits = false,
+  }) => ServiceInfo(
+    trackingConfigured: true,
+    maxItemsPerRequest: 50,
+    availableCarriers: meteredExceptPost.availableCarriers,
+    meteredCarriers: meteredExceptPost.meteredCarriers,
+    quota: QuotaInfo(
+      dailyLimit: 1000,
+      usedToday: 0,
+      clientLimit: 300,
+      clientUsedToday: 0,
+      metered: MeteredQuota(
+        monthlyLimit: monthlyLimit,
+        usedThisMonth: 0,
+        todayLimit: 10,
+        usedToday: 0,
+        clientLimit: 20,
+        clientUsedToday: 0,
+        available: available,
+        source: usingCredits ? MeteredSource.credits : MeteredSource.free,
+      ),
+      account: AccountInfo(signedIn: signedIn, credits: credits),
+    ),
+  );
+
+  Future<void> resumeTab(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  for (final (label, size) in [
+    ('mobile', mobileSize),
+    ('desktop', desktopSize),
+  ]) {
+    testWidgets('members spend credits and top up in a new tab on $label', (
+      tester,
+    ) async {
+      final browser = FakeBrowser();
+      final repository = FakeTrackingRepository(
+        info: memberInfo(
+          signedIn: true,
+          credits: 5,
+          available: 5,
+          usingCredits: true,
+        ),
+        meteredAvailable: 5,
+        spendCredits: true,
+      );
+      await pumpTrackApp(
+        tester,
+        browser: browser,
+        repository: repository,
+        size: size,
+      );
+      final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+      await importFiles(tester, browser, [
+        'synthetic_bill.pdf',
+      ], l10n.pickFilesButton);
+
+      await reveal(tester, find.text(l10n.meteredCreditsLeft(5)));
+      expect(find.text(l10n.meteredAvailableToday(5)), findsNothing);
+      expect(find.text(l10n.meteredAccountNewTab), findsOneWidget);
+      await tapVisible(tester, find.text(l10n.meteredTopUpButton));
+      final opened = browser.links.opened.single;
+      expect(opened.path, '/account');
+      expect(opened.fragment, 'topup');
+
+      await tapVisible(tester, find.text('KEXSYN000000001'));
+      expect(find.text(l10n.checkInSiteCreditHint(5)), findsOneWidget);
+      await tester.tap(find.text(l10n.checkInSiteButton));
+      await tester.pumpAndSettle();
+      expect(repository.requests.last, const [
+        TrackingKey(Carrier.kex, 'KEXSYN000000001'),
+      ]);
+      await tester.tap(find.byTooltip(l10n.closeButton).last);
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text(l10n.meteredCreditsLeft(4)));
+
+      repository.info = memberInfo(
+        signedIn: true,
+        credits: 104,
+        available: 104,
+        usingCredits: true,
+      );
+      await resumeTab(tester);
+      await reveal(tester, find.text(l10n.meteredCreditsLeft(104)));
+      expect(find.text(l10n.checkMeteredButton(3)), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'without free in-site checks, visitors are asked to sign in for credits',
+    (tester) async {
+      final browser = FakeBrowser();
+      final repository = FakeTrackingRepository(
+        info: memberInfo(
+          signedIn: false,
+          credits: 0,
+          available: 0,
+          monthlyLimit: 0,
+        ),
+        meteredAvailable: 0,
+      );
+      await pumpTrackApp(
+        tester,
+        browser: browser,
+        repository: repository,
+        size: mobileSize,
+      );
+      final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+      await importFiles(tester, browser, [
+        'synthetic_bill.pdf',
+      ], l10n.pickFilesButton);
+
+      await reveal(tester, find.text(l10n.meteredCreditsOnly));
+      expect(find.text(l10n.meteredUsedUp), findsNothing);
+      expect(find.text(l10n.checkMeteredButton(4)), findsNothing);
+      await tapVisible(tester, find.text(l10n.meteredSignInButton));
+      final opened = browser.links.opened.single;
+      expect(opened.path, '/account');
+      expect(opened.fragment, isEmpty);
+
+      await tapVisible(tester, find.text('KEXSYN000000001'));
+      expect(find.text(l10n.meteredCreditsOnly), findsWidgets);
+      expect(find.text(l10n.checkInSiteButton), findsNothing);
+    },
+  );
 
   testWidgets('dropped files are imported and filters narrow the list', (
     tester,
@@ -410,7 +549,6 @@ void main() {
     testWidgets(
       'site pages open in the same tab and ask before leaving loaded bills on $label',
       (tester) async {
-        final desktop = size == desktopSize;
         final browser = FakeBrowser();
         await pumpTrackApp(
           tester,
@@ -420,25 +558,135 @@ void main() {
         );
         final l10n = lookupAppLocalizations(AppLanguage.th.locale);
 
-        await openSitePage(tester, l10n, l10n.navGuide, desktop: desktop);
+        await openSitePage(tester, l10n.navGuide);
         expect(find.text(l10n.leavePageConfirmTitle), findsNothing);
         expect(browser.links.navigated, [Uri.base.resolve('/guide')]);
 
         await importFiles(tester, browser, [
           'synthetic_bill.pdf',
         ], l10n.pickFilesButton);
-        await openSitePage(tester, l10n, l10n.navHome, desktop: desktop);
+        await openSitePage(tester, l10n.navHome);
         expect(find.text(l10n.leavePageConfirmTitle), findsOneWidget);
         await tester.tap(find.text(l10n.cancelButton).last);
         await tester.pumpAndSettle();
         expect(browser.links.navigated, hasLength(1));
         expect(find.text(l10n.sectionBills), findsOneWidget);
 
-        await openSitePage(tester, l10n, l10n.navPrivacy, desktop: desktop);
+        await openSitePage(tester, l10n.navPrivacy);
         await tester.tap(find.text(l10n.leavePageButton));
         await tester.pumpAndSettle();
         expect(browser.links.navigated.last, Uri.base.resolve('/privacy'));
         expect(browser.links.opened, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final (label, size) in [
+    ('mobile', mobileSize),
+    ('desktop', desktopSize),
+  ]) {
+    testWidgets(
+      'rows show their order and recipient, and search finds names on $label',
+      (tester) async {
+        final desktop = size == desktopSize;
+        final browser = FakeBrowser();
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: FakeTrackingRepository(info: notConfigured),
+          size: size,
+        );
+        final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+        await importFiles(tester, browser, [
+          'synthetic_bill.pdf',
+        ], l10n.pickFilesButton);
+
+        await reveal(tester, find.text('ลูกค้าทดสอบ 1'));
+        if (desktop) {
+          expect(find.text(l10n.columnNo), findsOneWidget);
+          expect(find.text(l10n.columnRecipient), findsOneWidget);
+        } else {
+          expect(find.text('1.'), findsOneWidget);
+        }
+
+        final search = find.widgetWithText(TextField, l10n.searchHint);
+        await reveal(tester, search);
+        await tester.enterText(search, 'ลูกค้า ทดสอบ 2');
+        await tester.pumpAndSettle();
+        await reveal(tester, find.text('TH10002SYN0002'));
+        expect(find.text('TH10001SYN0001'), findsNothing);
+        expect(find.text('ลูกค้าทดสอบ 1'), findsNothing);
+        if (!desktop) {
+          expect(find.text('2.'), findsOneWidget);
+        }
+
+        await tapVisible(tester, find.text('TH10002SYN0002'));
+        expect(
+          find.text(l10n.detailRecipient('ลูกค้าทดสอบ 2')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byTooltip(l10n.closeButton).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'a typed number is looked up without a bill or a carrier on $label',
+      (tester) async {
+        final browser = FakeBrowser();
+        final repository = FakeTrackingRepository(
+          info: meteredExceptPost,
+          meteredAvailable: 3,
+        );
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: repository,
+          size: size,
+        );
+        final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+        final field = find.widgetWithText(TextField, l10n.typedNumberHint);
+        final lookUp = find.text(l10n.typedNumberButton);
+
+        await reveal(tester, field);
+        await tester.enterText(field, 'abc');
+        await tapVisible(tester, lookUp);
+        expect(find.text(l10n.typedNumberInvalid('ABC')), findsOneWidget);
+        expect(repository.requests, isEmpty);
+
+        await tester.enterText(field, ' ef000000009th ');
+        await tapVisible(tester, lookUp);
+        expect(repository.requests.single, const [
+          TrackingKey(Carrier.thailandPost, 'EF000000009TH'),
+        ]);
+        expect(find.text('EF000000009TH'), findsWidgets);
+        expect(find.text(l10n.detailTimeline), findsOneWidget);
+        expect(find.textContaining(l10n.sourceManualTitle), findsWidgets);
+        await tester.tap(find.byTooltip(l10n.closeButton).last);
+        await tester.pumpAndSettle();
+
+        await reveal(tester, field);
+        await tester.enterText(field, 'KEXSYN000000009');
+        await tapVisible(tester, lookUp);
+        expect(repository.requests, hasLength(1));
+        expect(find.text(l10n.detailNotCheckedMetered), findsOneWidget);
+        await tester.tap(find.text(l10n.checkInSiteButton));
+        await tester.pumpAndSettle();
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.other, 'KEXSYN000000009'),
+        ]);
+        await tester.tap(find.byTooltip(l10n.closeButton).last);
+        await tester.pumpAndSettle();
+
+        await reveal(tester, field);
+        await tester.enterText(field, 'EF000000009TH, KEXSYN000000009');
+        await tapVisible(tester, lookUp);
+        expect(find.text(l10n.typedNumbersAdded(0)), findsOneWidget);
+        expect(repository.requests, hasLength(2));
+        await reveal(tester, find.text(l10n.sourceManualTitle));
+        expect(find.text(l10n.sourceManualTitle), findsWidgets);
         expect(tester.takeException(), isNull);
       },
     );

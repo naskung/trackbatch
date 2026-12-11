@@ -5,7 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
-import { startMockProviders } from "./mock_providers.mjs";
+import { startMockProviders, stripeWebhookSecret } from "./mock_providers.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -57,6 +57,8 @@ async function freePort() {
 
 async function startServer(name, env = {}) {
   const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  const extra = typeof env === "function" ? env(base) : env;
   const dbPath = path.join(out, `${name}.db`);
   await rm(dbPath, { force: true });
   const binary = path.join(out, process.platform === "win32" ? "server.exe" : "server");
@@ -71,13 +73,12 @@ async function startServer(name, env = {}) {
       FLUTTER_WEB_DIR: webDir,
       RATE_LIMIT_PER_MINUTE: "600",
       RATE_LIMIT_BURST: "100",
-      ...env,
+      ...extra,
     },
   });
   let log = "";
   child.stdout.on("data", (chunk) => (log += chunk));
   child.stderr.on("data", (chunk) => (log += chunk));
-  const base = `http://127.0.0.1:${port}`;
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
       if ((await fetch(`${base}/healthz`)).ok) {
@@ -86,7 +87,7 @@ async function startServer(name, env = {}) {
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  return { base, log: () => log, stop: () => child.kill() };
+  return { base, dbPath, log: () => log, stop: () => child.kill() };
 }
 
 async function scenario(name, run) {
@@ -112,7 +113,7 @@ function assert(condition, message) {
 
 async function semanticsText(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll("flt-semantics, [role], input")]
+    [...document.querySelectorAll("flt-semantics, [role], input, flt-semantics-host a")]
       .map((element) => `${element.getAttribute("aria-label") || ""}\n${element.getAttribute("placeholder") || ""}`)
       .join("\n") + "\n" + (document.querySelector("flt-semantics-host")?.innerText || ""),
   );
@@ -129,7 +130,7 @@ async function waitForText(page, text, timeout = 30000) {
   throw new Error(`timed out waiting for "${text}"`);
 }
 
-async function findNode(page, text, { exact = false, selector = "flt-semantics, [role], input" } = {}) {
+async function findNode(page, text, { exact = false, selector = "flt-semantics, [role], input, flt-semantics-host a" } = {}) {
   return page.evaluateHandle(
     (wanted, exactMatch, query) => {
       const candidates = [...document.querySelectorAll(query)];
@@ -154,24 +155,36 @@ async function findNode(page, text, { exact = false, selector = "flt-semantics, 
 
 async function click(page, text, options) {
   const deadline = Date.now() + 20000;
+  let direction = 400;
+  let lastPosition = -1;
   while (Date.now() < deadline) {
     const handle = await findNode(page, text, options);
     const element = handle.asElement();
+    let delta = direction;
     if (element) {
       await element.evaluate((node) => node.scrollIntoView({ block: "center" }));
       const box = await element.boundingBox();
       if (box && box.height > 0) {
-        try {
-          await element.click();
-        } catch {
-          await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const middle = box.y + box.height / 2;
+        if (middle >= 0 && middle <= page.viewport().height) {
+          try {
+            await element.click();
+          } catch {
+            await page.mouse.click(box.x + box.width / 2, middle);
+          }
+          return;
         }
-        return;
+        delta = middle < 0 ? -400 : 400;
       }
     }
-    await scroll(page, 400);
+    await scroll(page, delta);
+    const position = await page.evaluate(() => document.querySelector("flt-semantics-host")?.innerText.length ?? 0);
+    if (!element && position === lastPosition) {
+      direction = -direction;
+    }
+    lastPosition = position;
   }
-  const seen = await page.evaluate((wanted) => [...document.querySelectorAll("flt-semantics, [role], input")]
+  const seen = await page.evaluate((wanted) => [...document.querySelectorAll("flt-semantics, [role], input, flt-semantics-host a")]
     .filter((element) => (element.getAttribute("aria-label") || element.getAttribute("placeholder") || element.textContent || "").includes(wanted))
     .map((element) => `${element.tagName} ${JSON.stringify(element.getBoundingClientRect())} ${(element.getAttribute("aria-label") || "").slice(0, 60)}`)
     .join(" || "), text);
@@ -188,7 +201,7 @@ async function scroll(page, deltaY) {
 async function typeInto(page, label, value) {
   const modifier = process.platform === "darwin" ? "Meta" : "Control";
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const element = (await findNode(page, label, { selector: "input" })).asElement();
+    const element = (await findNode(page, label, { selector: "input, textarea" })).asElement();
     if (!element) {
       await scroll(page, -400);
       continue;
@@ -200,7 +213,7 @@ async function typeInto(page, label, value) {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
-    const focused = await page.evaluate(() => document.activeElement?.tagName === "INPUT");
+    const focused = await page.evaluate(() => ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName));
     if (!focused) {
       await element.evaluate((node) => node.focus());
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -212,7 +225,7 @@ async function typeInto(page, label, value) {
     await page.keyboard.type(value);
     await new Promise((resolve) => setTimeout(resolve, 500));
     const applied = await page.evaluate(
-      (wanted) => [...document.querySelectorAll("input")].some((input) => input.value === wanted),
+      (wanted) => [...document.querySelectorAll("input, textarea")].some((input) => input.value === wanted),
       value,
     );
     if (applied) {
@@ -222,14 +235,22 @@ async function typeInto(page, label, value) {
   throw new Error(`could not type into "${label}"`);
 }
 
-async function openTrack(browser, base, { lang = "th", viewport = "desktop", path: route = "/track/" } = {}) {
-  const page = await browser.newPage();
+async function openTrack(browser, base, { lang = "th", viewport = "desktop", path: route = "/track/", context, consent = "declined", cookies = {} } = {}) {
+  const page = await (context ?? browser).newPage();
   await page.setViewport(viewports[viewport]);
   const host = new URL(base).hostname;
   await page.setCookie({ name: "tb_lang", value: lang, domain: host, path: "/" });
+  if (consent) {
+    await page.setCookie({ name: "tb_consent", value: consent, domain: host, path: "/" });
+  }
+  for (const [name, value] of Object.entries(cookies)) {
+    await page.setCookie({ name, value, domain: host, path: "/" });
+  }
   const requests = [];
   const errors = [];
-  page.on("request", (request) => requests.push({ url: request.url(), method: request.method(), body: request.postData() }));
+  page.on("request", (request) =>
+    requests.push({ url: request.url(), method: request.method(), body: request.postData(), main: request.frame() === page.mainFrame() }),
+  );
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -252,7 +273,7 @@ async function upload(page, buttonLabel, files) {
       return;
     } catch (error) {
       if (attempt === 4) {
-        throw error;
+        throw new Error(`upload with "${buttonLabel}": ${error.message}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
@@ -307,7 +328,9 @@ function inspectWorkbook(file) {
 
 function assertPrivacy(requests, numbers) {
   for (const request of requests) {
-    assert(!/doubleclick|googlesyndication|gpt\.js|\/static\/ads\.js/.test(request.url), `ad request on /track/: ${request.url}`);
+    if (request.main) {
+      assert(!/doubleclick|googlesyndication|gpt\.js|\/static\/ads\.js/.test(request.url), `ad request in the /track/ document: ${request.url}`);
+    }
     for (const number of numbers) {
       assert(!request.url.toUpperCase().includes(number), `tracking number in URL: ${request.url}`);
     }
@@ -322,6 +345,57 @@ function assertPrivacy(requests, numbers) {
       }
     }
   }
+}
+
+const appPaths = [/^\/track\//, /^\/api\/(meta|presence|tracking\/check)$/, /^\/chat\/messages$/, /^\/media\/sponsor\/\d+$/];
+
+function assertAppRequests(requests, base) {
+  const origin = new URL(base).origin;
+  for (const request of requests) {
+    if (!request.main) {
+      continue;
+    }
+    const url = new URL(request.url);
+    if (url.protocol === "data:" || url.protocol === "blob:") {
+      continue;
+    }
+    if (url.origin === origin) {
+      assert(appPaths.some((allowed) => allowed.test(url.pathname)), `the app called an unexpected path: ${url.pathname}`);
+    } else {
+      assert(url.origin === "https://fonts.gstatic.com", `the app called another site: ${url.origin}`);
+    }
+  }
+}
+
+const adFramePaths = [/^\/ads\/frame$/, /^\/static\/adframe\.(js|css)$/];
+
+function assertAdFrameRequests(requests, base, adOrigins) {
+  const origin = new URL(base).origin;
+  for (const request of requests) {
+    if (request.main) {
+      continue;
+    }
+    const url = new URL(request.url);
+    if (url.origin === origin) {
+      assert(adFramePaths.some((allowed) => allowed.test(url.pathname)), `the ad frame called an unexpected path: ${url.pathname}`);
+      assert(url.pathname !== "/ads/frame" || /^\?size=\d+x\d+$/.test(url.search), `the ad frame URL carries more than its size: ${url.search}`);
+    } else {
+      assert(adOrigins.includes(url.origin), `the ad frame called an unexpected site: ${url.origin}`);
+    }
+  }
+}
+
+function solidPng(file, width, height) {
+  const script = [
+    "import struct, sys, zlib",
+    "w, h = int(sys.argv[2]), int(sys.argv[3])",
+    "row = b'\\x00' + bytes([41, 82, 227]) * w",
+    "def chunk(kind, data):",
+    "    return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)",
+    "png = b'\\x89PNG\\r\\n\\x1a\\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(row * h)) + chunk(b'IEND', b'')",
+    "open(sys.argv[1], 'wb').write(png)",
+  ].join("\n");
+  execFileSync("python3", ["-c", script, file, String(width), String(height)]);
 }
 
 const syntheticNumbers = [
@@ -341,6 +415,9 @@ const kexKey = 101405;
 await mkdir(out, { recursive: true });
 assert(existsSync(path.join(webDir, "index.html")), "build/web is missing: run flutter build web first");
 execFileSync("go", ["build", "-o", path.join(out, process.platform === "win32" ? "server.exe" : "server"), "./cmd/server"], { cwd: apiDir, stdio: "inherit" });
+const adminBinary = path.join(out, process.platform === "win32" ? "admin.exe" : "admin");
+execFileSync("go", ["build", "-o", adminBinary, "./cmd/admin"], { cwd: apiDir, stdio: "inherit" });
+const siteTh = JSON.parse(await readFile(path.join(apiDir, "internal/web/locales/th.json"), "utf8"));
 
 const mock = await startMockProviders();
 const mockBase = `http://127.0.0.1:${mock.port}`;
@@ -388,6 +465,7 @@ try {
         assert(book[names[1]][1].slice(0, 6).join() === "ลำดับ,ชื่อผู้รับ,เลขพัสดุ,ขนส่ง,ยอด COD,หมายเหตุ", "Excel columns changed");
         assert(book[names[1]][2][6] === text.statusNotChecked, `status cell ${book[names[1]][2][6]}`);
         assertPrivacy(requests, syntheticNumbers);
+        assertAppRequests(requests, plain.base);
         assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
         await page.close();
       });
@@ -438,6 +516,7 @@ try {
     const opened = await page.evaluate(() => window.__opened);
     assert(opened.at(-1) === "https://www.flashexpress.co.th/fle/tracking?se=TH10001SYN0001", `opened ${opened}`);
     assertPrivacy(requests, syntheticNumbers);
+    assertAppRequests(requests, live.base);
     assert(!live.log().includes("TH10001SYN0001") && !live.log().includes("EF000000001TH"), "tracking numbers found in server log");
     assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     await page.close();
@@ -473,6 +552,7 @@ try {
     assert(opened.at(-1) === "https://www.flashexpress.co.th/fle/tracking?se=TH10010SYN0010", `opened ${opened}`);
     await page.screenshot({ path: path.join(out, "detected-desktop.png") });
     assertPrivacy(requests, syntheticNumbers);
+    assertAppRequests(requests, live.base);
     assert(!live.log().includes("TH10010SYN0010") && !live.log().includes("TH10011SYN0011"), "tracking numbers found in server log");
     assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     await page.close();
@@ -538,6 +618,7 @@ try {
     assert(meta.quota.metered.clientUsedToday === 3 && meta.quota.metered.available === 0, `metered quota ${JSON.stringify(meta.quota.metered)}`);
     assert(meta.carriers.find((c) => c.code === "thailandpost").metered === false, "Thailand Post must stay free");
     assertPrivacy(requests, numbers);
+    assertAppRequests(requests, metered.base);
     assert(!numbers.some((number) => metered.log().includes(number)), "tracking numbers found in server log");
     assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     await page.close();
@@ -561,6 +642,7 @@ try {
     assert(statuses.filter((status) => status === 200).length === 3, `expected 3 successful batches, got ${statuses.join(",")}`);
     assert(!(await semanticsText(page)).includes(th.blockingRateLimited), "rate limit banner should not appear");
     assertPrivacy(requests, syntheticNumbers);
+    assertAppRequests(requests, throttled.base);
     await page.close();
   });
 
@@ -601,6 +683,7 @@ try {
     assert(requests.some((request) => request.url.endsWith("/track/ocr/eng.traineddata.gz")), "OCR data was not loaded from the site");
     assert(!errors.some((error) => /Content Security Policy|Refused to/.test(error)), `CSP errors: ${errors.join(" | ")}`);
     assertPrivacy(requests, ["EF000000014TH", "EF000000009TH", "TH10006SYN0006", "TH10005SYN0005"]);
+    assertAppRequests(requests, plain.base);
     await page.close();
   });
 
@@ -685,7 +768,9 @@ try {
       assert(new URL(page.url()).pathname === "/guide", `decline went to ${page.url()}`);
       assert(!(await page.$("[data-consent-bar]")), "the consent bar should go away after declining");
       assert((await page.evaluate(() => localStorage.getItem("trackbatch.lang"))) === null, "declining should clear stored language");
-      await Promise.all([page.waitForNavigation(), page.select("[data-lang-select]", "en")]);
+      await page.click("[data-lang-menu] summary");
+      await page.waitForSelector('[data-lang-option="en"]', { visible: true });
+      await Promise.all([page.waitForNavigation(), page.click('[data-lang-option="en"]')]);
       let cookies = await jar();
       assert(cookies.tb_consent?.value === "declined", "consent cookie should say declined");
       assert(cookies.tb_lang?.value === "en" && cookies.tb_lang.session, "declined language cookie should be a session cookie");
@@ -732,6 +817,397 @@ try {
     } finally {
       counted.stop();
     }
+  });
+
+  await scenario("members: Google sign-in, PromptPay top-up, credits in /track/, back office grant and chat", async () => {
+    const members = await startServer("members", (base) => ({
+      ...providerEnv,
+      METERED_MONTHLY_LOOKUP_LIMIT: "0",
+      PUBLIC_BASE_URL: base,
+      GOOGLE_CLIENT_ID: "e2e-client",
+      GOOGLE_CLIENT_SECRET: "e2e-secret",
+      GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
+      GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+      STRIPE_SECRET_KEY: "sk_test_e2e",
+      STRIPE_WEBHOOK_SECRET: stripeWebhookSecret,
+      STRIPE_BASE_URL: `${mockBase}/stripe`,
+      STRIPE_CHECKOUT_ORIGIN: mockBase,
+    }));
+    const ownerPassword = "e2e owner password";
+    const staff = await browser.createBrowserContext();
+    const visitor = await browser.createBrowserContext();
+    try {
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-owner", "-role", "owner"], {
+        cwd: out,
+        input: `${ownerPassword}\n`,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: members.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${members.base}/trackbatch-admin/`, { waitUntil: "networkidle0" });
+      assert(admin.url().endsWith("/trackbatch-admin/login"), `signed-out staff should land on login: ${admin.url()}`);
+      await admin.type("input[name=username]", "e2e-owner");
+      await admin.type("input[name=password]", ownerPassword);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      assert(admin.url().endsWith("/trackbatch-admin/"), `owner sign-in failed: ${admin.url()}`);
+
+      await admin.goto(`${members.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
+      await admin.$eval("input[name=auto_top_up]", (box) => (box.checked = true));
+      await admin.$eval("input[name=packages]", (input) => (input.value = "10:20"));
+      await admin.$eval("input[name=credit_pool]", (input) => (input.value = "100"));
+      await admin.$eval("input[name=promptpay_account]", (input) => (input.value = "000-0-00000-0"));
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "settings were not saved");
+
+      const account = await visitor.newPage();
+      await account.setViewport(viewports.mobile);
+      await account.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
+      await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
+      assert(mock.calls.googleTokens === 1, "Google token endpoint should be called once with a valid PKCE verifier");
+      const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
+      assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
+      await account.screenshot({ path: path.join(out, "account-mobile.png"), fullPage: true });
+
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("form[action='/account/buy'] button")]);
+      assert(account.url().endsWith("/account?payment=done"), `after payment: ${account.url()}`);
+      assert(mock.calls.stripeSessions.at(-1).method === "promptpay" && mock.calls.stripeSessions.at(-1).amount === 2000, `stripe session ${JSON.stringify(mock.calls.stripeSessions.at(-1))}`);
+      assert(mock.calls.stripeWebhooks.at(-1) === 200, `webhook answered ${mock.calls.stripeWebhooks.at(-1)}`);
+      const balance = await account.$eval("[data-balance]", (node) => node.textContent);
+      assert(balance.includes("10"), `balance after paying: ${balance}`);
+
+      const { page, requests, errors } = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(page, "TH10001SYN0001");
+      await waitForText(page, format(th.meteredCreditsLeft, { count: 10 }));
+      await page.screenshot({ path: path.join(out, "credits-mobile.png") });
+      mock.registered.clear();
+      const before = mock.calls.seventeenRefs.length;
+      await click(page, format(th.checkMeteredButton, { count: 4 }));
+      await waitForText(page, format(th.checkFinished, { done: 4, total: 4 }));
+      const sent = new Set(mock.calls.seventeenRefs.slice(before).map((ref) => ref.number));
+      assert(sent.size === 4, `credit checks sent ${[...sent]}`);
+      let meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(meta.account.signedIn && meta.account.credits === 6 && meta.quota.metered.source === "credits", `after spending ${JSON.stringify(meta.account)} ${JSON.stringify(meta.quota.metered)}`);
+      const anonymous = await (await fetch(`${members.base}/api/meta`)).json();
+      assert(!anonymous.account.signedIn && anonymous.quota.metered.available === 0, `visitors without credits get no free checks: ${JSON.stringify(anonymous.quota.metered)}`);
+
+      await admin.goto(`${members.base}/trackbatch-admin/credits?code=${code}`, { waitUntil: "networkidle0" });
+      await admin.select("select[name=package]", "custom");
+      await admin.type("form[action$='/credits/grant'] input[name=credits]", "5");
+      await admin.type("form[action$='/credits/grant'] input[name=amount]", "10");
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/credits/grant'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.granted"]), "manual top-up failed");
+      meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(meta.account.credits === 11, `after the manual top-up: ${meta.account.credits}`);
+
+      const home = await visitor.newPage();
+      await home.setViewport(viewports.desktop);
+      await home.goto(`${members.base}/`, { waitUntil: "networkidle0" });
+      const footer = await home.$eval("footer", (node) => node.textContent.replace(/\s+/g, " "));
+      assert(footer.includes("090-9966818") && footer.includes("09.00–17.00"), `footer support line: ${footer}`);
+      assert(await home.$(".sponsor-rail .sponsor-empty"), "empty sponsor space should invite advertisers");
+      await home.click("[data-chat-launcher]");
+      await home.waitForSelector("[data-chat-panel]:not([hidden])");
+      await home.type("[data-chat-form] textarea", "สอบถามการเติมเครดิตครับ");
+      await home.keyboard.press("Enter");
+      await home.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("สอบถามการเติมเครดิตครับ"), { timeout: 10000 });
+
+      await admin.goto(`${members.base}/trackbatch-admin/chat`, { waitUntil: "networkidle0" });
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".threads a")]);
+      assert((await admin.$eval("[data-thread-log]", (node) => node.textContent)).includes("สอบถามการเติมเครดิตครับ"), "staff should see the visitor message");
+      const head = await admin.$eval(".thread-head", (node) => node.textContent.replace(/\s+/g, " "));
+      assert(head.includes(code), `the thread should show the member code ${code}: ${head}`);
+      await admin.type("#reply", "โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ");
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".reply-form button[type=submit]")]);
+      await home.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ"), { timeout: 15000 });
+      await home.screenshot({ path: path.join(out, "chat-desktop.png") });
+      await admin.screenshot({ path: path.join(out, "backoffice-thread.png"), fullPage: true });
+
+      assertPrivacy(requests, syntheticNumbers);
+      assertAppRequests(requests, members.base);
+      const log = members.log();
+      assert(!syntheticNumbers.some((number) => log.includes(number)), "tracking numbers found in server log");
+      assert(!log.includes(ownerPassword) && !log.includes("สอบถามการเติมเครดิตครับ"), "passwords or chat text found in server log");
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+    } finally {
+      await staff.close();
+      await visitor.close();
+      members.stop();
+    }
+  });
+
+  await scenario("the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor", async () => {
+    const chrome = await startServer("chrome");
+    const ownerPassword = "e2e chrome owner password";
+    const staff = await browser.createBrowserContext();
+    const first = await browser.createBrowserContext();
+    const second = await browser.createBrowserContext();
+    const chatText = "ทดสอบแชทจากหน้าเช็กพัสดุ";
+    const replyText = "ทีมงานตอบจากหลังบ้านครับ";
+    try {
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-chrome", "-role", "owner"], {
+        cwd: out,
+        input: `${ownerPassword}\n`,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: chrome.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${chrome.base}/trackbatch-admin/login`, { waitUntil: "networkidle0" });
+      await admin.type("input[name=username]", "e2e-chrome");
+      await admin.type("input[name=password]", ownerPassword);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      const adImage = path.join(out, "sponsor-e2e.png");
+      solidPng(adImage, 300, 250);
+      await admin.goto(`${chrome.base}/trackbatch-admin/ads`, { waitUntil: "networkidle0" });
+      await admin.type("form[action$='/ads'] input[name=title]", "E2E sponsor");
+      await admin.type("form[action$='/ads'] input[name=link]", "https://sponsor.example.test/offer");
+      await (await admin.$("form[action$='/ads'] input[name=image]")).uploadFile(adImage);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/ads'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.ad_created"]), "the sponsor ad was not saved");
+
+      const { page, requests, errors } = await openTrack(browser, chrome.base, { context: first, consent: null });
+      for (const text of [th.navHome, th.navGuide, th.navPrivacy, th.navStart, th.consentAccept, th.consentDecline, th.chatOpen]) {
+        await waitForText(page, text);
+      }
+      await findText(page, th.footerSupport);
+      await findText(page, "090-9966818");
+      await findText(page, th.footerCookies);
+      await findText(page, "E2E sponsor");
+      assert(requests.some((request) => /^\/media\/sponsor\/\d+$/.test(new URL(request.url).pathname)), "the app should load the sponsor image from our server");
+      await page.screenshot({ path: path.join(out, "track-site-parts-desktop.png") });
+
+      await click(page, th.consentAccept, { exact: true });
+      const deadline = Date.now() + 10000;
+      while ((await semanticsText(page)).includes(th.consentDecline) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+      assert(!(await semanticsText(page)).includes(th.consentDecline), "the cookie bar should go away after accepting in the app");
+      let cookies = Object.fromEntries((await first.cookies()).map((c) => [c.name, c]));
+      assert(cookies.tb_consent?.value === "accepted" && !cookies.tb_consent.session, `accepting in the app should save consent: ${JSON.stringify(cookies.tb_consent)}`);
+      assert(cookies.tb_lang?.value === "th" && !cookies.tb_lang.session, "accepting in the app should keep the language");
+
+      await click(page, th.chatOpen, { exact: true });
+      await waitForText(page, th.chatTitle);
+      await typeInto(page, th.chatInputLabel, chatText);
+      await click(page, th.chatSend, { exact: true });
+      await waitForText(page, chatText, 10000);
+      await admin.goto(`${chrome.base}/trackbatch-admin/chat`, { waitUntil: "networkidle0" });
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".threads a")]);
+      assert((await admin.$eval("[data-thread-log]", (node) => node.textContent)).includes(chatText), "staff should see the message sent from /track/");
+      await admin.type("#reply", replyText);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".reply-form button[type=submit]")]);
+      await waitForText(page, replyText, 20000);
+      await page.screenshot({ path: path.join(out, "track-chat-desktop.png") });
+      await click(page, th.chatClose, { exact: true });
+
+      await findText(page, th.adClose);
+      await click(page, th.adClose, { exact: true });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert(!(await semanticsText(page)).includes("E2E sponsor"), "the sponsor box should close in the app");
+      cookies = Object.fromEntries((await first.cookies()).map((c) => [c.name, c]));
+      assert(cookies.tb_ads_closed?.value.split(".").includes("sponsor") && cookies.tb_ads_closed.session, `closing should last for the session: ${JSON.stringify(cookies.tb_ads_closed)}`);
+      assertPrivacy(requests, []);
+      assertAppRequests(requests, chrome.base);
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+
+      const site = await first.newPage();
+      await site.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1 });
+      await site.goto(`${chrome.base}/`, { waitUntil: "networkidle0" });
+      assert(!(await site.$("[data-consent-bar]")), "consent given in the app should hide the site cookie bar");
+      assert(!(await site.$("[data-dismissible=sponsor]")), "a sponsor closed in the app should stay closed on site pages");
+      await site.click("[data-chat-launcher]");
+      await site.waitForSelector("[data-chat-panel]:not([hidden])");
+      await site.waitForFunction((texts) => texts.every((text) => document.querySelector("[data-chat-log]")?.textContent.includes(text)), { timeout: 10000 }, [chatText, replyText]);
+
+      const home = await second.newPage();
+      await home.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1 });
+      await home.goto(`${chrome.base}/`, { waitUntil: "networkidle0" });
+      assert(await home.$("[data-consent-bar]"), "a new visitor should see the site cookie bar");
+      await Promise.all([home.waitForNavigation(), home.click('[data-consent-bar] button[value="declined"]')]);
+      await home.waitForSelector("[data-dismissible=sponsor] [data-dismiss]", { visible: true });
+      await home.click("[data-dismissible=sponsor] [data-dismiss]");
+      const other = await openTrack(browser, chrome.base, { context: second, consent: null, viewport: "mobile" });
+      await waitForText(other.page, th.navGuide);
+      await findText(other.page, th.footerCookies);
+      const seen = await semanticsText(other.page);
+      assert(!seen.includes(th.consentDecline), "consent given on the site should hide the app cookie bar");
+      assert(!seen.includes("E2E sponsor") && !seen.includes(th.adClose), "a sponsor closed on the site should stay closed in the app");
+      assert(!other.requests.some((request) => new URL(request.url).pathname.startsWith("/media/sponsor/")), "a closed sponsor should not load its image");
+      await other.page.screenshot({ path: path.join(out, "track-site-parts-mobile.png") });
+      assertPrivacy(other.requests, []);
+      assertAppRequests(other.requests, chrome.base);
+      assert(other.errors.length === 0, `console errors: ${other.errors.join(" | ")}`);
+
+      const log = chrome.log();
+      assert(!log.includes(ownerPassword) && !log.includes(chatText) && !log.includes(replyText), "passwords or chat text found in server log");
+    } finally {
+      await staff.close();
+      await first.close();
+      await second.close();
+      chrome.stop();
+    }
+  });
+
+  await scenario("Google ads on /track/ load in their own frame after consent, sit above the chat, close everywhere and never see bill data", async () => {
+    const adsEnv = { ADS_ENABLED: "true", ADS_GPT_SCRIPT_URL: `${mockBase}/gpt.js` };
+    const ads = await startServer("ads", { ...adsEnv, ADS_GAM_HOME_AD_UNIT: "/123/e2e-home" });
+    const unfilled = await startServer("ads-empty", { ...adsEnv, ADS_GAM_HOME_AD_UNIT: "/123/e2e-empty" });
+    const first = await browser.createBrowserContext();
+    const second = await browser.createBrowserContext();
+    const third = await browser.createBrowserContext();
+    const gptBefore = mock.calls.gpt.length;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const adFrame = (page) => page.frames().find((frame) => frame !== page.mainFrame() && frame.url().includes("/ads/frame"));
+    async function waitForAd(page, size) {
+      const deadline = Date.now() + 20000;
+      while (Date.now() < deadline) {
+        const frame = adFrame(page);
+        const text = frame ? await frame.evaluate(() => document.body?.innerText ?? "").catch(() => "") : "";
+        if (text.includes(`E2E Google ad ${size}`)) {
+          return frame;
+        }
+        await sleep(200);
+      }
+      throw new Error(`the Google ad ${size} did not show in /track/`);
+    }
+    async function waitForNoAd(page, message) {
+      const deadline = Date.now() + 10000;
+      while ((adFrame(page) || (await semanticsText(page)).includes(th.adClose)) && Date.now() < deadline) {
+        await sleep(200);
+      }
+      assert(!adFrame(page) && !(await semanticsText(page)).includes(th.adClose), message);
+    }
+    try {
+      const { page, requests, errors } = await openTrack(browser, ads.base, { context: first, consent: null, cookies: { tb_ads_closed: "sponsor" } });
+      await waitForText(page, th.consentAccept);
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
+      await findText(page, "TH10001SYN0001");
+      assert(!adFrame(page), "the Google ad frame must wait for cookie consent");
+      assert(mock.calls.gpt.length === gptBefore, "GPT must not load before consent");
+
+      await click(page, th.consentAccept, { exact: true });
+      const frame = await waitForAd(page, "300x250");
+      await findText(page, th.adClose);
+      assert((await semanticsText(page)).includes(th.adLabel), "the ad box needs its label");
+      assert(await frame.evaluate(() => window.e2eNonPersonalized === true), "the frame should ask for non-personalised ads");
+      assert(!(await page.evaluate(() => "googletag" in window)), "GPT must not run in the /track/ document");
+      const iframe = await (await page.$("pierce/iframe")).boundingBox();
+      assert(Math.round(iframe.width) === 300 && Math.round(iframe.height) === 250, `ad frame size ${iframe.width}x${iframe.height}`);
+      assert(viewports.desktop.width - (iframe.x + iframe.width) <= 40, `the ad should sit at the right edge: ${JSON.stringify(iframe)}`);
+      assert(iframe.y + iframe.height < viewports.desktop.height - 48, `the ad should sit above the chat button: ${JSON.stringify(iframe)}`);
+      await page.screenshot({ path: path.join(out, "track-google-ad-desktop.png") });
+
+      await click(page, th.chatOpen, { exact: true });
+      await waitForText(page, th.chatTitle);
+      await waitForNoAd(page, "the open chat should hide the Google ad");
+      await click(page, th.chatClose, { exact: true });
+      await waitForAd(page, "300x250");
+
+      await click(page, th.adClose, { exact: true });
+      await waitForNoAd(page, "the Google ad should close in the app");
+      const cookies = Object.fromEntries((await first.cookies()).map((c) => [c.name, c]));
+      const closed = cookies.tb_ads_closed?.value.split(".") ?? [];
+      assert(closed.includes("ad") && closed.includes("sponsor") && cookies.tb_ads_closed.session, `closing should last for the session: ${JSON.stringify(cookies.tb_ads_closed)}`);
+      assertPrivacy(requests, syntheticNumbers);
+      assertAppRequests(requests, ads.base);
+      assertAdFrameRequests(requests, ads.base, [mockBase]);
+      assert(requests.some((request) => !request.main && request.url.endsWith("/ads/frame?size=300x250")), "the ad should load in its own frame");
+      for (const call of mock.calls.gpt.slice(gptBefore)) {
+        for (const number of syntheticNumbers) {
+          assert(!call.url.toUpperCase().includes(number) && !call.referer.toUpperCase().includes(number), `tracking number reached the ad script: ${call.url} ${call.referer}`);
+        }
+      }
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+      const site = await first.newPage();
+      await site.goto(`${ads.base}/`, { waitUntil: "networkidle0" });
+      assert(!(await site.$("[data-ad-slot]")), "a Google ad closed in the app should stay closed on site pages");
+
+      const home = await second.newPage();
+      await home.setViewport(viewports.mobile);
+      await home.goto(`${ads.base}/`, { waitUntil: "networkidle0" });
+      await Promise.all([home.waitForNavigation(), home.click('[data-consent-bar] button[value="accepted"]')]);
+      assert(await home.$("[data-ad-slot]"), "the site page should show its Google ad after consent");
+      const other = await openTrack(browser, ads.base, { context: second, consent: null, viewport: "mobile" });
+      await waitForAd(other.page, "320x50");
+      assert(!(await semanticsText(other.page)).includes(th.consentDecline), "consent given on the site should hide the app cookie bar");
+      await other.page.screenshot({ path: path.join(out, "track-google-ad-mobile.png") });
+      assertPrivacy(other.requests, []);
+      assertAppRequests(other.requests, ads.base);
+      assertAdFrameRequests(other.requests, ads.base, [mockBase]);
+      assert(other.errors.length === 0, `console errors: ${other.errors.join(" | ")}`);
+
+      const gptBeforeEmpty = mock.calls.gpt.length;
+      const empty = await openTrack(browser, unfilled.base, { context: third, consent: "accepted", cookies: { tb_ads_closed: "sponsor" } });
+      await waitForText(empty.page, th.navGuide);
+      const deadline = Date.now() + 10000;
+      while (mock.calls.gpt.length === gptBeforeEmpty && Date.now() < deadline) {
+        await sleep(200);
+      }
+      assert(mock.calls.gpt.length > gptBeforeEmpty, "the unfilled slot should still ask GPT");
+      await waitForNoAd(empty.page, "an unfilled Google ad should hide its box");
+      assertAppRequests(empty.requests, unfilled.base);
+      assertAdFrameRequests(empty.requests, unfilled.base, [mockBase]);
+      assert(empty.errors.length === 0, `console errors: ${empty.errors.join(" | ")}`);
+    } finally {
+      await first.close();
+      await second.close();
+      await third.close();
+      ads.stop();
+      unfilled.stop();
+    }
+  });
+
+  await scenario("typed numbers are looked up without a bill; recipient names show, search and export, and never leave the browser", async () => {
+    const { page, requests, errors } = await openTrack(browser, live.base, { viewport: "mobile" });
+    const paidBefore = mock.calls.seventeenRefs.length;
+    const checked = () =>
+      requests
+        .filter((request) => request.url.endsWith("/api/tracking/check") && request.body)
+        .flatMap((request) => JSON.parse(request.body).items.map((item) => `${item.carrier}:${item.trackingNumber}`));
+    await typeInto(page, th.typedNumberTitle, "abc");
+    await click(page, th.typedNumberButton, { exact: true });
+    await waitForText(page, format(th.typedNumberInvalid, { numbers: "ABC" }));
+    await typeInto(page, th.typedNumberTitle, "ef000000003th");
+    await click(page, th.typedNumberButton, { exact: true });
+    await waitForText(page, th.detailTimeline);
+    await waitForText(page, th.sourceManualTitle);
+    assert(checked().join() === "thailandpost:EF000000003TH", `typed lookups ${checked()}`);
+    await page.screenshot({ path: path.join(out, "typed-detail-mobile.png") });
+    await click(page, th.closeButton, { exact: true });
+
+    await typeInto(page, th.typedNumberTitle, "KEXSYN000000009");
+    await click(page, th.typedNumberButton, { exact: true });
+    await waitForText(page, th.detailNotCheckedMetered);
+    assert(checked().length === 1 && mock.calls.seventeenRefs.length === paidBefore, "a typed private number must wait for the in-site check button");
+    await click(page, th.closeButton, { exact: true });
+
+    await upload(page, th.addMoreFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+    await findText(page, "ลูกค้าทดสอบ 1");
+    await typeInto(page, th.searchHint, "ลูกค้าทดสอบ 2");
+    await findText(page, "TH10002SYN0002");
+    const listed = await semanticsText(page);
+    assert(!listed.includes("TH10001SYN0001") && !listed.includes("ลูกค้าทดสอบ 1"), "search by name should hide other rows");
+    await page.screenshot({ path: path.join(out, "names-search-mobile.png") });
+    await typeInto(page, th.searchHint, "");
+
+    const dir = path.join(out, "download-typed");
+    await downloadTo(page, dir);
+    await click(page, th.downloadExcelButton);
+    const book = inspectWorkbook(await waitForDownload(dir));
+    const typed = book[th.sourceManualTitle];
+    assert(typed && typed[1][1] === "EF000000003TH" && typed[2][1] === "KEXSYN000000009", `typed sheet ${JSON.stringify(typed)}`);
+    const bill = book.synthetic_bill;
+    assert(bill[0][2] === th.columnRecipient && bill[1][2] === "ลูกค้าทดสอบ 1", `bill sheet ${JSON.stringify(bill?.slice(0, 2))}`);
+
+    for (const request of requests) {
+      assert(!`${request.url} ${request.body || ""}`.includes("ลูกค้า"), `recipient name sent in ${request.url}`);
+    }
+    assertPrivacy(requests, [...syntheticNumbers, "EF000000003TH", "KEXSYN000000009"]);
+    assertAppRequests(requests, live.base);
+    assert(!live.log().includes("EF000000003TH") && !live.log().includes("KEXSYN000000009"), "typed numbers found in server log");
+    assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+    await page.close();
   });
 
   if (realBill) {

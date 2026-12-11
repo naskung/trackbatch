@@ -34,4 +34,18 @@ class ServiceInfoCubit extends Cubit<ServiceInfoState> {
       );
     }
   }
+
+  Future<void> refresh() async {
+    if (state.status != ServiceInfoStatus.ready) {
+      return load();
+    }
+    try {
+      final info = await _repository.fetchServiceInfo();
+      if (!isClosed) {
+        emit(ServiceInfoState(status: ServiceInfoStatus.ready, info: info));
+      }
+    } on Object {
+      return;
+    }
+  }
 }

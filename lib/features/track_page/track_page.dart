@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,14 +15,19 @@ import 'package:trackbatch/core/l10n/language_cubit.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_bloc.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/data/typed_numbers.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 import 'package:trackbatch/features/bill_import/widgets/edit_entry_dialog.dart';
 import 'package:trackbatch/features/bill_import/widgets/excel_mapping_panel.dart';
 import 'package:trackbatch/features/bill_import/widgets/file_drop_zone.dart';
 import 'package:trackbatch/features/bill_import/widgets/import_notices_panel.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_card.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
+import 'package:trackbatch/features/bill_import/widgets/typed_number_bar.dart';
 import 'package:trackbatch/features/export/bloc/export_cubit.dart';
 import 'package:trackbatch/features/export/widgets/export_labels_factory.dart';
+import 'package:trackbatch/features/presence/data/presence_reporter.dart';
 import 'package:trackbatch/features/results/bloc/results_filter_cubit.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/result_selectors.dart';
@@ -31,7 +37,15 @@ import 'package:trackbatch/features/results/widgets/parcel_detail_view.dart';
 import 'package:trackbatch/features/results/widgets/result_row_views.dart';
 import 'package:trackbatch/features/results/widgets/results_toolbar.dart';
 import 'package:trackbatch/features/results/widgets/summary_strip.dart';
-import 'package:trackbatch/features/track_page/widgets/track_app_bar.dart';
+import 'package:trackbatch/features/site/bloc/chat_cubit.dart';
+import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/chat_dock.dart';
+import 'package:trackbatch/features/site/widgets/consent_bar.dart';
+import 'package:trackbatch/features/site/widgets/google_ad_box.dart';
+import 'package:trackbatch/features/site/widgets/site_footer.dart';
+import 'package:trackbatch/features/site/widgets/site_header.dart';
+import 'package:trackbatch/features/site/widgets/site_layout.dart';
+import 'package:trackbatch/features/site/widgets/sponsor_box.dart';
 import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
 import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
@@ -41,9 +55,10 @@ import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
 import 'package:trackbatch/shared/widgets/composites/empty_state.dart';
 
 class TrackPage extends StatefulWidget {
-  const TrackPage({super.key, required this.maxFileMb});
+  const TrackPage({super.key, required this.maxFileMb, this.presence});
 
   final int maxFileMb;
+  final ValueListenable<PresenceStats?>? presence;
 
   @override
   State<TrackPage> createState() => _TrackPageState();
@@ -51,6 +66,14 @@ class TrackPage extends StatefulWidget {
 
 class _TrackPageState extends State<TrackPage> {
   StreamSubscription<Object?>? _drops;
+  StreamSubscription<ServiceInfoState>? _serviceInfo;
+  AppLifecycleListener? _lifecycle;
+  final _scroll = ScrollController();
+  ConsentChoice? _consent;
+  bool _sponsorClosed = false;
+  bool _googleAdClosed = false;
+  bool _googleAdEmpty = false;
+  StreamSubscription<AdFrameState>? _adFrames;
 
   BrowserServices get _services => context.read<BrowserServices>();
 
@@ -61,12 +84,90 @@ class _TrackPageState extends State<TrackPage> {
     _drops = context.read<BrowserServices>().dropTarget.drops.listen(
       (files) => bloc.add(BillFilesAdded(files)),
     );
+    final tracking = context.read<TrackingCheckBloc>();
+    final service = context.read<ServiceInfoCubit>();
+    final chat = context.read<ChatCubit>();
+    _consent = _services.sitePreferences.consent();
+    _adFrames = _services.adFrames.states.listen((state) {
+      if (state == AdFrameState.empty && mounted) {
+        setState(() => _googleAdEmpty = true);
+      }
+    });
+    void startChat(ServiceInfoState state) {
+      final site = state.info?.site;
+      if (site != null && site.chatEnabled) {
+        chat.start(active: site.chatActive);
+      }
+    }
+
+    startChat(service.state);
+    _serviceInfo = service.stream.listen((state) {
+      final quota = state.info?.quota;
+      if (state.status == ServiceInfoStatus.ready && quota != null) {
+        tracking.add(TrackingQuotaRefreshed(quota));
+      }
+      startChat(state);
+    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        service.refresh();
+        chat.resumed();
+      },
+    );
   }
 
   @override
   void dispose() {
     _drops?.cancel();
+    _serviceInfo?.cancel();
+    _adFrames?.cancel();
+    _lifecycle?.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _chooseConsent(ConsentChoice choice) {
+    _services.sitePreferences.saveConsent(choice);
+    _services.languagePreference.save(context.read<LanguageCubit>().state.code);
+    setState(() => _consent = choice);
+  }
+
+  void _closeSponsor() {
+    _services.sitePreferences.closeSponsor();
+    setState(() => _sponsorClosed = true);
+  }
+
+  void _closeGoogleAd() {
+    _services.sitePreferences.closeGoogleAd();
+    setState(() => _googleAdClosed = true);
+  }
+
+  Widget? _googleAdBox(GoogleAdInfo? ad) {
+    if (ad == null ||
+        _googleAdClosed ||
+        _googleAdEmpty ||
+        _consent != ConsentChoice.accepted) {
+      return null;
+    }
+    final size = ad.sizeFor(MediaQuery.sizeOf(context).width);
+    return GoogleAdBox(
+      size: size,
+      frame: _services.adFrames.frame(
+        source: ad.source(size),
+        width: size.width,
+        height: size.height,
+        title: context.l10n.adLabel,
+      ),
+      onClose: _closeGoogleAd,
+    );
+  }
+
+  void _openOutside(Uri url) => _services.linkOpener.openInNewTab(url);
+
+  void _openAccount({required bool topUp}) {
+    _services.linkOpener.openInNewTab(
+      Uri.base.resolve(topUp ? '/account#topup' : '/account'),
+    );
   }
 
   Future<void> _pickFiles() async {
@@ -95,7 +196,20 @@ class _TrackPageState extends State<TrackPage> {
       SitePage.home => '/',
       SitePage.guide => '/guide',
       SitePage.privacy => '/privacy',
+      SitePage.account => '/account',
+      SitePage.cookies => '/privacy#cookies',
+      SitePage.track => null,
     };
+    if (path == null) {
+      if (_scroll.hasClients) {
+        await _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+      return;
+    }
     final imports = context.read<BillImportBloc>().state;
     if (!imports.isEmpty || imports.isReading) {
       final l10n = context.l10n;
@@ -144,6 +258,87 @@ class _TrackPageState extends State<TrackPage> {
   void _checkInSite(TrackingKey key) {
     context.read<TrackingCheckBloc>().add(
       TrackingCheckRequested(keys: [key], batchSize: 1),
+    );
+  }
+
+  Future<String?> _lookUpTyped(String text) async {
+    final l10n = context.l10n;
+    final typed = parseTypedNumbers(text);
+    if (typed.isEmpty) {
+      return l10n.typedNumberEmpty;
+    }
+    if (typed.invalid.isNotEmpty) {
+      return l10n.typedNumberInvalid(typed.invalid.join(', '));
+    }
+    final imports = context.read<BillImportBloc>();
+    bool listed(BillImportState state) => typed.numbers.every(
+      (number) => state.entries.any((entry) => entry.trackingNumber == number),
+    );
+    final added =
+        typed.numbers
+            .where(
+              (number) =>
+                  !imports.state.entries.any(
+                    (entry) => entry.trackingNumber == number,
+                  ),
+            )
+            .length;
+    if (!listed(imports.state)) {
+      imports.add(TrackingNumbersTyped(typed.numbers));
+      try {
+        await imports.stream
+            .firstWhere(listed)
+            .timeout(const Duration(seconds: 5));
+      } on Object {
+        return null;
+      }
+    }
+    if (!mounted) {
+      return null;
+    }
+    final entries = [
+      for (final entry in imports.state.entries)
+        if (typed.numbers.contains(entry.trackingNumber)) entry,
+    ];
+    _checkTypedFree(entries);
+    if (typed.numbers.length == 1) {
+      final entry = entries.firstWhere(
+        (entry) => entry.trackingNumber == typed.numbers.single,
+      );
+      unawaited(_showDetail(entry.id));
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.typedNumbersAdded(added))));
+    }
+    return null;
+  }
+
+  void _checkTypedFree(List<ParcelEntry> entries) {
+    final info = context.read<ServiceInfoCubit>().state.info;
+    final tracking = context.read<TrackingCheckBloc>();
+    if (info == null || !info.trackingConfigured || tracking.state.isRunning) {
+      return;
+    }
+    final keys = <TrackingKey>{
+      for (final entry in entries)
+        if (entry.trackingKey case final key?)
+          if (info.canCheckFree(key.carrier) &&
+              (tracking.state.recordOf(key)?.phase ?? TrackingPhase.failed) ==
+                  TrackingPhase.failed)
+            key,
+    };
+    if (keys.isEmpty) {
+      return;
+    }
+    tracking.add(
+      TrackingCheckRequested(
+        keys: keys.toList(),
+        batchSize: math.min(
+          info.maxItemsPerRequest,
+          TrackingCheckBloc.maxBatchSize,
+        ),
+      ),
     );
   }
 
@@ -239,37 +434,106 @@ class _TrackPageState extends State<TrackPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final language = context.watch<LanguageCubit>().state;
-    return Scaffold(
-      appBar: TrackAppBar(
+    final site = context.select<ServiceInfoCubit, SiteInfo>(
+      (cubit) => cubit.state.info?.site ?? const SiteInfo(),
+    );
+    final sponsor = _sponsorClosed ? null : site.sponsor;
+    final compact = SiteLayout.isCompact(context);
+    final rail = sponsor != null && SiteLayout.hasRail(context);
+    final chatEnabled = context.select<ChatCubit, bool>(
+      (cubit) => cubit.state.enabled,
+    );
+    Widget sponsorBox({required bool tall}) => SponsorBox(
+      sponsor: sponsor!,
+      support: site.support,
+      tall: tall,
+      onOpen: _openOutside,
+      onClose: _closeSponsor,
+      onChat: chatEnabled ? context.read<ChatCubit>().openPanel : null,
+    );
+    final body = BlocListener<ExportCubit, ExportState>(
+      listener: (context, state) {
+        final l10n = context.l10n;
+        final message = switch (state.status) {
+          ExportStatus.done => l10n.exportReady(state.fileName ?? ''),
+          ExportStatus.failed => l10n.exportFailed,
+          _ => null,
+        };
+        if (message != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message)));
+        }
+      },
+      child: _TrackBody(
         language: language,
-        onLanguageSelected: context.read<LanguageCubit>().select,
-        onOpenPage: _openSitePage,
-      ),
-      body: BlocListener<ExportCubit, ExportState>(
-        listener: (context, state) {
-          final l10n = context.l10n;
-          final message = switch (state.status) {
-            ExportStatus.done => l10n.exportReady(state.fileName ?? ''),
-            ExportStatus.failed => l10n.exportFailed,
-            _ => null,
-          };
-          if (message != null) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(message)));
-          }
-        },
-        child: _TrackBody(
-          language: language,
-          maxFileMb: widget.maxFileMb,
-          onPick: _pickFiles,
-          onTakePhoto: _takePhoto,
-          onClear: _clearAll,
-          onShowDetail: _showDetail,
-          onOpenCarrier: _openCarrier,
-          onCheckInSite: _checkInSite,
+        maxFileMb: widget.maxFileMb,
+        scrollController: _scroll,
+        onPick: _pickFiles,
+        onTakePhoto: _takePhoto,
+        onClear: _clearAll,
+        onShowDetail: _showDetail,
+        onOpenCarrier: _openCarrier,
+        onCheckInSite: _checkInSite,
+        onOpenAccount: _openAccount,
+        onTyped: _lookUpTyped,
+        inlineSponsor:
+            sponsor != null && !rail ? sponsorBox(tall: false) : null,
+        footer: SiteFooter(
+          support: site.support,
+          stats: widget.presence,
+          onOpenPage: _openSitePage,
+          onCall: _openOutside,
         ),
+      ),
+    );
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SiteHeader(
+            language: language,
+            onLanguageSelected: context.read<LanguageCubit>().select,
+            onOpenPage: _openSitePage,
+            accountLabel:
+                site.membersEnabled
+                    ? (site.signedIn ? l10n.navAccount : l10n.navSignIn)
+                    : null,
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(child: body),
+                if (rail)
+                  Positioned(
+                    top: 32,
+                    right: 24,
+                    width: SiteLayout.railBoxWidth,
+                    child: sponsorBox(tall: true),
+                  ),
+                Positioned(
+                  top: 0,
+                  right: compact ? 12 : 16,
+                  bottom: compact ? 12 : 16,
+                  left: compact ? 12 : null,
+                  child: ChatDock(
+                    support: site.support,
+                    ad: _googleAdBox(site.googleAd),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_consent == null)
+            ConsentBar(
+              adsEnabled: site.adsEnabled,
+              onAccept: () => _chooseConsent(ConsentChoice.accepted),
+              onDecline: () => _chooseConsent(ConsentChoice.declined),
+              onMore: () => _openSitePage(SitePage.cookies),
+            ),
+        ],
       ),
     );
   }
@@ -279,24 +543,32 @@ class _TrackBody extends StatelessWidget {
   const _TrackBody({
     required this.language,
     required this.maxFileMb,
+    required this.scrollController,
+    required this.footer,
+    this.inlineSponsor,
     required this.onPick,
     required this.onTakePhoto,
     required this.onClear,
     required this.onShowDetail,
     required this.onOpenCarrier,
     required this.onCheckInSite,
+    required this.onOpenAccount,
+    required this.onTyped,
   });
 
   final AppLanguage language;
   final int maxFileMb;
+  final ScrollController scrollController;
+  final Widget footer;
+  final Widget? inlineSponsor;
   final VoidCallback onPick;
   final VoidCallback onTakePhoto;
   final VoidCallback onClear;
   final ValueChanged<String> onShowDetail;
   final ValueChanged<ResultRow> onOpenCarrier;
   final ValueChanged<TrackingKey> onCheckInSite;
-
-  static const _maxContentWidth = 1180.0;
+  final void Function({required bool topUp}) onOpenAccount;
+  final Future<String?> Function(String text) onTyped;
 
   @override
   Widget build(BuildContext context) {
@@ -352,10 +624,7 @@ class _TrackBody extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= AppBreakpoints.desktop;
-        final side = math.max(
-          AppSpacing.lg,
-          (constraints.maxWidth - _maxContentWidth) / 2,
-        );
+        final side = SiteLayout.sideOf(constraints.maxWidth);
         final padding = EdgeInsets.symmetric(horizontal: side);
         final header = <Widget>[
           const SizedBox(height: AppSpacing.lg),
@@ -375,6 +644,8 @@ class _TrackBody extends StatelessWidget {
             compact: !imports.isEmpty,
             readingCount: imports.readingCount,
           ),
+          const SizedBox(height: AppSpacing.md),
+          TypedNumberBar(onSubmit: onTyped),
           ImportNoticesPanel(
             notices: imports.notices,
             maxFileMb: maxFileMb,
@@ -458,6 +729,8 @@ class _TrackBody extends StatelessWidget {
                     labels: exportLabelsFor(l10n),
                   ),
               onClear: onClear,
+              onSignIn: () => onOpenAccount(topUp: false),
+              onTopUp: () => onOpenAccount(topUp: true),
             ),
           ],
           if (rows.isNotEmpty) ...[
@@ -494,6 +767,7 @@ class _TrackBody extends StatelessWidget {
         ];
 
         final items = _resultItems(
+          rows,
           visible,
           imports.sources,
           filter,
@@ -502,6 +776,7 @@ class _TrackBody extends StatelessWidget {
         );
 
         return CustomScrollView(
+          controller: scrollController,
           slivers: [
             SliverPadding(
               padding: padding,
@@ -551,29 +826,50 @@ class _TrackBody extends StatelessWidget {
                             child: ResultsTableHeader(showSource: showSource),
                           ),
                         ),
-                      _RowItem(:final row, :final showSource) => _Bordered(
-                        child:
-                            desktop
-                                ? ResultTableRow(
-                                  row: row,
-                                  showSource: showSource,
-                                  formats: formats,
-                                  onTap: () => onShowDetail(row.entry.id),
-                                  onOpenCarrier: () => onOpenCarrier(row),
-                                  onCheckInSite: checkInSite(row),
-                                )
-                                : ResultListTile(
-                                  row: row,
-                                  showSource: showSource,
-                                  formats: formats,
-                                  onTap: () => onShowDetail(row.entry.id),
-                                ),
-                      ),
+                      _RowItem(:final row, :final order, :final showSource) =>
+                        _Bordered(
+                          child:
+                              desktop
+                                  ? ResultTableRow(
+                                    row: row,
+                                    order: order,
+                                    showSource: showSource,
+                                    formats: formats,
+                                    onTap: () => onShowDetail(row.entry.id),
+                                    onOpenCarrier: () => onOpenCarrier(row),
+                                    onCheckInSite: checkInSite(row),
+                                  )
+                                  : ResultListTile(
+                                    row: row,
+                                    order: order,
+                                    showSource: showSource,
+                                    formats: formats,
+                                    onTap: () => onShowDetail(row.entry.id),
+                                  ),
+                        ),
                     },
               ),
             ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: AppSpacing.xxl * 2),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.xxl * 2),
+                  if (inlineSponsor case final sponsor?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+                      child: Center(
+                        child: SizedBox(
+                          width: math.min(728, constraints.maxWidth - 40),
+                          child: sponsor,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  footer,
+                ],
+              ),
             ),
           ],
         );
@@ -582,6 +878,7 @@ class _TrackBody extends StatelessWidget {
   }
 
   List<_ResultItem> _resultItems(
+    List<ResultRow> rows,
     List<ResultRow> visible,
     List<BillSource> sources,
     ResultsFilter filter,
@@ -591,11 +888,23 @@ class _TrackBody extends StatelessWidget {
     if (visible.isEmpty) {
       return const [];
     }
+    final order = <String, int>{};
+    final counts = <String, int>{};
+    for (final row in rows) {
+      final group = filter.view == ResultsView.combined ? '' : row.source.id;
+      order[row.entry.id] = counts.update(
+        group,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    _RowItem item(ResultRow row, {required bool showSource}) =>
+        _RowItem(row, order: order[row.entry.id] ?? 0, showSource: showSource);
     if (filter.view == ResultsView.combined) {
       return [
         const _SpacerItem(),
         if (desktop) const _TableHeaderItem(showSource: true, topRounded: true),
-        for (final row in visible) _RowItem(row, showSource: true),
+        for (final row in visible) item(row, showSource: true),
       ];
     }
     final items = <_ResultItem>[];
@@ -609,19 +918,15 @@ class _TrackBody extends StatelessWidget {
       }
       items.add(
         _GroupItem(
-          title: source.fileName,
-          subtitle: switch (source.kind) {
-            SourceKind.pdf => l10n.sourcePdfLabel(source.pageCount),
-            SourceKind.excel => l10n.sourceExcelLabel(source.sheetName ?? ''),
-            SourceKind.image => l10n.sourceImageLabel,
-          },
+          title: l10n.sourceTitle(source),
+          subtitle: l10n.sourceKindLabel(source),
           summary: StatusSummary.of(group),
         ),
       );
       if (desktop) {
         items.add(const _TableHeaderItem(showSource: false, topRounded: false));
       }
-      items.addAll([for (final row in group) _RowItem(row, showSource: false)]);
+      items.addAll([for (final row in group) item(row, showSource: false)]);
     }
     return items;
   }
@@ -655,9 +960,10 @@ class _TableHeaderItem extends _ResultItem {
 }
 
 class _RowItem extends _ResultItem {
-  const _RowItem(this.row, {required this.showSource});
+  const _RowItem(this.row, {required this.order, required this.showSource});
 
   final ResultRow row;
+  final int order;
   final bool showSource;
 }
 
@@ -731,6 +1037,8 @@ class _LiveDetail extends StatelessWidget {
       formats: AppFormats(language),
       checkOption: _checkOptionOf(row, info, meteredAvailable),
       meteredAvailable: meteredAvailable,
+      usingCredits: quota?.usingCredits ?? false,
+      freeMeteredOff: quota?.freeMeteredOff ?? false,
       onCheckInSite:
           key == null || tracking.isRunning ? null : () => onCheckInSite(key),
       onClose: onClose,

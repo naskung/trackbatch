@@ -1,7 +1,32 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
+
+class PresenceStats extends Equatable {
+  const PresenceStats({required this.online, required this.visitors});
+
+  static PresenceStats? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) {
+      return null;
+    }
+    final online = json['online'];
+    final visitors = json['visitors'];
+    if (online is! num || visitors is! num) {
+      return null;
+    }
+    return PresenceStats(online: online.toInt(), visitors: visitors.toInt());
+  }
+
+  final int online;
+  final int visitors;
+
+  @override
+  List<Object?> get props => [online, visitors];
+}
 
 class PresenceReporter {
   PresenceReporter({
@@ -19,9 +44,12 @@ class PresenceReporter {
   final Duration interval;
   final Duration timeout;
   final bool Function() _isVisible;
+  final ValueNotifier<PresenceStats?> _stats = ValueNotifier(null);
   Timer? _timer;
 
   bool get isRunning => _timer != null;
+
+  ValueListenable<PresenceStats?> get stats => _stats;
 
   void start() {
     if (_timer != null) return;
@@ -37,7 +65,14 @@ class PresenceReporter {
   Future<void> ping() async {
     if (!_isVisible()) return;
     try {
-      await _client.post(_uri).timeout(timeout);
+      final response = await _client.post(_uri).timeout(timeout);
+      if (response.statusCode == 200) {
+        _stats.value =
+            PresenceStats.fromJson(
+              jsonDecode(utf8.decode(response.bodyBytes)),
+            ) ??
+            _stats.value;
+      }
     } on Exception {
       return;
     }

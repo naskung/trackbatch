@@ -79,6 +79,7 @@ void main() {
     expect(pdf.rows.first.map((c) => c?.text), [
       'No.',
       'Tracking number',
+      'Recipient',
       'Carrier',
       'Carrier label on bill',
       'Bill',
@@ -91,15 +92,16 @@ void main() {
     ]);
     expect(pdf.rows, hasLength(7));
     expect(pdf.textAt(1, 1), 'TH10001SYN0001');
-    expect(pdf.textAt(1, 6), 'Delivered');
-    expect(pdf.textAt(1, 7), 'ผู้รับได้รับพัสดุแล้ว · ตราด');
-    expect(pdf.textAt(1, 8), isNotEmpty);
-    expect(pdf.textAt(3, 6), 'Check failed');
-    expect(pdf.textAt(3, 7), 'Tracking service unavailable');
-    expect(pdf.textAt(4, 2), 'KEX Express (Kerry)');
-    expect(pdf.textAt(4, 3), 'KERRY');
-    expect(pdf.textAt(4, 6), 'Delivered');
-    expect(pdf.textAt(6, 5), '2');
+    expect(pdf.textAt(1, 2), 'ลูกค้าทดสอบ 1');
+    expect(pdf.textAt(1, 7), 'Delivered');
+    expect(pdf.textAt(1, 8), 'ผู้รับได้รับพัสดุแล้ว · ตราด');
+    expect(pdf.textAt(1, 9), isNotEmpty);
+    expect(pdf.textAt(3, 7), 'Check failed');
+    expect(pdf.textAt(3, 8), 'Tracking service unavailable');
+    expect(pdf.textAt(4, 3), 'KEX Express (Kerry)');
+    expect(pdf.textAt(4, 4), 'KERRY');
+    expect(pdf.textAt(4, 7), 'Delivered');
+    expect(pdf.textAt(6, 6), '2');
 
     final noCarrier = book.sheets[1];
     expect(noCarrier.rows.first.map((c) => c?.text), [
@@ -151,6 +153,27 @@ void main() {
     expect(sheet.textAt(1, 6), 'สถานะ');
     expect(sheet.textAt(2, 6), 'ยังไม่ได้เช็ก');
     await cubit.close();
+  });
+
+  test('typed numbers export to their own sheet', () async {
+    final bloc = BillImportBloc(
+      reader: BillFileReader(pdfExtractor: FixturePdfExtractor()),
+    )..add(const TrackingNumbersTyped(['EF000000009TH', 'KEXSYN000000009']));
+    final typed = await bloc.stream.firstWhere((s) => s.sources.isNotEmpty);
+    await bloc.close();
+    final sheets = const ExportWorkbookBuilder().build(
+      sources: typed.sources,
+      rows: buildResultRows(typed, const TrackingCheckState()),
+      labels: exportLabelsFor(AppLocalizationsEn()),
+    );
+    final sheet = reader.read(const XlsxWriter().encode(sheets)).sheets.single;
+    expect(sheet.name, 'Typed numbers');
+    expect(sheet.rows, hasLength(3));
+    expect(sheet.textAt(1, 1), 'EF000000009TH');
+    expect(sheet.textAt(1, 2), '');
+    expect(sheet.textAt(2, 1), 'KEXSYN000000009');
+    expect(sheet.textAt(2, 5), 'Typed numbers');
+    expect(sheet.textAt(2, 7), 'Not checked');
   });
 
   test('removed Excel rows stay in place with a note', () async {

@@ -3,6 +3,7 @@ import 'package:trackbatch/core/carriers/carrier_label.dart';
 import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_line_builder.dart';
+import 'package:trackbatch/features/bill_import/data/recipient_name.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 
 class PdfBillParseResult {
@@ -69,6 +70,8 @@ class BillPdfParser {
       }
     }
 
+    _assignRecipients(blocks);
+
     final parcels = <ParsedParcel>[];
     var skippedRows = 0;
     for (final block in blocks) {
@@ -94,6 +97,53 @@ class BillPdfParser {
     );
   }
 
+  void _assignRecipients(List<_Block> blocks) {
+    int? firstRecord;
+    int? firstRecipient;
+    var position = 0;
+    for (final block in blocks) {
+      for (var index = 0; index < block.lines.length; index++) {
+        if (block.record && index == 0) {
+          firstRecord ??= position;
+        }
+        if (firstRecipient == null &&
+            recipientOnLine(block.lines[index].text) != null) {
+          firstRecipient = position;
+        }
+        position++;
+      }
+    }
+    if (firstRecord == null || firstRecipient == null) {
+      return;
+    }
+    final before = firstRecipient < firstRecord;
+    String? pending;
+    _Block? current;
+    for (final block in blocks) {
+      for (var index = 0; index < block.lines.length; index++) {
+        final starts = block.record && index == 0;
+        if (starts) {
+          current = block;
+          if (before) {
+            block.recipient = pending;
+            pending = null;
+          }
+        }
+        final name = recipientOnLine(block.lines[index].text);
+        if (name == null) {
+          continue;
+        }
+        if (starts) {
+          block.recipient = name;
+        } else if (before) {
+          pending = name;
+        } else if (current != null && current.recipient == null) {
+          current.recipient = name;
+        }
+      }
+    }
+  }
+
   List<ParsedParcel> _parseBlock(_Block block) {
     final blockLabels = <CarrierLabelMatch>[
       for (final line in block.lines) ...findCarrierLabels(line.text),
@@ -113,7 +163,15 @@ class BillPdfParser {
         final label =
             _nearest(token, lineLabels) ??
             (block.record && blockLabels.isNotEmpty ? blockLabels.first : null);
-        parcels.add(_resolve(token.number, token.text, label, line.page));
+        parcels.add(
+          _resolve(
+            token.number,
+            token.text,
+            label,
+            line.page,
+            block.record ? block.recipient : null,
+          ),
+        );
       }
     }
     return parcels;
@@ -131,7 +189,7 @@ class BillPdfParser {
     for (final match in _run.allMatches(_fold(body))) {
       final code = match.group(0)!;
       if (isLabelledCandidate(code)) {
-        return _resolve(code, code, labels.first, first.page);
+        return _resolve(code, code, labels.first, first.page, block.recipient);
       }
     }
     return null;
@@ -161,6 +219,7 @@ class BillPdfParser {
     String original,
     CarrierLabelMatch? label,
     int page,
+    String? recipient,
   ) {
     final inferred = inferCarrier(number);
     if (label == null) {
@@ -169,6 +228,7 @@ class BillPdfParser {
         originalText: original,
         carrier: inferred ?? Carrier.other,
         page: page,
+        recipient: recipient,
       );
     }
     final mismatch =
@@ -182,6 +242,7 @@ class BillPdfParser {
       carrierLabel: label.text,
       page: page,
       flags: mismatch ? const {EntryFlag.labelMismatch} : const {},
+      recipient: recipient,
     );
   }
 
@@ -274,4 +335,5 @@ class _Block {
 
   final bool record;
   final List<PdfTextLine> lines = [];
+  String? recipient;
 }

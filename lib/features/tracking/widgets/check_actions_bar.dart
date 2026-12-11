@@ -23,6 +23,8 @@ class CheckActionsBar extends StatelessWidget {
     required this.onRetry,
     required this.onExport,
     required this.onClear,
+    this.onSignIn,
+    this.onTopUp,
   });
 
   final int checkCount;
@@ -39,6 +41,8 @@ class CheckActionsBar extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onExport;
   final VoidCallback onClear;
+  final VoidCallback? onSignIn;
+  final VoidCallback? onTopUp;
 
   @override
   Widget build(BuildContext context) {
@@ -128,9 +132,11 @@ class CheckActionsBar extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               _MeteredSection(
                 count: meteredCount,
-                available: quota?.meteredAvailable ?? 0,
+                quota: quota,
                 running: running,
                 onCheck: onCheckMetered,
+                onSignIn: onSignIn,
+                onTopUp: onTopUp,
               ),
             ],
             if (blocking != null) ...[
@@ -155,21 +161,42 @@ class CheckActionsBar extends StatelessWidget {
 class _MeteredSection extends StatelessWidget {
   const _MeteredSection({
     required this.count,
-    required this.available,
+    required this.quota,
     required this.running,
     required this.onCheck,
+    this.onSignIn,
+    this.onTopUp,
   });
 
   final int count;
-  final int available;
+  final QuotaInfo? quota;
   final bool running;
   final VoidCallback onCheck;
+  final VoidCallback? onSignIn;
+  final VoidCallback? onTopUp;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
+    final quota = this.quota;
+    final available = quota?.meteredAvailable ?? 0;
     final toCheck = available < count ? available : count;
+    final account = quota?.account;
+    final status =
+        quota != null && quota.usingCredits
+            ? l10n.meteredCreditsLeft(available)
+            : available > 0
+            ? l10n.meteredAvailableToday(available)
+            : quota != null && quota.freeMeteredOff
+            ? l10n.meteredCreditsOnly
+            : l10n.meteredUsedUp;
+    final accountAction =
+        account == null
+            ? null
+            : account.signedIn
+            ? (label: l10n.meteredTopUpButton, onPressed: onTopUp)
+            : (label: l10n.meteredSignInButton, onPressed: onSignIn);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -195,14 +222,25 @@ class _MeteredSection extends StatelessWidget {
                   variant: AppButtonVariant.secondary,
                   onPressed: running ? null : onCheck,
                 ),
-              Text(
-                available > 0
-                    ? l10n.meteredAvailableToday(available)
-                    : l10n.meteredUsedUp,
-                style: textTheme.bodySmall,
-              ),
+              Text(status, style: textTheme.bodySmall),
             ],
           ),
+          if (accountAction != null && accountAction.onPressed != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppButton(
+                  label: accountAction.label,
+                  icon: Icons.open_in_new,
+                  variant: AppButtonVariant.text,
+                  onPressed: accountAction.onPressed,
+                ),
+                Text(l10n.meteredAccountNewTab, style: textTheme.bodySmall),
+              ],
+            ),
+          ],
         ],
       ),
     );

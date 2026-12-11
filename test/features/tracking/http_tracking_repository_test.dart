@@ -235,6 +235,73 @@ void main() {
     expect(option(Carrier.kex), CheckOption.carrierSiteOnly);
   });
 
+  test('reads the member account and where metered checks come from', () async {
+    Map<String, Object?> body(bool signedIn, int credits, String source) => {
+      'trackingConfigured': true,
+      'maxItemsPerRequest': 50,
+      'carriers': [
+        {'code': 'flash', 'trackingAvailable': true, 'metered': true},
+      ],
+      'account': {'signedIn': signedIn, 'credits': credits},
+      'quota': {
+        'dailyLimit': 1000,
+        'usedToday': 0,
+        'clientLimit': 300,
+        'clientUsedToday': 0,
+        'metered': {
+          'monthlyLimit': 0,
+          'usedThisMonth': 0,
+          'todayLimit': 0,
+          'usedToday': 0,
+          'clientLimit': 20,
+          'clientUsedToday': 0,
+          'available': credits,
+          'source': source,
+        },
+      },
+      'results': const [],
+    };
+    var reply = body(true, 120, 'credits');
+    final client = MockClient(
+      (request) async => http.Response(jsonEncode(reply), 200),
+    );
+    final repository = HttpTrackingRepository(client: client, baseUri: base);
+
+    final info = await repository.fetchServiceInfo();
+    expect(
+      info.quota!.account,
+      const AccountInfo(signedIn: true, credits: 120),
+    );
+    expect(info.quota!.metered!.source, MeteredSource.credits);
+    expect(info.quota!.usingCredits, isTrue);
+    expect(info.quota!.freeMeteredOff, isFalse);
+    expect(info.quota!.meteredAvailable, 120);
+
+    reply = body(false, 0, 'free');
+    final checked = await repository.check(const [
+      TrackingKey(Carrier.flash, 'TH10001SYN0001'),
+    ]);
+    expect(
+      checked.quota!.account,
+      const AccountInfo(signedIn: false, credits: 0),
+    );
+    expect(checked.quota!.usingCredits, isFalse);
+    expect(checked.quota!.freeMeteredOff, isTrue);
+  });
+
+  test('servers without members send no account', () {
+    final quota = QuotaInfo.fromJson(const {
+      'dailyLimit': 10,
+      'usedToday': 1,
+      'clientLimit': 5,
+      'clientUsedToday': 1,
+      'metered': {'monthlyLimit': 200, 'available': 3},
+    });
+    expect(quota.account, isNull);
+    expect(quota.metered!.source, MeteredSource.free);
+    expect(quota.usingCredits, isFalse);
+  });
+
   test('quota without a metered block means nothing is metered', () {
     final quota = QuotaInfo.fromJson(const {
       'dailyLimit': 10,

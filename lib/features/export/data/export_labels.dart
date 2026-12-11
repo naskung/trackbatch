@@ -7,6 +7,7 @@ class ExportLabels {
     required this.bill,
     required this.page,
     required this.trackingNumber,
+    required this.recipient,
     required this.carrier,
     required this.billLabel,
     required this.status,
@@ -15,6 +16,7 @@ class ExportLabels {
     required this.checkedAt,
     required this.note,
     required this.removedRow,
+    required this.manualSource,
     required this.carrierName,
     required this.statusOf,
     required this.detailOf,
@@ -26,6 +28,7 @@ class ExportLabels {
   final String bill;
   final String page;
   final String trackingNumber;
+  final String recipient;
   final String carrier;
   final String billLabel;
   final String status;
@@ -34,6 +37,7 @@ class ExportLabels {
   final String checkedAt;
   final String note;
   final String removedRow;
+  final String manualSource;
   final String Function(Carrier carrier, String? label) carrierName;
   final String Function(ResultRow row) statusOf;
   final String Function(ResultRow row) detailOf;

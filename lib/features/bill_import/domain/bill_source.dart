@@ -4,7 +4,7 @@ import 'package:trackbatch/core/xlsx/xlsx_models.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 import 'package:trackbatch/features/bill_import/domain/page_image.dart';
 
-enum SourceKind { pdf, excel, image }
+enum SourceKind { pdf, excel, image, manual }
 
 class ExcelMapping extends Equatable {
   const ExcelMapping({
@@ -12,6 +12,7 @@ class ExcelMapping extends Equatable {
     this.headerRow,
     this.trackingColumn,
     this.carrierColumn,
+    this.nameColumn,
     this.defaultCarrier,
   });
 
@@ -19,12 +20,14 @@ class ExcelMapping extends Equatable {
   final int? headerRow;
   final int? trackingColumn;
   final int? carrierColumn;
+  final int? nameColumn;
   final Carrier? defaultCarrier;
 
   ExcelMapping copyWith({
     int? Function()? headerRow,
     int? Function()? trackingColumn,
     int? Function()? carrierColumn,
+    int? Function()? nameColumn,
     Carrier? Function()? defaultCarrier,
   }) => ExcelMapping(
     sheetIndex: sheetIndex,
@@ -32,6 +35,7 @@ class ExcelMapping extends Equatable {
     trackingColumn:
         trackingColumn == null ? this.trackingColumn : trackingColumn(),
     carrierColumn: carrierColumn == null ? this.carrierColumn : carrierColumn(),
+    nameColumn: nameColumn == null ? this.nameColumn : nameColumn(),
     defaultCarrier:
         defaultCarrier == null ? this.defaultCarrier : defaultCarrier(),
   );
@@ -42,6 +46,7 @@ class ExcelMapping extends Equatable {
     headerRow,
     trackingColumn,
     carrierColumn,
+    nameColumn,
     defaultCarrier,
   ];
 }

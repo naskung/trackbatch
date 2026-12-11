@@ -36,6 +36,7 @@ final imports = const BillImportState(
       originalText: '',
       carrier: Carrier.flash,
       page: 1,
+      recipient: 'ลูกค้าทดสอบ 1',
     ),
     ParcelEntry(
       id: '2',
@@ -60,6 +61,7 @@ final imports = const BillImportState(
       originalText: '',
       carrier: Carrier.flash,
       row: 2,
+      recipient: 'ลูกค้าทดสอบ 2',
     ),
     ParcelEntry(
       id: '5',
@@ -68,6 +70,7 @@ final imports = const BillImportState(
       originalText: '',
       carrier: Carrier.flash,
       row: 3,
+      recipient: 'Test Customer',
     ),
     ParcelEntry(
       id: '6',
@@ -184,6 +187,24 @@ void main() {
     cubit.selectSource('pdf');
     cubit.sourceRemoved('pdf');
     expect(cubit.state.sourceId, isNull);
+  });
+
+  test('search finds recipient names as well as numbers', () {
+    final cubit = ResultsFilterCubit();
+    List<String> ids() =>
+        filterRows(rows, cubit.state).map((r) => r.entry.id).toList();
+    cubit.search('ลูกค้าทดสอบ');
+    expect(ids(), ['1', '4']);
+    cubit.search('ลูกค้า ทดสอบ 2');
+    expect(ids(), ['4']);
+    cubit.search('ลูกค้าทดสอบ 9');
+    expect(ids(), isEmpty);
+    cubit.search('test customer');
+    expect(ids(), ['5']);
+    cubit.search('syn0004');
+    expect(ids(), ['5']);
+    cubit.search('  ');
+    expect(ids(), hasLength(rows.length));
   });
 
   test('rows of other carriers show and filter by the detected carrier', () {

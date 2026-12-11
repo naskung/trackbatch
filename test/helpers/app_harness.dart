@@ -4,6 +4,8 @@ import 'package:trackbatch/app/app.dart';
 import 'package:trackbatch/app/app_dependencies.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/bill_import/data/ocr/ocr_engine.dart';
+import 'package:trackbatch/features/presence/data/presence_reporter.dart';
+import 'package:trackbatch/features/site/data/chat_repository.dart';
 
 import 'fakes.dart';
 
@@ -16,6 +18,8 @@ Future<void> pumpTrackApp(
   required FakeTrackingRepository repository,
   Size size = desktopSize,
   OcrEngine? ocrEngine,
+  ChatRepository? chatRepository,
+  PresenceReporter? presence,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -29,6 +33,8 @@ Future<void> pumpTrackApp(
           pdfExtractor: FixturePdfExtractor(),
           ocrEngine: ocrEngine,
         ),
+        chatRepository: chatRepository,
+        presence: presence,
       ),
     ),
   );

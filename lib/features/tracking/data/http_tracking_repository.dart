@@ -50,7 +50,10 @@ class HttpTrackingRepository implements TrackingRepository {
             for (final item in (json['results'] as List<Object?>? ?? const []))
               if (item is Map<String, Object?>) TrackingResult.fromJson(item),
           ].nonNulls.toList(),
-      quota: quota is Map<String, Object?> ? QuotaInfo.fromJson(quota) : null,
+      quota:
+          quota is Map<String, Object?>
+              ? QuotaInfo.fromJson(quota, account: json['account'])
+              : null,
     );
   }
 

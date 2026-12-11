@@ -41,7 +41,7 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `ConfirmDialog` | ถามก่อนทำสิ่งที่ย้อนไม่ได้ | `ConfirmDialog.show(context, title:, body:, confirmLabel:, cancelLabel:, destructive:)` คืน `Future<bool>` |
 | `ErrorBox` | แถบข้อผิดพลาด คำเตือน หรือข้อมูล | `message`, `details` (รายการย่อย), `tone` (`error`, `warning`, `info`), `actionLabel` + `onAction`, `onDismiss` + `dismissTooltip` |
 | `EmptyState` | ยังไม่มีข้อมูล หรือกรองแล้วไม่พบ | `icon`, `title`, `body`, `action` |
-| `LanguageMenu<T>` | เมนูเลือกภาษา | `current`, `options` (`LanguageOption(value:, label:)`), `tooltip`, `onSelected` |
+| `LanguageMenu<T>` | เมนูเลือกภาษา หน้าตาเดียวกับ `[data-lang-menu]` ของหน้าเว็บ Go (ไอคอนแปลภาษา ชื่อภาษา ▾ เมนูสีขาวมีขอบ เปิดใต้ปุ่ม เครื่องหมายถูกที่ภาษาปัจจุบัน) | `current`, `options` (`LanguageOption(value:, label:)`), `tooltip`, `onSelected` |
 | `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
 
 `PhotoSnippet` ตัดภาพรอบกรอบ (เผื่อบนล่างเท่าความสูงตัวอักษร ซ้ายขวาสองเท่า) แล้วย่อด้วย `FittedBox` ไม่ใช้ `LayoutBuilder` จึงวางใน `AlertDialog` ได้ (dialog วัดขนาดด้วย `IntrinsicWidth`) ในฟีเจอร์ใช้ผ่าน `EntryPhoto.of(entry, image)` (`features/bill_import/widgets/entry_photo.dart`) ซึ่งคืน `null` เมื่อรายการไม่มีรูปหรือกรอบ
@@ -78,7 +78,7 @@ ErrorBox(
 | `results/widgets/parcel_detail_view.dart` | `StatusBadge`, `AppButton`, `ErrorBox` |
 | `results/widgets/carrier_links.dart` | `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข) |
 | `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState` |
-| `track_page/widgets/track_app_bar.dart` | `LanguageMenu<AppLanguage>` |
+| `site/widgets/site_header.dart` | `LanguageMenu<AppLanguage>` |
 
 ## เพิ่ม widget กลางใหม่
 

@@ -2,6 +2,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/carrier_label.dart';
 import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/core/xlsx/xlsx_models.dart';
+import 'package:trackbatch/features/bill_import/data/recipient_name.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 
@@ -53,6 +54,11 @@ class ExcelEntryBuilder {
         }
       }
       final inferred = inferCarrier(number);
+      final nameColumn = mapping.nameColumn;
+      final recipient =
+          nameColumn == null || nameColumn == trackingColumn
+              ? null
+              : cleanRecipient(sheet.textAt(row, nameColumn));
       final carrierColumn = mapping.carrierColumn;
       final label =
           carrierColumn == null
@@ -66,6 +72,7 @@ class ExcelEntryBuilder {
             carrier: mapping.defaultCarrier ?? inferred ?? Carrier.other,
             row: row,
             flags: flags,
+            recipient: recipient,
           ),
         );
         continue;
@@ -83,6 +90,7 @@ class ExcelEntryBuilder {
           carrierLabel: label.text,
           row: row,
           flags: flags,
+          recipient: recipient,
         ),
       );
     }

@@ -39,6 +39,7 @@ class ParsedParcel extends Equatable {
     this.row,
     this.flags = const {},
     this.region,
+    this.recipient,
   });
 
   final String trackingNumber;
@@ -49,6 +50,7 @@ class ParsedParcel extends Equatable {
   final int? row;
   final Set<EntryFlag> flags;
   final TextRegion? region;
+  final String? recipient;
 
   ParsedParcel withReading({TextRegion? region, bool uncertain = false}) =>
       ParsedParcel(
@@ -60,6 +62,7 @@ class ParsedParcel extends Equatable {
         row: row,
         flags: uncertain ? {...flags, EntryFlag.photoUncertain} : flags,
         region: region ?? this.region,
+        recipient: recipient,
       );
 
   @override
@@ -72,5 +75,6 @@ class ParsedParcel extends Equatable {
     row,
     flags,
     region,
+    recipient,
   ];
 }

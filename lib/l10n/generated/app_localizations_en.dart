@@ -24,7 +24,141 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageLabel => 'Language';
 
   @override
-  String get menuTooltip => 'Menu';
+  String get navStart => 'Start tracking';
+
+  @override
+  String get navAccount => 'My account';
+
+  @override
+  String get navSignIn => 'Sign in';
+
+  @override
+  String get footerFree => 'Free within the daily quota. No sign-up needed.';
+
+  @override
+  String get footerSupport => 'Support:';
+
+  @override
+  String footerSupportHours(String hours, String days) {
+    return '$hours, $days';
+  }
+
+  @override
+  String get supportDaysMonSat => 'Monday–Saturday';
+
+  @override
+  String get supportDaysMonFri => 'Monday–Friday';
+
+  @override
+  String get supportDaysEveryday => 'every day';
+
+  @override
+  String footerOnline(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Online now: $countString';
+  }
+
+  @override
+  String footerVisitors(int count) {
+    final intl.NumberFormat countNumberFormat = intl
+        .NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Total visitors: $countString';
+  }
+
+  @override
+  String get footerCookies => 'Cookie settings';
+
+  @override
+  String get consentLabel => 'Cookie consent';
+
+  @override
+  String get consentBody =>
+      'This site uses a cookie and browser storage to remember your language. If you decline, everything still works, but your language is only remembered until you close the browser.';
+
+  @override
+  String get consentBodyAds =>
+      'This site uses cookies to remember your language and to let Google show ads on its pages. If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.';
+
+  @override
+  String get consentMore => 'Learn more';
+
+  @override
+  String get consentAccept => 'Accept';
+
+  @override
+  String get consentDecline => 'Decline';
+
+  @override
+  String get chatTitle => 'Chat with our team';
+
+  @override
+  String get chatOpen => 'Chat with us';
+
+  @override
+  String get chatClose => 'Close chat';
+
+  @override
+  String get chatNote =>
+      'Ask us anything and the team will answer here. Please do not send customer names, addresses, phone numbers or tracking numbers in the chat.';
+
+  @override
+  String chatHours(String days, String hours) {
+    return 'The team replies $days, $hours.';
+  }
+
+  @override
+  String get chatYou => 'You';
+
+  @override
+  String get chatTeam => 'Team';
+
+  @override
+  String get chatUnread => 'New message from the team';
+
+  @override
+  String get chatErrorSend => 'Could not send the message. Please try again.';
+
+  @override
+  String get chatErrorLimit =>
+      'You are sending too fast. Wait a moment and try again.';
+
+  @override
+  String get chatErrorLong => 'Messages can be at most 1,000 characters.';
+
+  @override
+  String get chatErrorClosed =>
+      'Chat is closed for now. Please call us instead.';
+
+  @override
+  String get chatInputLabel => 'Message to the team';
+
+  @override
+  String get chatPlaceholder => 'Type a message…';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get adLabel => 'Advertisement';
+
+  @override
+  String get adClose => 'Close ad';
+
+  @override
+  String get sponsorEmptyTitle => 'Advertise here';
+
+  @override
+  String get sponsorEmptyBody => 'Want to advertise with us? Contact support.';
+
+  @override
+  String sponsorCall(String phone) {
+    return 'Call $phone';
+  }
 
   @override
   String get dropZoneTitle =>
@@ -205,6 +339,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get excelNoCarrierColumn => 'No carrier column';
 
   @override
+  String get excelNameColumnLabel => 'Recipient name column';
+
+  @override
+  String get excelNoNameColumn => 'No name column';
+
+  @override
   String get excelNoColumnSelected => 'Not selected';
 
   @override
@@ -366,7 +506,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'Search tracking number';
+  String get searchHint => 'Search tracking number or recipient';
 
   @override
   String get filterBillLabel => 'Bill';
@@ -420,6 +560,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get columnSource => 'Source';
+
+  @override
+  String get columnNo => 'No.';
+
+  @override
+  String get columnRecipient => 'Recipient';
 
   @override
   String get carrierFlash => 'Flash Express';
@@ -623,6 +769,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailSource => 'Source';
 
   @override
+  String detailRecipient(String name) {
+    return 'Recipient: $name';
+  }
+
+  @override
   String get detailCurrentStatus => 'Current status';
 
   @override
@@ -736,6 +887,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceImageLabel => 'Photo';
 
   @override
+  String get sourceManualTitle => 'Typed numbers';
+
+  @override
+  String get sourceManualLabel => 'Typed by hand';
+
+  @override
+  String get typedNumberTitle => 'Look up a tracking number, no carrier needed';
+
+  @override
+  String get typedNumberHelp =>
+      'Type or paste a tracking number. We guess the carrier from its format or let the tracking service find it. Separate several numbers with commas.';
+
+  @override
+  String get typedNumberHint => 'e.g. EF123456789TH';
+
+  @override
+  String get typedNumberButton => 'Look up';
+
+  @override
+  String get typedNumberEmpty => 'Type a tracking number first.';
+
+  @override
+  String typedNumberInvalid(String numbers) {
+    return '$numbers doesn\'t look like a tracking number (8–30 English letters and digits).';
+  }
+
+  @override
+  String typedNumbersAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count numbers to the list',
+      one: 'Added 1 number to the list',
+      zero: 'These numbers are already in the list',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sourceOcrPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -794,5 +984,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ocrPageLimit(String fileName, int page) {
     return '$fileName: up to $page image pages are read per file; the rest were not read. Split the file and add the parts.';
+  }
+
+  @override
+  String meteredCreditsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Using member credits: $count credits left',
+      one: 'Using member credits: 1 credit left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get meteredCreditsOnly =>
+      'Checking private carriers here uses member credits. “Open carrier website” is still free.';
+
+  @override
+  String get meteredSignInButton => 'Sign in to use credits';
+
+  @override
+  String get meteredTopUpButton => 'Top up credits';
+
+  @override
+  String get meteredAccountNewTab =>
+      'Opens in a new tab. Your list here stays.';
+
+  @override
+  String checkInSiteCreditHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uses 1 credit. $count left.',
+      one: 'Uses 1 credit. 1 left.',
+    );
+    return '$_temp0';
   }
 }

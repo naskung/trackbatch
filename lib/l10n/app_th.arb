@@ -5,7 +5,94 @@
   "navGuide": "คู่มือ",
   "navPrivacy": "ความเป็นส่วนตัว",
   "languageLabel": "ภาษา",
-  "menuTooltip": "เมนู",
+  "navStart": "เริ่มเช็กพัสดุ",
+  "navAccount": "บัญชีของฉัน",
+  "navSignIn": "เข้าสู่ระบบ",
+  "footerFree": "ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก",
+  "footerSupport": "ติดต่อ support",
+  "footerSupportHours": "เวลา {hours} {days}",
+  "@footerSupportHours": {
+    "description": "Support hours in the footer, same wording as the site footer.",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "supportDaysMonSat": "วันจันทร์–เสาร์",
+  "supportDaysMonFri": "วันจันทร์–ศุกร์",
+  "supportDaysEveryday": "ทุกวัน",
+  "footerOnline": "ออนไลน์ตอนนี้ {count} คน",
+  "@footerOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "footerVisitors": "ผู้เข้าชมทั้งหมด {count} คน",
+  "@footerVisitors": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "footerCookies": "ตั้งค่าคุกกี้",
+  "consentLabel": "การยินยอมใช้คุกกี้",
+  "consentBody": "เว็บนี้ใช้คุกกี้และพื้นที่จัดเก็บในเบราว์เซอร์เพื่อจำภาษาที่คุณเลือก ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่เว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์",
+  "consentBodyAds": "เว็บนี้ใช้คุกกี้เพื่อจำภาษาที่คุณเลือก และให้ Google แสดงโฆษณาในหน้าเว็บ ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่จะไม่มีโฆษณาของ Google และเว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์",
+  "@consentBodyAds": {
+    "description": "Cookie bar text when Google ads are on; must match consent.body_ads on the site pages."
+  },
+  "consentMore": "อ่านรายละเอียด",
+  "consentAccept": "ยอมรับ",
+  "consentDecline": "ไม่ยอมรับ",
+  "chatTitle": "แชทกับทีมงาน",
+  "chatOpen": "แชทกับเรา",
+  "chatClose": "ปิดแชท",
+  "chatNote": "พิมพ์คำถามได้เลย ทีมงานจะตอบในช่องนี้ อย่าส่งชื่อ ที่อยู่ เบอร์โทร หรือเลขพัสดุของลูกค้าในแชท",
+  "@chatNote": {
+    "description": "Must match chat.note on the site pages."
+  },
+  "chatHours": "ทีมงานตอบ{days} เวลา {hours}",
+  "@chatHours": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "chatYou": "คุณ",
+  "chatTeam": "ทีมงาน",
+  "chatUnread": "มีข้อความใหม่จากทีมงาน",
+  "chatErrorSend": "ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง",
+  "chatErrorLimit": "ส่งถี่เกินไป รอสักครู่แล้วส่งใหม่",
+  "chatErrorLong": "ข้อความยาวได้ไม่เกิน 1,000 ตัวอักษร",
+  "chatErrorClosed": "ปิดแชทชั่วคราว ติดต่อทางโทรศัพท์แทน",
+  "chatInputLabel": "ข้อความถึงทีมงาน",
+  "chatPlaceholder": "พิมพ์ข้อความ…",
+  "chatSend": "ส่ง",
+  "adLabel": "โฆษณา",
+  "adClose": "ปิดโฆษณา",
+  "sponsorEmptyTitle": "พื้นที่โฆษณา",
+  "sponsorEmptyBody": "สนใจลงโฆษณากับเรา ติดต่อ support",
+  "sponsorCall": "โทร {phone}",
+  "@sponsorCall": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "dropZoneTitle": "ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่",
   "dropZoneSubtitle": "เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf .xlsx และรูป .jpg .png .webp",
   "dropZoneActive": "ปล่อยไฟล์เพื่อเพิ่ม",
@@ -168,6 +255,8 @@
   "excelTrackingColumnLabel": "คอลัมน์เลขพัสดุ",
   "excelCarrierColumnLabel": "คอลัมน์ขนส่ง",
   "excelNoCarrierColumn": "ไม่มีคอลัมน์ขนส่ง",
+  "excelNameColumnLabel": "คอลัมน์ชื่อผู้รับ",
+  "excelNoNameColumn": "ไม่มีคอลัมน์ชื่อ",
   "excelNoColumnSelected": "ยังไม่ได้เลือก",
   "excelDefaultCarrierLabel": "ขนส่งสำหรับทั้งไฟล์",
   "excelDefaultCarrierNone": "เดาจากรูปแบบเลข",
@@ -288,7 +377,7 @@
       }
     }
   },
-  "searchHint": "ค้นหาเลขพัสดุ",
+  "searchHint": "ค้นหาเลขพัสดุหรือชื่อผู้รับ",
   "filterBillLabel": "บิล",
   "filterCarrierLabel": "ขนส่ง",
   "filterStatusLabel": "สถานะ",
@@ -311,6 +400,8 @@
   "columnEventTime": "เวลาเหตุการณ์",
   "columnCheckedAt": "เวลาที่เช็ก",
   "columnSource": "ที่มา",
+  "columnNo": "ลำดับ",
+  "columnRecipient": "ชื่อผู้รับ",
   "carrierFlash": "Flash Express",
   "carrierThailandPost": "ไปรษณีย์ไทย",
   "carrierKex": "KEX Express (Kerry)",
@@ -412,6 +503,15 @@
   "trackingNumberRequired": "กรอกเลขพัสดุ",
   "detailTitle": "รายละเอียดพัสดุ",
   "detailSource": "ที่มา",
+  "detailRecipient": "ผู้รับ: {name}",
+  "@detailRecipient": {
+    "description": "Recipient name read from the bill, shown in the parcel details.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "detailCurrentStatus": "สถานะปัจจุบัน",
   "detailTimeline": "ลำดับเหตุการณ์",
   "detailOnlyLatest": "ขนส่งส่งมาเฉพาะเหตุการณ์ล่าสุด",
@@ -480,6 +580,34 @@
   "loading": "กำลังโหลด…",
   "noValue": "—",
   "sourceImageLabel": "รูปภาพ",
+  "sourceManualTitle": "เลขที่พิมพ์เอง",
+  "sourceManualLabel": "พิมพ์เอง",
+  "typedNumberTitle": "เช็กเลขพัสดุ ไม่ต้องรู้ว่าขนส่งไหน",
+  "typedNumberHelp": "พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค",
+  "@typedNumberHelp": {
+    "description": "Help text for the box where users type one tracking number without choosing a carrier."
+  },
+  "typedNumberHint": "เช่น EF123456789TH",
+  "typedNumberButton": "ค้นหา",
+  "typedNumberEmpty": "พิมพ์เลขพัสดุก่อน",
+  "typedNumberInvalid": "{numbers} ไม่ใช่รูปแบบเลขพัสดุ (ตัวอักษรอังกฤษและตัวเลข 8–30 ตัว)",
+  "@typedNumberInvalid": {
+    "description": "Shown under the typed tracking number field when a value is not a tracking number.",
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "typedNumbersAdded": "{count, plural, =0{เลขเหล่านี้อยู่ในรายการแล้ว} other{เพิ่ม {count} เลขในรายการแล้ว}}",
+  "@typedNumbersAdded": {
+    "description": "Snackbar after several typed numbers are added to the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sourceOcrPages": "{count, plural, other{อ่านจากภาพ {count} หน้า}}",
   "@sourceOcrPages": {
     "placeholders": {
@@ -539,6 +667,40 @@
         "type": "String"
       },
       "page": {
+        "type": "int"
+      }
+    }
+  },
+  "meteredCreditsLeft": "{count, plural, other{ใช้เครดิตสมาชิกอยู่ เหลือ {count} เครดิต}}",
+  "@meteredCreditsLeft": {
+    "description": "Shown in the private-carrier box when a signed-in member is spending credits instead of the free quota.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meteredCreditsOnly": "การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม",
+  "@meteredCreditsOnly": {
+    "description": "Shown when the site gives no free in-site checks for private carriers, so only member credits work."
+  },
+  "meteredSignInButton": "เข้าสู่ระบบเพื่อใช้เครดิต",
+  "@meteredSignInButton": {
+    "description": "Opens the member page (/account) in a new tab."
+  },
+  "meteredTopUpButton": "เติมเครดิต",
+  "@meteredTopUpButton": {
+    "description": "Opens the member page's top-up section in a new tab."
+  },
+  "meteredAccountNewTab": "เปิดในแท็บใหม่ รายการในหน้านี้ยังอยู่ครบ",
+  "@meteredAccountNewTab": {
+    "description": "Small note next to the sign-in or top-up button."
+  },
+  "checkInSiteCreditHint": "{count, plural, other{ใช้ 1 เครดิต เหลือ {count} เครดิต}}",
+  "@checkInSiteCreditHint": {
+    "description": "Next to the 'Check here' button in the detail view when a member spends credits.",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

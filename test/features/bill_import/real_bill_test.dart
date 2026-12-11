@@ -32,4 +32,17 @@ void main() {
     },
     skip: path == null ? 'set TRACKBATCH_REAL_BILL_JSON to run' : false,
   );
+
+  test(
+    'real bill gives every parcel a recipient name',
+    () {
+      final json = jsonDecode(File(path!).readAsStringSync());
+      final result = const BillPdfParser().parse(
+        PdfDocumentText.fromJson(json as Map<String, Object?>),
+      );
+      final named = result.parcels.where((p) => (p.recipient ?? '').isNotEmpty);
+      expect(named.length, result.parcels.length);
+    },
+    skip: path == null ? 'set TRACKBATCH_REAL_BILL_JSON to run' : false,
+  );
 }

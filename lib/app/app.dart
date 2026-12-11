@@ -9,6 +9,9 @@ import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_bloc.dart';
 import 'package:trackbatch/features/export/bloc/export_cubit.dart';
 import 'package:trackbatch/features/results/bloc/results_filter_cubit.dart';
+import 'package:trackbatch/features/site/bloc/chat_cubit.dart';
+import 'package:trackbatch/features/site/data/chat_repository.dart';
+import 'package:trackbatch/features/site/domain/chat_message.dart';
 import 'package:trackbatch/features/track_page/track_page.dart';
 import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
 import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
@@ -38,6 +41,12 @@ class TrackBatchApp extends StatelessWidget {
           ),
           BlocProvider(create: (_) => ResultsFilterCubit()),
           BlocProvider(create: (_) => ExportCubit(saver: browser.fileSaver)),
+          BlocProvider(
+            create:
+                (_) => ChatCubit(
+                  dependencies.chatRepository ?? const _NoChatRepository(),
+                ),
+          ),
         ],
         child: BlocBuilder<LanguageCubit, AppLanguage>(
           builder:
@@ -50,10 +59,25 @@ class TrackBatchApp extends StatelessWidget {
                   for (final option in AppLanguage.values) option.locale,
                 ],
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
-                home: TrackPage(maxFileMb: dependencies.maxFileMb),
+                home: TrackPage(
+                  maxFileMb: dependencies.maxFileMb,
+                  presence: dependencies.presence?.stats,
+                ),
               ),
         ),
       ),
     );
   }
+}
+
+class _NoChatRepository implements ChatRepository {
+  const _NoChatRepository();
+
+  @override
+  Future<ChatPage> messages({required int after}) async =>
+      const ChatPage(active: false);
+
+  @override
+  Future<ChatMessage> send(String body) async =>
+      throw const ChatSendException(ChatSendError.closed);
 }

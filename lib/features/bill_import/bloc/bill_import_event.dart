@@ -19,6 +19,15 @@ class BillFilesAdded extends BillImportEvent {
   List<Object?> get props => [files];
 }
 
+class TrackingNumbersTyped extends BillImportEvent {
+  const TrackingNumbersTyped(this.numbers);
+
+  final List<String> numbers;
+
+  @override
+  List<Object?> get props => [numbers];
+}
+
 class BillSourceRemoved extends BillImportEvent {
   const BillSourceRemoved(this.sourceId);
 

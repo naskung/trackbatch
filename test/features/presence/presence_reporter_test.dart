@@ -69,6 +69,21 @@ void main() {
     reporter.stop();
   });
 
+  test('keeps the last visitor counts the server sent', () async {
+    final bodies = ['{"online":3,"visitors":120}', 'oops', '{"online":"x"}'];
+    final reporter = PresenceReporter(
+      client: MockClient((_) async => http.Response(bodies.removeAt(0), 200)),
+      baseUri: base,
+      isVisible: () => true,
+    );
+    expect(reporter.stats.value, isNull);
+    await reporter.ping();
+    expect(reporter.stats.value, const PresenceStats(online: 3, visitors: 120));
+    await reporter.ping();
+    await reporter.ping();
+    expect(reporter.stats.value?.visitors, 120);
+  });
+
   test('ignores network failures', () async {
     final reporter = PresenceReporter(
       client: MockClient((_) async => throw http.ClientException('offline')),

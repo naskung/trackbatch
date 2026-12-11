@@ -4,6 +4,7 @@ import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/results_filter.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
@@ -54,11 +55,6 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
     super.dispose();
   }
 
-  String _sourceName(BillSource source) => switch (source.kind) {
-    SourceKind.pdf || SourceKind.image => source.fileName,
-    SourceKind.excel => '${source.fileName} · ${source.sheetName ?? ''}',
-  };
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -75,7 +71,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SizedBox(
-          width: desktop ? 240 : double.infinity,
+          width: desktop ? 300 : double.infinity,
           child: AppTextField(
             controller: _search,
             hint: l10n.searchHint,
@@ -95,7 +91,7 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
                 DropdownMenuItem(
                   value: source.id,
                   child: Text(
-                    _sourceName(source),
+                    l10n.sourceName(source),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

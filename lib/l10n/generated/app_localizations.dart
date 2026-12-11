@@ -130,11 +130,233 @@ abstract class AppLocalizations {
   /// **'ภาษา'**
   String get languageLabel;
 
-  /// No description provided for @menuTooltip.
+  /// No description provided for @navStart.
   ///
   /// In th, this message translates to:
-  /// **'เมนู'**
-  String get menuTooltip;
+  /// **'เริ่มเช็กพัสดุ'**
+  String get navStart;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In th, this message translates to:
+  /// **'บัญชีของฉัน'**
+  String get navAccount;
+
+  /// No description provided for @navSignIn.
+  ///
+  /// In th, this message translates to:
+  /// **'เข้าสู่ระบบ'**
+  String get navSignIn;
+
+  /// No description provided for @footerFree.
+  ///
+  /// In th, this message translates to:
+  /// **'ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก'**
+  String get footerFree;
+
+  /// No description provided for @footerSupport.
+  ///
+  /// In th, this message translates to:
+  /// **'ติดต่อ support'**
+  String get footerSupport;
+
+  /// Support hours in the footer, same wording as the site footer.
+  ///
+  /// In th, this message translates to:
+  /// **'เวลา {hours} {days}'**
+  String footerSupportHours(String hours, String days);
+
+  /// No description provided for @supportDaysMonSat.
+  ///
+  /// In th, this message translates to:
+  /// **'วันจันทร์–เสาร์'**
+  String get supportDaysMonSat;
+
+  /// No description provided for @supportDaysMonFri.
+  ///
+  /// In th, this message translates to:
+  /// **'วันจันทร์–ศุกร์'**
+  String get supportDaysMonFri;
+
+  /// No description provided for @supportDaysEveryday.
+  ///
+  /// In th, this message translates to:
+  /// **'ทุกวัน'**
+  String get supportDaysEveryday;
+
+  /// No description provided for @footerOnline.
+  ///
+  /// In th, this message translates to:
+  /// **'ออนไลน์ตอนนี้ {count} คน'**
+  String footerOnline(int count);
+
+  /// No description provided for @footerVisitors.
+  ///
+  /// In th, this message translates to:
+  /// **'ผู้เข้าชมทั้งหมด {count} คน'**
+  String footerVisitors(int count);
+
+  /// No description provided for @footerCookies.
+  ///
+  /// In th, this message translates to:
+  /// **'ตั้งค่าคุกกี้'**
+  String get footerCookies;
+
+  /// No description provided for @consentLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'การยินยอมใช้คุกกี้'**
+  String get consentLabel;
+
+  /// No description provided for @consentBody.
+  ///
+  /// In th, this message translates to:
+  /// **'เว็บนี้ใช้คุกกี้และพื้นที่จัดเก็บในเบราว์เซอร์เพื่อจำภาษาที่คุณเลือก ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่เว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์'**
+  String get consentBody;
+
+  /// Cookie bar text when Google ads are on; must match consent.body_ads on the site pages.
+  ///
+  /// In th, this message translates to:
+  /// **'เว็บนี้ใช้คุกกี้เพื่อจำภาษาที่คุณเลือก และให้ Google แสดงโฆษณาในหน้าเว็บ ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่จะไม่มีโฆษณาของ Google และเว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์'**
+  String get consentBodyAds;
+
+  /// No description provided for @consentMore.
+  ///
+  /// In th, this message translates to:
+  /// **'อ่านรายละเอียด'**
+  String get consentMore;
+
+  /// No description provided for @consentAccept.
+  ///
+  /// In th, this message translates to:
+  /// **'ยอมรับ'**
+  String get consentAccept;
+
+  /// No description provided for @consentDecline.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่ยอมรับ'**
+  String get consentDecline;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'แชทกับทีมงาน'**
+  String get chatTitle;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In th, this message translates to:
+  /// **'แชทกับเรา'**
+  String get chatOpen;
+
+  /// No description provided for @chatClose.
+  ///
+  /// In th, this message translates to:
+  /// **'ปิดแชท'**
+  String get chatClose;
+
+  /// Must match chat.note on the site pages.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์คำถามได้เลย ทีมงานจะตอบในช่องนี้ อย่าส่งชื่อ ที่อยู่ เบอร์โทร หรือเลขพัสดุของลูกค้าในแชท'**
+  String get chatNote;
+
+  /// No description provided for @chatHours.
+  ///
+  /// In th, this message translates to:
+  /// **'ทีมงานตอบ{days} เวลา {hours}'**
+  String chatHours(String days, String hours);
+
+  /// No description provided for @chatYou.
+  ///
+  /// In th, this message translates to:
+  /// **'คุณ'**
+  String get chatYou;
+
+  /// No description provided for @chatTeam.
+  ///
+  /// In th, this message translates to:
+  /// **'ทีมงาน'**
+  String get chatTeam;
+
+  /// No description provided for @chatUnread.
+  ///
+  /// In th, this message translates to:
+  /// **'มีข้อความใหม่จากทีมงาน'**
+  String get chatUnread;
+
+  /// No description provided for @chatErrorSend.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งข้อความไม่สำเร็จ ลองใหม่อีกครั้ง'**
+  String get chatErrorSend;
+
+  /// No description provided for @chatErrorLimit.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่งถี่เกินไป รอสักครู่แล้วส่งใหม่'**
+  String get chatErrorLimit;
+
+  /// No description provided for @chatErrorLong.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อความยาวได้ไม่เกิน 1,000 ตัวอักษร'**
+  String get chatErrorLong;
+
+  /// No description provided for @chatErrorClosed.
+  ///
+  /// In th, this message translates to:
+  /// **'ปิดแชทชั่วคราว ติดต่อทางโทรศัพท์แทน'**
+  String get chatErrorClosed;
+
+  /// No description provided for @chatInputLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อความถึงทีมงาน'**
+  String get chatInputLabel;
+
+  /// No description provided for @chatPlaceholder.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์ข้อความ…'**
+  String get chatPlaceholder;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In th, this message translates to:
+  /// **'ส่ง'**
+  String get chatSend;
+
+  /// No description provided for @adLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'โฆษณา'**
+  String get adLabel;
+
+  /// No description provided for @adClose.
+  ///
+  /// In th, this message translates to:
+  /// **'ปิดโฆษณา'**
+  String get adClose;
+
+  /// No description provided for @sponsorEmptyTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'พื้นที่โฆษณา'**
+  String get sponsorEmptyTitle;
+
+  /// No description provided for @sponsorEmptyBody.
+  ///
+  /// In th, this message translates to:
+  /// **'สนใจลงโฆษณากับเรา ติดต่อ support'**
+  String get sponsorEmptyBody;
+
+  /// No description provided for @sponsorCall.
+  ///
+  /// In th, this message translates to:
+  /// **'โทร {phone}'**
+  String sponsorCall(String phone);
 
   /// No description provided for @dropZoneTitle.
   ///
@@ -382,6 +604,18 @@ abstract class AppLocalizations {
   /// **'ไม่มีคอลัมน์ขนส่ง'**
   String get excelNoCarrierColumn;
 
+  /// No description provided for @excelNameColumnLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'คอลัมน์ชื่อผู้รับ'**
+  String get excelNameColumnLabel;
+
+  /// No description provided for @excelNoNameColumn.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีคอลัมน์ชื่อ'**
+  String get excelNoNameColumn;
+
   /// No description provided for @excelNoColumnSelected.
   ///
   /// In th, this message translates to:
@@ -571,7 +805,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In th, this message translates to:
-  /// **'ค้นหาเลขพัสดุ'**
+  /// **'ค้นหาเลขพัสดุหรือชื่อผู้รับ'**
   String get searchHint;
 
   /// No description provided for @filterBillLabel.
@@ -663,6 +897,18 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ที่มา'**
   String get columnSource;
+
+  /// No description provided for @columnNo.
+  ///
+  /// In th, this message translates to:
+  /// **'ลำดับ'**
+  String get columnNo;
+
+  /// No description provided for @columnRecipient.
+  ///
+  /// In th, this message translates to:
+  /// **'ชื่อผู้รับ'**
+  String get columnRecipient;
 
   /// No description provided for @carrierFlash.
   ///
@@ -1018,6 +1264,12 @@ abstract class AppLocalizations {
   /// **'ที่มา'**
   String get detailSource;
 
+  /// Recipient name read from the bill, shown in the parcel details.
+  ///
+  /// In th, this message translates to:
+  /// **'ผู้รับ: {name}'**
+  String detailRecipient(String name);
+
   /// No description provided for @detailCurrentStatus.
   ///
   /// In th, this message translates to:
@@ -1216,6 +1468,60 @@ abstract class AppLocalizations {
   /// **'รูปภาพ'**
   String get sourceImageLabel;
 
+  /// No description provided for @sourceManualTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'เลขที่พิมพ์เอง'**
+  String get sourceManualTitle;
+
+  /// No description provided for @sourceManualLabel.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์เอง'**
+  String get sourceManualLabel;
+
+  /// No description provided for @typedNumberTitle.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กเลขพัสดุ ไม่ต้องรู้ว่าขนส่งไหน'**
+  String get typedNumberTitle;
+
+  /// Help text for the box where users type one tracking number without choosing a carrier.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค'**
+  String get typedNumberHelp;
+
+  /// No description provided for @typedNumberHint.
+  ///
+  /// In th, this message translates to:
+  /// **'เช่น EF123456789TH'**
+  String get typedNumberHint;
+
+  /// No description provided for @typedNumberButton.
+  ///
+  /// In th, this message translates to:
+  /// **'ค้นหา'**
+  String get typedNumberButton;
+
+  /// No description provided for @typedNumberEmpty.
+  ///
+  /// In th, this message translates to:
+  /// **'พิมพ์เลขพัสดุก่อน'**
+  String get typedNumberEmpty;
+
+  /// Shown under the typed tracking number field when a value is not a tracking number.
+  ///
+  /// In th, this message translates to:
+  /// **'{numbers} ไม่ใช่รูปแบบเลขพัสดุ (ตัวอักษรอังกฤษและตัวเลข 8–30 ตัว)'**
+  String typedNumberInvalid(String numbers);
+
+  /// Snackbar after several typed numbers are added to the list.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, =0{เลขเหล่านี้อยู่ในรายการแล้ว} other{เพิ่ม {count} เลขในรายการแล้ว}}'**
+  String typedNumbersAdded(int count);
+
   /// No description provided for @sourceOcrPages.
   ///
   /// In th, this message translates to:
@@ -1281,6 +1587,42 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'{fileName}: อ่านหน้าที่เป็นภาพได้สูงสุด {page} หน้าต่อไฟล์ หน้าที่เหลือไม่ได้อ่าน แยกไฟล์แล้วเพิ่มใหม่'**
   String ocrPageLimit(String fileName, int page);
+
+  /// Shown in the private-carrier box when a signed-in member is spending credits instead of the free quota.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ใช้เครดิตสมาชิกอยู่ เหลือ {count} เครดิต}}'**
+  String meteredCreditsLeft(int count);
+
+  /// Shown when the site gives no free in-site checks for private carriers, so only member credits work.
+  ///
+  /// In th, this message translates to:
+  /// **'การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม'**
+  String get meteredCreditsOnly;
+
+  /// Opens the member page (/account) in a new tab.
+  ///
+  /// In th, this message translates to:
+  /// **'เข้าสู่ระบบเพื่อใช้เครดิต'**
+  String get meteredSignInButton;
+
+  /// Opens the member page's top-up section in a new tab.
+  ///
+  /// In th, this message translates to:
+  /// **'เติมเครดิต'**
+  String get meteredTopUpButton;
+
+  /// Small note next to the sign-in or top-up button.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิดในแท็บใหม่ รายการในหน้านี้ยังอยู่ครบ'**
+  String get meteredAccountNewTab;
+
+  /// Next to the 'Check here' button in the detail view when a member spends credits.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ใช้ 1 เครดิต เหลือ {count} เครดิต}}'**
+  String checkInSiteCreditHint(int count);
 }
 
 class _AppLocalizationsDelegate

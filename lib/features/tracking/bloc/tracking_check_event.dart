@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
 
 sealed class TrackingCheckEvent extends Equatable {
   const TrackingCheckEvent();
@@ -20,4 +21,13 @@ class TrackingCheckRequested extends TrackingCheckEvent {
 
 class TrackingResultsCleared extends TrackingCheckEvent {
   const TrackingResultsCleared();
+}
+
+class TrackingQuotaRefreshed extends TrackingCheckEvent {
+  const TrackingQuotaRefreshed(this.quota);
+
+  final QuotaInfo quota;
+
+  @override
+  List<Object?> get props => [quota];
 }

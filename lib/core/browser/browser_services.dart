@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 
 abstract interface class FilePicker {
@@ -33,6 +34,27 @@ abstract interface class LanguagePreference {
   void save(String code);
 }
 
+enum ConsentChoice { accepted, declined }
+
+abstract interface class SitePreferences {
+  ConsentChoice? consent();
+  void saveConsent(ConsentChoice choice);
+  void closeSponsor();
+  void closeGoogleAd();
+}
+
+enum AdFrameState { filled, empty }
+
+abstract interface class AdFrames {
+  Stream<AdFrameState> get states;
+  Widget frame({
+    required Uri source,
+    required int width,
+    required int height,
+    required String title,
+  });
+}
+
 class BrowserServices {
   const BrowserServices({
     required this.filePicker,
@@ -40,6 +62,8 @@ class BrowserServices {
     required this.fileSaver,
     required this.linkOpener,
     required this.languagePreference,
+    required this.sitePreferences,
+    required this.adFrames,
   });
 
   final FilePicker filePicker;
@@ -47,4 +71,6 @@ class BrowserServices {
   final FileSaver fileSaver;
   final LinkOpener linkOpener;
   final LanguagePreference languagePreference;
+  final SitePreferences sitePreferences;
+  final AdFrames adFrames;
 }

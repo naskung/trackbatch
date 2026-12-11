@@ -112,6 +112,8 @@ class BillFileReader {
         return _readPdf(file, notice);
       case SourceKind.image:
         return _readImage(bytes, notice);
+      case SourceKind.manual:
+        return BillReadFailed([notice(ImportNoticeKind.unsupportedType)]);
       case SourceKind.excel:
         try {
           final workbook = xlsxReader.read(bytes);

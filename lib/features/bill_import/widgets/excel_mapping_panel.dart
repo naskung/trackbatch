@@ -137,6 +137,25 @@ class ExcelMappingPanel extends StatelessWidget {
               ),
             ),
       ),
+      DropdownButtonFormField<int>(
+        initialValue: mapping.nameColumn ?? -1,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: l10n.excelNameColumnLabel),
+        items: [
+          DropdownMenuItem(value: -1, child: Text(l10n.excelNoNameColumn)),
+          for (var column = 0; column < columns; column++)
+            DropdownMenuItem(
+              value: column,
+              child: Text(columnLabel(column), overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged:
+            (value) => onMappingChanged(
+              mapping.copyWith(
+                nameColumn: () => value == null || value < 0 ? null : value,
+              ),
+            ),
+      ),
       if (mapping.carrierColumn == null)
         DropdownButtonFormField<String>(
           initialValue: mapping.defaultCarrier?.code ?? '',
