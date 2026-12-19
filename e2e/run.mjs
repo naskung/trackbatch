@@ -1034,16 +1034,60 @@ try {
       await home.keyboard.press("Enter");
       await home.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("สอบถามการเติมเครดิตครับ"), { timeout: 10000 });
 
-      await admin.goto(`${members.base}/trackbatch-admin/chat`, { waitUntil: "networkidle0" });
-      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".threads a")]);
-      assert((await admin.$eval("[data-thread-log]", (node) => node.textContent)).includes("สอบถามการเติมเครดิตครับ"), "staff should see the visitor message");
-      const head = await admin.$eval(".thread-head", (node) => node.textContent.replace(/\s+/g, " "));
-      assert(head.includes(code), `the thread should show the member code ${code}: ${head}`);
-      await admin.type("#reply", "โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ");
-      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".reply-form button[type=submit]")]);
+      await admin.bringToFront();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${members.base}/trackbatch-admin/`, { waitUntil: "networkidle0" });
+      const dashboard = await admin.evaluate(() => ({
+        charts: [...document.querySelectorAll("[data-chart]")].map((node) => node.dataset.chart).join(),
+        days: document.querySelectorAll("[data-chart=visitors] .bar-day").length,
+        revenueBars: document.querySelectorAll("[data-chart=revenue] .bar-mark").length,
+        sources: document.querySelector("[data-chart=sources] .legend")?.textContent.replace(/\s+/g, " "),
+        styles: document.querySelectorAll("[style]").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        dashboard.charts === "visitors,split,checks,pool,revenue,sources" && dashboard.days === 30 && dashboard.revenueBars === 1 &&
+          dashboard.sources.includes(siteTh["account.source.transfer"]) && dashboard.sources.includes(format(siteTh["admin.dash.n_credits"], { n: "10" })) &&
+          dashboard.styles === 0 && dashboard.overflow <= 0,
+        `the dashboard charts: ${JSON.stringify(dashboard)}`,
+      );
+      await admin.hover("[data-chart=revenue] .bar-mark");
+      const revenueReadout = await admin.$eval("[data-chart=revenue] [data-chart-readout]", (node) => ({ text: node.textContent, live: node.classList.contains("is-live") }));
+      assert(revenueReadout.live && revenueReadout.text.endsWith(" บาท"), `hovering a bar should show its day: ${JSON.stringify(revenueReadout)}`);
+      await admin.mouse.move(0, 0);
+      await admin.waitForFunction(() => document.querySelector("[data-chat-badge]")?.textContent === "1", { timeout: 20000 });
+      await admin.screenshot({ path: path.join(out, "backoffice-dashboard.png"), fullPage: true });
+      await admin.click("[data-chat-launcher]");
+      await admin.waitForSelector(".chat-thread");
+      const who = await admin.$eval(".chat-thread .thread-who", (node) => node.textContent);
+      assert(who.includes(code), `the chat dock should name the member ${code}: ${who}`);
+      await admin.click(".chat-thread");
+      await admin.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("สอบถามการเติมเครดิตครับ"), { timeout: 10000 });
+      await admin.type("#dock-reply", "โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ");
+      await admin.keyboard.press("Enter");
+      await admin.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ"), { timeout: 10000 });
+      await admin.waitForFunction(() => document.querySelector("[data-chat-badge]")?.hidden, { timeout: 20000 });
+      await admin.screenshot({ path: path.join(out, "backoffice-chat-dock.png") });
+      await home.bringToFront();
       await home.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ"), { timeout: 15000 });
       await home.screenshot({ path: path.join(out, "chat-desktop.png") });
-      await admin.screenshot({ path: path.join(out, "backoffice-thread.png"), fullPage: true });
+      await admin.bringToFront();
+      await admin.setViewport(viewports.mobile);
+      await admin.goto(`${members.base}/trackbatch-admin/?days=7`, { waitUntil: "networkidle0" });
+      const mobileDashboard = await admin.evaluate(() => ({
+        days: document.querySelectorAll("[data-chart=visitors] .bar-day").length,
+        shell: getComputedStyle(document.querySelector(".shell")).backgroundImage,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(mobileDashboard.days === 7 && mobileDashboard.shell === "none" && mobileDashboard.overflow <= 0, `the mobile dashboard: ${JSON.stringify(mobileDashboard)}`);
+      await admin.screenshot({ path: path.join(out, "backoffice-dashboard-mobile.png"), fullPage: true });
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${members.base}/trackbatch-admin/chat`, { waitUntil: "networkidle0" });
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(".threads a")]);
+      const head = await admin.$eval(".thread-head", (node) => node.textContent.replace(/\s+/g, " "));
+      assert(head.includes(code), `the thread should show the member code ${code}: ${head}`);
+      assert(!(await admin.$("[data-admin-chat]")), "the full chat page should not add the chat dock");
+      await admin.screenshot({ path: path.join(out, "backoffice-thread.png") });
 
       const menuApp = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
       await click(menuApp.page, th.navAccount);
