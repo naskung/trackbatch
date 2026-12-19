@@ -82,7 +82,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentBodyAds =>
-      'This site uses cookies to remember your language and to let Google show ads on its pages. If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.';
+      'This site uses cookies to remember your language and to let Google show ads on its pages (never on the tracking page). If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.';
 
   @override
   String get consentMore => 'Learn more';

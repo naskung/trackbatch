@@ -29,7 +29,25 @@ const guideBill = [
   ...record(3, "5000000000123", "KERRY"),
 ];
 
+const jtReceipt = [
+  "J&T Express",
+  "Drop-off receipt",
+  "2026-01-01 10:15",
+  "",
+  "Waybill No.",
+  "800000000017",
+  "ผู้รับ: ลูกค้าทดสอบ 9",
+  "Tel 0800000000",
+  ["COD", "250.00"],
+  "",
+  "Waybill No.",
+  "8000 0000 0024",
+  "ผู้รับ: ลูกค้าทดสอบ 10",
+  ["COD", "0.00"],
+];
+
 const shots = [
+  { file: path.join(fixtures, "jt_receipt.jpg"), lines: jtReceipt, width: 900, height: 1200, angle: -2, shadow: 0.2, blur: 0.3, noise: 8, fill: 0.84, quality: 0.85 },
   { file: path.join(fixtures, "photo_bill.jpg"), lines: testBill, width: 1200, height: 1500, angle: 3, shadow: 0.25, blur: 0.4, noise: 10, fill: 0.86, quality: 0.85 },
   { file: path.join(guide, "photo-good.jpg"), lines: guideBill, width: 480, height: 640, angle: 0.5, shadow: 0.05, blur: 0, noise: 4, fill: 0.92, quality: 0.8 },
   { file: path.join(guide, "photo-tilted.jpg"), lines: guideBill, width: 480, height: 640, angle: 14, shadow: 0.1, blur: 0, noise: 4, fill: 0.62, quality: 0.8 },
@@ -103,13 +121,20 @@ function draw(shot) {
   return canvas.toDataURL("image/jpeg", shot.quality);
 }
 
+const only = process.argv.slice(2);
+const chosen = only.length ? shots.filter((shot) => only.includes(path.basename(shot.file))) : shots;
+if (!chosen.length) {
+  console.error(`no shot named ${only.join(", ")}`);
+  process.exit(2);
+}
+
 await mkdir(fixtures, { recursive: true });
 await mkdir(guide, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 try {
   const page = await browser.newPage();
   await page.setContent("<body></body>");
-  for (const shot of shots) {
+  for (const shot of chosen) {
     const url = await page.evaluate(draw, shot);
     await writeFile(shot.file, Buffer.from(url.split(",")[1], "base64"));
     console.log(`wrote ${path.relative(path.resolve(here, "../.."), shot.file)}`);

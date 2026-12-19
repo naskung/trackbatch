@@ -156,7 +156,10 @@ class BillFileReader {
     }
     final scanned = await _readScannedPages(file.bytes!, document);
     document = scanned.document;
-    final result = pdfParser.parse(document);
+    final result = pdfParser.parse(
+      document,
+      scannedPages: scanned.pages.keys.toSet(),
+    );
     final ocrNotices = [
       for (final kind in scanned.notices)
         notice(
@@ -274,6 +277,7 @@ class BillFileReader {
     final pages = {1: page};
     final result = pdfParser.parse(
       PdfDocumentText(pageCount: 1, pages: [OcrReading.pageText(page, 1)]),
+      scannedPages: pages.keys.toSet(),
     );
     if (result.parcels.isEmpty) {
       return BillReadFailed([notice(ImportNoticeKind.imageNoTrackingNumbers)]);

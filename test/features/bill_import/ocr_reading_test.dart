@@ -81,6 +81,53 @@ void main() {
     );
   });
 
+  test('fixLine turns look-alike letters in 12-digit runs into digits', () {
+    expect(OcrReading.fixLine('J&T 8000O0000017'), 'J&T 800000000017');
+    expect(OcrReading.fixLine('B00000000017 x'), '800000000017 x');
+    expect(OcrReading.fixLine('8OOOO0000017'), '8OOOO0000017');
+    expect(OcrReading.fixLine('TH0000000789'), 'TH0000000789');
+    expect(OcrReading.fixLine('ORDERNO12345'), 'ORDERNO12345');
+    expect(OcrReading.fixLine('800000000017'), '800000000017');
+  });
+
+  test('photo numbers rebuilt from look-alike letters need a check', () {
+    final ocr = page([
+      ('J&T 8000O0000017', ['J&T', '8000O0000017']),
+      ('Waybill 800000000024', ['Waybill', '800000000024']),
+    ]);
+    final result = const BillPdfParser().parse(
+      PdfDocumentText(pageCount: 1, pages: [OcrReading.pageText(ocr, 1)]),
+      scannedPages: {1},
+    );
+    final parcels = OcrReading.annotate(result.parcels, {1: ocr});
+    expect(parcels.map((p) => p.trackingNumber), [
+      '800000000017',
+      '800000000024',
+    ]);
+    expect(parcels.map((p) => p.carrier), [Carrier.jt, Carrier.jt]);
+    expect(parcels.first.flags, {EntryFlag.photoUncertain});
+    expect(parcels.last.flags, isEmpty);
+    expect(parcels.last.region, isNotNull);
+  });
+
+  test('the recorded J&T receipt yields both 12-digit numbers', () {
+    final ocr = ocrFixturePage('jt_receipt.jpg');
+    final text = PdfDocumentText(
+      pageCount: 1,
+      pages: [OcrReading.pageText(ocr, 1)],
+    );
+    expect(const BillPdfParser().parse(text).parcels, isEmpty);
+    final result = const BillPdfParser().parse(text, scannedPages: {1});
+    final parcels = OcrReading.annotate(result.parcels, {1: ocr});
+    expect(parcels.map((p) => p.trackingNumber), [
+      '800000000017',
+      '800000000024',
+    ]);
+    expect(parcels.map((p) => p.carrier), [Carrier.jt, Carrier.jt]);
+    expect(parcels.every((p) => p.region != null), isTrue);
+    expect(parcels.every((p) => p.flags.isEmpty), isTrue);
+  });
+
   test('readings are uncertain when look-alike letters or checks fail', () {
     expect(OcrReading.isUncertain('THO1234ABCDESF'), isTrue);
     expect(OcrReading.confusablePositions('THO1234ABCDESF'), [2, 8, 10, 12]);

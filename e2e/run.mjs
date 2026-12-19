@@ -666,6 +666,10 @@ try {
     await findText(page, "EF000000009TH");
     await findText(page, "TH10006SYN0006");
     await findText(page, "TH10005SYN0005");
+    await upload(page, th.addMoreFilesButton, [path.join(fixtures, "jt_receipt.jpg")]);
+    await waitForText(page, format(th.checkAllButton, { count: 9 }), 90000);
+    await findText(page, "800000000017");
+    await findText(page, "800000000024");
     await findText(page, "EF000000014TH");
     await click(page, "EF000000014TH");
     await waitForText(page, th.photoSnippetLabel);
@@ -682,7 +686,7 @@ try {
     }
     assert(requests.some((request) => request.url.endsWith("/track/ocr/eng.traineddata.gz")), "OCR data was not loaded from the site");
     assert(!errors.some((error) => /Content Security Policy|Refused to/.test(error)), `CSP errors: ${errors.join(" | ")}`);
-    assertPrivacy(requests, ["EF000000014TH", "EF000000009TH", "TH10006SYN0006", "TH10005SYN0005"]);
+    assertPrivacy(requests, ["EF000000014TH", "EF000000009TH", "TH10006SYN0006", "TH10005SYN0005", "800000000017", "800000000024"]);
     assertAppRequests(requests, plain.base);
     await page.close();
   });

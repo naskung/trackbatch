@@ -183,6 +183,90 @@ void main() {
     expect(result.skippedRows, 0);
   });
 
+  test('photo pages take 12-digit numbers but not phones, dates or IDs', () {
+    final pages = [
+      [
+        item('J&T Express', 10, 700),
+        item('Waybill No.', 10, 680),
+        item('800000000017', 10, 660),
+        item('8000 0000 0024', 10, 640),
+        item('Tel 0812345678', 10, 620),
+        item('Date 2026-12-18 10:30', 10, 600),
+        item('Ref 1234 5678 9012 3456', 10, 580),
+        item('Card 12 3456 7890 1234', 10, 560),
+        item('COD 1,250.00', 10, 540),
+        item('Order 7100000000999', 10, 520),
+      ],
+    ];
+    final scanned = parser.parse(document(pages), scannedPages: {1});
+    expect(scanned.parcels.map((p) => p.trackingNumber), [
+      '800000000017',
+      '800000000024',
+    ]);
+    expect(scanned.parcels.map((p) => p.carrier), [Carrier.jt, Carrier.jt]);
+    expect(scanned.parcels.map((p) => p.carrierLabel), [
+      'J&T Express',
+      'J&T Express',
+    ]);
+    expect(scanned.parcels.last.originalText, '8000 0000 0024');
+    expect(parser.parse(document(pages)).parcels, isEmpty);
+  });
+
+  test('photo pages take other codes only after a tracking word or label', () {
+    final scanned = parser.parse(
+      document([
+        [
+          item('Order ID SYN0000000123 Tracking No. SYN0000000456', 10, 700),
+          item('Tracking number', 10, 680),
+          item('SYNA00000789', 10, 660),
+          item('DHL SYN0000000999', 10, 640),
+          item('Invoice SYN0000000555', 10, 620),
+        ],
+      ]),
+      scannedPages: {1},
+    );
+    expect(scanned.parcels.map((p) => p.trackingNumber), [
+      'SYN0000000456',
+      'SYNA00000789',
+      'SYN0000000999',
+    ]);
+    expect(scanned.parcels.map((p) => p.carrier).toSet(), {Carrier.other});
+    expect(scanned.parcels.last.carrierLabel, 'DHL');
+  });
+
+  test('a page with two carriers leaves unlabelled photo numbers open', () {
+    final scanned = parser.parse(
+      document([
+        [
+          item('J&T Express', 10, 700),
+          item('Flash Express', 10, 680),
+          item('800000000017', 10, 660),
+        ],
+      ]),
+      scannedPages: {1},
+    );
+    expect(scanned.parcels.single.carrier, Carrier.other);
+    expect(scanned.parcels.single.carrierLabel, isNull);
+  });
+
+  test('scanned tokens join short digit groups into 12 digits only', () {
+    List<String> numbers(String text, {int? contextFrom}) => [
+      for (final token in BillPdfParser.findScannedTokens(
+        text,
+        contextFrom: contextFrom,
+      ))
+        token.number,
+    ];
+    expect(numbers('800-000-000-017'), ['800000000017']);
+    expect(numbers('80 0000000017'), isEmpty);
+    expect(numbers('+66 812 345 678'), isEmpty);
+    expect(numbers('8000000000171'), isEmpty);
+    expect(numbers('SYN0000000456'), isEmpty);
+    expect(numbers('SYN0000000456', contextFrom: 0), ['SYN0000000456']);
+    expect(numbers('0812345678', contextFrom: 0), isEmpty);
+    expect(numbers('EF000000014TH 800000000017'), ['800000000017']);
+  });
+
   test('guide sample bill reads every carrier and skips the box row', () {
     final result = parser.parse(pdfFixtureText('guide_sample_bill.pdf'));
     final carriers = {

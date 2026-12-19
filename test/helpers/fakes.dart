@@ -103,7 +103,7 @@ class FixtureOcrEngine implements OcrEngine {
         return entry.value;
       }
     }
-    for (final name in ['photo_bill.jpg']) {
+    for (final name in ['photo_bill.jpg', 'jt_receipt.jpg']) {
       if (bytes.length == fixtureBytes(name).length) {
         calls.add(name);
         return ocrFixturePage(name);

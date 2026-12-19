@@ -380,6 +380,33 @@
   - จอ 360 px ภาษาไทย ลิงก์ "ความเป็นส่วนตัว" ถูกตัดท้ายเพราะแถวล่างแบ่งให้ปุ่มภาษา ลิงก์ยังเลื่อนแนวนอนได้
 - ผล: ดู "ผลการทดสอบล่าสุด"
 
+## 31. ขึ้นเว็บจริง (2026-12-18)
+
+- build ที่ส่งขึ้นเซิร์ฟเวอร์จริงทำด้วย `../api-trackbatch/deploy/deploy.sh` ซึ่งใช้ `.fvm/flutter_sdk` (Flutter 3.35.4 ตาม `.fvmrc`) รอบแรกที่เรียก `flutter` ใน PATH (3.29.0) ล้มเพราะ pubspec ต้องการ >= 3.35.0 รายละเอียดฝั่งเซิร์ฟเวอร์อยู่ใน WORK_LOG ข้อ 29 ของ `../api-trackbatch`
+- E2E กับ build เดียวกัน: `cd e2e && node run.mjs` ได้ `21/21 scenarios passed` (ข้าม real bill เพราะไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`)
+- เปิด `https://track-batch.com/track/` จริงด้วย Chrome headless บนจอมือถือ: แอปโหลด หัวเว็บ ช่องนำเข้าบิล ช่องค้นหาเลข และกล่องผู้สนับสนุนแสดงครบ
+
+## 32. รูปใบรับฝากที่มีเลข J&T 12 หลักไม่ถูกอ่าน (2026-12-18)
+
+- อาการที่เจ้าของเว็บแจ้ง: ถ่ายรูปบิล J&T แล้วขึ้น "ไม่พบเลขพัสดุ" แต่พิมพ์เลขเองค้นได้ปกติ
+- สาเหตุ: รูปถ่ายและหน้าสแกนใช้กฎเดียวกับ PDF ซึ่งรับเลขที่ไม่ใช่ S10 หรือ `TH...` เฉพาะในรายการที่ขึ้นต้นด้วยลำดับ (`1.`) และมีป้ายขนส่ง ใบรับฝากพิมพ์เลข 12 หลักลอย ๆ ใต้คำว่า Waybill จึงไม่ถูกรับเลย OCR อ่านภาษาไทยไม่ได้ จึงพึ่งคำไทยไม่ได้
+- แก้ (เฉพาะหน้าที่อ่านจากภาพ PDF ที่มีข้อความเหมือนเดิม):
+  - `lib/features/bill_import/data/pdf/bill_pdf_parser.dart`: `parse(..., scannedPages:)`, `findScannedTokens`, `isScannedNumber`, `_ScanContext` รับเลขตัวเลขล้วน 12 หลัก (ก้อนเดียวหรือแยกเป็นกลุ่ม ไม่รับถ้าเป็นส่วนหนึ่งของเลขที่ยาวกว่า) และเลขรูปแบบอื่นเฉพาะหลังคำ Tracking/Waybill/AWB/Parcel หรือในบรรทัดที่มีป้ายขนส่ง ขนส่งมาจากป้ายในบรรทัด → ในรายการ → ป้ายเดียวของทั้งหน้า → `other`
+  - `lib/features/bill_import/data/ocr/ocr_reading.dart`: `coerceDigits` แปลงตัวคล้ายตัวเลข 1–2 ตัวในก้อน 12 ตัว และ `annotate` ติดธงไม่แน่ใจให้เลขที่ถูกแปลง
+  - `lib/features/bill_import/data/bill_file_reader.dart`: ส่ง `scannedPages` ทั้งรูปถ่ายและ PDF สแกน
+  - fixture สังเคราะห์ `test/fixtures/jt_receipt.jpg` (+ `.ocr.json` จาก `node tool/ocr_dump.mjs`) เลข `800000000017` และ `8000 0000 0024` ไม่มีเลขหรือข้อมูลจริง `e2e/make_photo_fixtures.mjs` รับชื่อไฟล์เพื่อสร้างเฉพาะไฟล์นั้น (`node e2e/make_photo_fixtures.mjs jt_receipt.jpg`) รูปอื่นจึงไม่เปลี่ยน
+  - เทสต์: `bill_pdf_parser_test.dart` (เลข 12 หลัก, เบอร์โทร, วันที่, เลข 16 หลักแบบกลุ่ม, Order ID ก่อนคำ Tracking, หน้าที่มีสองขนส่ง), `ocr_reading_test.dart` (`coerceDigits`, ธงไม่แน่ใจ, ผล OCR จริงของ `jt_receipt.jpg`: กฎเดิมได้ 0 รายการ กฎใหม่ได้ 2 รายการ J&T), `photo_import_test.dart`, `FixtureOcrEngine` รู้จัก `jt_receipt.jpg`, E2E ฉากรูปถ่ายเพิ่มการอัปโหลด `jt_receipt.jpg` แล้วรอ 9 รายการ
+  - เอกสาร: `docs/ARCHITECTURE.md` (PDF ข้อ 3, OCR ข้อ 3), `README.md` (fixture)
+- ผลคำสั่ง:
+  - `fvm flutter analyze` → No issues found!
+  - `fvm flutter test` → `+216 ~2: All tests passed!`
+  - `fvm dart format --output=none --set-exit-if-changed lib test` → 130 files (0 changed)
+  - `fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none` → ✓ Built build/web
+  - `cd e2e && node run.mjs` → `21/21 scenarios passed` (ฉาก photos and scanned pages อ่าน `jt_receipt.jpg` ด้วย tesseract จริงใน Chrome)
+  - ฝั่ง Go (ไม่ได้แก้): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่านทุกแพ็กเกจ
+- ยังไม่ได้ทดสอบกับรูปจริงของเจ้าของเว็บ (ห้ามเก็บไว้ใน repo) ถ้ายังไม่พบ ให้ทดสอบผ่าน `TRACKBATCH_REAL_BILL` กับไฟล์นอก repo หรือดูว่า OCR อ่านเลขเพี้ยนเกิน 2 ตัวหรือไม่
+- ยังไม่ได้ deploy รอเจ้าของเว็บสั่ง
+
 ## ผลการทดสอบล่าสุด (2026-12-11)
 
 ```text

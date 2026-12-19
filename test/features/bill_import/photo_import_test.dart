@@ -91,6 +91,18 @@ void main() {
     },
   );
 
+  test('a J&T receipt photo yields its unnumbered 12-digit numbers', () async {
+    final result = await readWith(fixtureFile('jt_receipt.jpg'));
+    expect(result, isA<PdfBillRead>());
+    final parcels = (result as PdfBillRead).result.parcels;
+    expect(parcels.map((p) => p.trackingNumber), [
+      '800000000017',
+      '800000000024',
+    ]);
+    expect(parcels.map((p) => p.carrier).toSet(), {Carrier.jt});
+    expect(parcels.every((p) => p.recipient == null), isTrue);
+  });
+
   test('photo problems become notices for that file', () async {
     expect(kindsOf(await readWith(namedBytes('x.png', [1, 2, 3]))), [
       ImportNoticeKind.imageUnreadable,

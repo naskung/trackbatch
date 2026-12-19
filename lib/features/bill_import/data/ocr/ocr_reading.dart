@@ -31,6 +31,8 @@ abstract final class OcrReading {
   static const _minS10Letters = 3;
   static const _maxS10Changes = 3;
   static const _maxJoinedRuns = 3;
+  static const _digitsLength = 12;
+  static const _maxDigitChanges = 2;
   static final _run = RegExp(r'[A-Za-z0-9]+');
   static final _joinable = RegExp(r'^[ \-]{1,2}$');
 
@@ -84,12 +86,46 @@ abstract final class OcrReading {
     return looksLikeS10Number(coerced) ? coerced : null;
   }
 
+  static String? coerceDigits(String text) {
+    final upper = text.toUpperCase();
+    if (upper.length != _digitsLength ||
+        (_isLetter(upper[0]) && _isLetter(upper[1]))) {
+      return null;
+    }
+    final buffer = StringBuffer();
+    var changes = 0;
+    for (var index = 0; index < upper.length; index++) {
+      final char = upper[index];
+      final replaced = _toDigit[char] ?? char;
+      if (replaced != char) {
+        changes++;
+      }
+      buffer.write(replaced);
+    }
+    final coerced = buffer.toString();
+    if (changes == 0 ||
+        changes > _maxDigitChanges ||
+        digitCount(coerced) != _digitsLength) {
+      return null;
+    }
+    return coerced;
+  }
+
   static String fixLine(String text) {
     final runs = _run.allMatches(text).toList();
     final buffer = StringBuffer();
     var written = 0;
     var index = 0;
     while (index < runs.length) {
+      final digits = coerceDigits(runs[index].group(0)!);
+      if (digits != null) {
+        buffer
+          ..write(text.substring(written, runs[index].start))
+          ..write(digits);
+        written = runs[index].end;
+        index++;
+        continue;
+      }
       var joined = runs[index].group(0)!;
       int? end;
       String? coerced;
@@ -176,14 +212,16 @@ abstract final class OcrReading {
     if (match == null) {
       return parcel.withReading(uncertain: isUncertain(parcel.trackingNumber));
     }
-    final (box, confidence) = match;
+    final (box, confidence, coerced) = match;
     return parcel.withReading(
       region: _region(box, page),
-      uncertain: isUncertain(parcel.trackingNumber, confidence: confidence),
+      uncertain:
+          isUncertain(parcel.trackingNumber, confidence: confidence) ||
+          (coerced && !looksLikeS10Number(parcel.trackingNumber)),
     );
   }
 
-  static (OcrBox, int)? _locate(String number, OcrPage page) {
+  static (OcrBox, int, bool)? _locate(String number, OcrPage page) {
     final target = _canonical(number);
     if (target.isEmpty) {
       return null;
@@ -194,15 +232,20 @@ abstract final class OcrReading {
       }
       final owners = <int>[];
       final joined = StringBuffer();
+      final raw = StringBuffer();
       for (var index = 0; index < line.words.length; index++) {
         final text = _canonical(line.words[index].text);
         joined.write(text);
+        raw.write(normalizeTrackingNumber(line.words[index].text));
         owners.addAll(List.filled(text.length, index));
       }
       final start = joined.toString().indexOf(target);
       if (start < 0) {
-        return (line.box, line.confidence);
+        return (line.box, line.confidence, false);
       }
+      final coerced =
+          raw.toString().substring(start, start + target.length) !=
+          normalizeTrackingNumber(number);
       final first = owners[start];
       final last = owners[start + target.length - 1];
       var box = line.words[first].box;
@@ -213,7 +256,7 @@ abstract final class OcrReading {
           confidence = line.words[index].confidence;
         }
       }
-      return (box, confidence);
+      return (box, confidence, coerced);
     }
     return null;
   }
