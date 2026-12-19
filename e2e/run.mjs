@@ -902,6 +902,12 @@ try {
       assert(mock.calls.googleTokens === 1, "Google token endpoint should be called once with a valid PKCE verifier");
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
       assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
+      await visitor.overridePermissions(members.base, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
+      await account.bringToFront();
+      await account.click(".member-panel [data-copy]");
+      await account.waitForFunction(() => document.querySelector(".member-panel [data-copy]")?.classList.contains("is-done"), { timeout: 5000 });
+      const copied = await account.evaluate(() => navigator.clipboard.readText());
+      assert(copied === code, `the copy button should copy the member code: ${copied}`);
       await account.screenshot({ path: path.join(out, "account-mobile.png"), fullPage: true });
 
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("form[action='/account/buy'] button")]);
@@ -978,11 +984,12 @@ try {
         notice: document.querySelector("[data-transfer-notice]")?.textContent,
         rows: [...document.querySelectorAll("[data-transfer-row]")].map((row) => row.dataset.transferRow).join(),
         pending: document.querySelector("[data-menu-pending]")?.textContent.trim(),
+        pendingStat: document.querySelector("[data-stat=pending]")?.textContent.trim(),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
         reported.notice?.includes(siteTh["account.notice.transfer_sent"]) && reported.rows === "pending" &&
-          reported.pending === format(siteTh["account.menu_pending"], { n: "1" }) && reported.overflow <= 0,
+          reported.pending === format(siteTh["account.menu_pending"], { n: "1" }) && reported.pendingStat === "1" && reported.overflow <= 0,
         `the transfer report: ${JSON.stringify(reported)}`,
       );
       await account.screenshot({ path: path.join(out, "account-transfer-mobile.png"), fullPage: true });
@@ -1008,11 +1015,20 @@ try {
         today: document.querySelector("[data-usage-day]:last-of-type")?.dataset.used,
         bars: document.querySelectorAll(".usage-bar").length,
         warnings: [...document.querySelectorAll(".balance-panel [data-warning]")].map((node) => node.dataset.warning).join(),
+        lots: [...document.querySelectorAll("[data-lot]")].map((node) => node.dataset.lot).join(),
+        used: document.querySelector("[data-stat=used]")?.textContent.trim(),
+        pendingStat: document.querySelector("[data-stat=pending]")?.textContent.trim(),
+        side: (() => {
+          const main = document.querySelector(".acc-main").getBoundingClientRect();
+          const side = document.querySelector(".acc-side").getBoundingClientRect();
+          return side.left >= main.right;
+        })(),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
         approved.balance.includes("21") && approved.checkable === format(siteTh["account.checkable"], { n: "21" }) && approved.rows === "approved" &&
-          approved.days === 30 && approved.today === "4" && approved.bars === 1 && approved.warnings === "" && approved.overflow <= 0,
+          approved.days === 30 && approved.today === "4" && approved.bars === 1 && approved.warnings === "" && approved.overflow <= 0 &&
+          approved.lots === "active,active,active" && approved.used === format(siteTh["account.credits"], { n: "4" }) && approved.pendingStat === "0" && approved.side,
         `the account page after approval: ${JSON.stringify(approved)}`,
       );
       await account.hover(".usage-bar");

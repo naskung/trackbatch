@@ -524,6 +524,16 @@ $ curl https://track-batch.com/track/
   - `node run.mjs`: 21/21 scenarios passed (SKIP real bill)
 - ไม่มีการเปลี่ยนโค้ด Flutter จึงไม่ได้ build ใหม่ ยังไม่ได้ deploy
 
+## 38. E2E ของหน้าบัญชีสมาชิกโฉมใหม่ (2026-12-19)
+
+- ที่มา: หน้า `/account` เปลี่ยนหน้าตา (ข้อ 35 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- ทำ (`e2e/run.mjs`, สถานการณ์ members): หลังเข้าสู่ระบบ กดปุ่มคัดลอกรหัสสมาชิกแล้วอ่าน clipboard ต้องได้รหัสเดียวกัน (ให้สิทธิ์ clipboard กับ context ของผู้เยี่ยมชม), หลังแจ้งโอนการ์ด "แจ้งโอนรอตรวจ" เป็น 1, หลังอนุมัติเป็น 0 การ์ด "ใช้ไปใน 30 วัน" เป็น 4 เครดิต ประวัติมี 3 ก้อนสถานะ `active` และที่ 1280 px คอลัมน์ขวาอยู่ข้างคอลัมน์หลัก ตัวเลือกเดิม (`data-balance`, `data-checkable`, `data-transfer-row`, `.usage-bar`, `data-usage-readout`) ยังใช้ได้
+- ผล
+  - `E2E_ONLY="members:" node run.mjs`: 1/1 scenarios passed
+  - `node run.mjs`: 21/21 scenarios passed (SKIP real bill)
+- ดูภาพแล้ว: `account-desktop.png`, `account-usage-desktop.png`
+- ไม่มีการเปลี่ยนโค้ด Flutter ยังไม่ได้ deploy
+
 ## ผลการทดสอบล่าสุด (2026-12-11)
 
 ```text
