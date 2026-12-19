@@ -534,6 +534,12 @@ $ curl https://track-batch.com/track/
 - ดูภาพแล้ว: `account-desktop.png`, `account-usage-desktop.png`
 - ไม่มีการเปลี่ยนโค้ด Flutter ยังไม่ได้ deploy
 
+## 39. ขึ้นเว็บจริง (2026-12-19 18:19)
+
+- ขึ้นพร้อมข้อ 36 ของ `../api-trackbatch/docs/WORK_LOG.md` (หลังบ้านโฉมใหม่และหน้าบัญชีสมาชิกใหม่) แอป Flutter ไม่เปลี่ยน แต่ `deploy.sh` build ใหม่ทุกครั้ง: `✓ Built build/web`
+- ก่อนขึ้น: `fvm flutter analyze` No issues found, `fvm flutter test` All tests passed (241 ผ่าน ข้าม 2), E2E 21/21 passed
+- หลังขึ้น: `https://track-batch.com/track/` และ `/api/meta` ได้ 200
+
 ## ผลการทดสอบล่าสุด (2026-12-11)
 
 ```text
