@@ -148,6 +148,72 @@ abstract class AppLocalizations {
   /// **'เข้าสู่ระบบ'**
   String get navSignIn;
 
+  /// Tooltip of the signed-in account menu button in the header.
+  ///
+  /// In th, this message translates to:
+  /// **'เมนูบัญชี'**
+  String get accountMenuTooltip;
+
+  /// Label above the credit balance in the header account menu, same as the site's account.balance.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตคงเหลือ'**
+  String get accountMenuBalance;
+
+  /// Credit balance in the header account menu; credits is already formatted with digit grouping.
+  ///
+  /// In th, this message translates to:
+  /// **'{credits} เครดิต'**
+  String accountMenuCredits(String credits);
+
+  /// How many private-carrier numbers the balance covers; same wording as the site's account.checkable.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กขนส่งเอกชนได้อีก {credits} เลข'**
+  String accountMenuCheckable(String credits);
+
+  /// Warning in the header account menu when the member has no credits; same as the site's account.warn_empty.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ'**
+  String get accountWarnEmpty;
+
+  /// Warning when 20 or fewer credits are left; same as the site's account.warn_low.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตใกล้หมด เหลือเช็กได้อีก {credits} เลข'**
+  String accountWarnLow(String credits);
+
+  /// Warning when credits expire within 14 days; same as the site's account.warn_expiring.
+  ///
+  /// In th, this message translates to:
+  /// **'{credits} เครดิตจะหมดอายุวันที่ {date} ใช้ให้ทันก่อนวันนั้น'**
+  String accountWarnExpiring(String credits, String date);
+
+  /// Count of transfer reports the team has not reviewed yet; same as the site's account.menu_pending.
+  ///
+  /// In th, this message translates to:
+  /// **'รอตรวจยอดโอน {count} รายการ'**
+  String accountMenuPending(String count);
+
+  /// Header account menu item that opens the top-up section of the account page.
+  ///
+  /// In th, this message translates to:
+  /// **'เติมเครดิต'**
+  String get accountMenuTopUp;
+
+  /// Header account menu item that opens the transfer report form on the account page.
+  ///
+  /// In th, this message translates to:
+  /// **'แจ้งโอนเงิน'**
+  String get accountMenuTransfer;
+
+  /// Header account menu item that signs the member out.
+  ///
+  /// In th, this message translates to:
+  /// **'ออกจากระบบ'**
+  String get accountMenuSignOut;
+
   /// No description provided for @footerFree.
   ///
   /// In th, this message translates to:
@@ -1489,7 +1555,7 @@ abstract class AppLocalizations {
   /// Help text for the box where users type one tracking number without choosing a carrier.
   ///
   /// In th, this message translates to:
-  /// **'พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค'**
+  /// **'พิมพ์หรือวางเลขพัสดุ ถ้ารู้ขนส่งเลือกได้เลย ถ้าไม่รู้ระบบจะดูจากรูปแบบเลขหรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค'**
   String get typedNumberHelp;
 
   /// No description provided for @typedNumberHint.
@@ -1515,6 +1581,60 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'{numbers} ไม่ใช่รูปแบบเลขพัสดุ (ตัวอักษรอังกฤษและตัวเลข 8–30 ตัว)'**
   String typedNumberInvalid(String numbers);
+
+  /// Button on a row or in the detail sheet that opens the carrier choice for a number the system could not match.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกขนส่ง'**
+  String get chooseCarrierButton;
+
+  /// Title above the grid of carriers the user can pick for one tracking number.
+  ///
+  /// In th, this message translates to:
+  /// **'เลือกขนส่งของเลขนี้'**
+  String get carrierChoiceTitle;
+
+  /// Explains the carrier choice when the carrier is unknown.
+  ///
+  /// In th, this message translates to:
+  /// **'ระบบยังไม่รู้ว่าเลขนี้เป็นของขนส่งไหน เลือกขนส่งแล้วเราจะเช็กให้ใหม่'**
+  String get carrierChoiceUnknown;
+
+  /// Explains the carrier choice when the chosen carrier did not find the number.
+  ///
+  /// In th, this message translates to:
+  /// **'{carrier} ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย'**
+  String carrierChoiceNotFound(String carrier);
+
+  /// Shown instead of the carrier grid when no carrier accepts the number.
+  ///
+  /// In th, this message translates to:
+  /// **'ไม่มีขนส่งที่รับรูปแบบเลขนี้ ลองแก้เลขให้ถูกก่อน'**
+  String get carrierChoiceNone;
+
+  /// Shown under the typed tracking number field when a value does not match the carrier the user picked.
+  ///
+  /// In th, this message translates to:
+  /// **'{numbers} ไม่ใช่รูปแบบเลขของ {carrier}'**
+  String typedNumberInvalidForCarrier(String numbers, String carrier);
+
+  /// Heading of the card with the button that opens the carrier website.
+  ///
+  /// In th, this message translates to:
+  /// **'ดูต่อที่เว็บขนส่ง'**
+  String get carrierLinksTitle;
+
+  /// Explains what the open carrier website button does.
+  ///
+  /// In th, this message translates to:
+  /// **'เปิดหน้าติดตามของ {carrier} พร้อมใส่เลขนี้ให้แล้ว'**
+  String carrierLinksDirectHint(String carrier);
+
+  /// Number of tracking events next to the timeline heading.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{{count} เหตุการณ์}}'**
+  String detailEventCount(int count);
 
   /// Snackbar after several typed numbers are added to the list.
   ///

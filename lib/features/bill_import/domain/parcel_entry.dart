@@ -76,6 +76,24 @@ class ParcelEntry extends Equatable {
   TrackingKey? get trackingKey =>
       isCheckable ? TrackingKey(carrier, trackingNumber) : null;
 
+  ParcelEntry withCarrier(Carrier carrier) => ParcelEntry(
+    id: id,
+    sourceId: sourceId,
+    trackingNumber: trackingNumber,
+    originalText: originalText,
+    carrier: carrier,
+    carrierLabel: carrierLabel,
+    page: page,
+    row: row,
+    flags: {
+      for (final flag in flags)
+        if (flag != EntryFlag.labelMismatch) flag,
+    },
+    edited: true,
+    region: region,
+    recipient: recipient,
+  );
+
   ParcelEntry corrected({
     required String trackingNumber,
     required Carrier carrier,

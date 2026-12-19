@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_badge.dart';
 import 'package:trackbatch/core/carriers/carrier_catalog.dart';
 import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
@@ -10,6 +11,7 @@ import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_text_field.dart';
+import 'package:trackbatch/shared/widgets/composites/carrier_dropdown.dart';
 
 class EntryCorrection {
   const EntryCorrection({required this.trackingNumber, required this.carrier});
@@ -93,18 +95,12 @@ class _EditEntryDialogState extends State<EditEntryDialog> {
               onSubmitted: (_) => _save(),
             ),
             const SizedBox(height: AppSpacing.lg),
-            DropdownButtonFormField<Carrier>(
-              initialValue: carrier,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.editCarrierLabel),
-              items: [
-                for (final option in Carrier.values)
-                  DropdownMenuItem(
-                    value: option,
-                    child: Text(l10n.carrierName(option)),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _carrier = value ?? carrier),
+            CarrierDropdown(
+              value: carrier,
+              carriers: const [Carrier.other, ...CarrierBadges.order],
+              nameOf: l10n.carrierName,
+              label: l10n.editCarrierLabel,
+              onChanged: (value) => setState(() => _carrier = value),
             ),
             if (mismatch) ...[
               const SizedBox(height: AppSpacing.sm),

@@ -54,6 +54,42 @@ void main() {
   );
 
   test(
+    'a chosen carrier applies to typed numbers and to the row the user picks it for',
+    () async {
+      final bloc = newBloc();
+      bloc.add(
+        const TrackingNumbersTyped(['800000000017'], carrier: Carrier.jt),
+      );
+      var state = await bloc.stream.firstWhere((s) => s.entries.isNotEmpty);
+      expect(state.entries.single.carrier, Carrier.jt);
+      expect(state.entries.single.edited, isFalse);
+
+      bloc.add(
+        const TrackingNumbersTyped([
+          '800000000017',
+          '800000000024',
+        ], carrier: Carrier.kex),
+      );
+      state = await bloc.stream.firstWhere((s) => s.entries.length == 2);
+      expect(state.entries.map((e) => e.carrier), [Carrier.kex, Carrier.kex]);
+      expect(state.entries.first.edited, isTrue);
+
+      bloc.add(const TrackingNumbersTyped(['800000000017']));
+      bloc.add(
+        ParcelCarrierChosen(
+          entryId: state.entries.last.id,
+          carrier: Carrier.spx,
+        ),
+      );
+      state = await bloc.stream.firstWhere(
+        (s) => s.entries.last.carrier == Carrier.spx,
+      );
+      expect(state.entries.map((e) => e.carrier), [Carrier.kex, Carrier.spx]);
+      await bloc.close();
+    },
+  );
+
+  test(
     'imports several PDF and Excel files in order with links to each source',
     () async {
       final bloc = newBloc();

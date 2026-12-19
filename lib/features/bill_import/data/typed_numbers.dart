@@ -20,14 +20,15 @@ final _spaces = RegExp(r'\s+');
 
 Carrier carrierOfTyped(String number) => inferCarrier(number) ?? Carrier.other;
 
-bool acceptsTypedNumber(String number) =>
-    CarrierCatalog.of(carrierOfTyped(number)).accepts(number);
+bool acceptsTypedNumber(String number, {Carrier? carrier}) =>
+    CarrierCatalog.of(carrier ?? carrierOfTyped(number)).accepts(number);
 
-TypedNumbers parseTypedNumbers(String text) {
+TypedNumbers parseTypedNumbers(String text, {Carrier? carrier}) {
   final numbers = <String>[];
   final invalid = <String>[];
+  bool accepts(String number) => acceptsTypedNumber(number, carrier: carrier);
   void add(String number) {
-    if (!acceptsTypedNumber(number)) {
+    if (!accepts(number)) {
       invalid.add(number);
     } else if (!numbers.contains(number)) {
       numbers.add(number);
@@ -52,7 +53,7 @@ TypedNumbers parseTypedNumbers(String text) {
     ];
     if (words.length > 1 &&
         !isTrackingCandidate(whole) &&
-        words.every(acceptsTypedNumber)) {
+        words.every(accepts)) {
       words.forEach(add);
     } else {
       add(whole);

@@ -407,6 +407,107 @@
 - ยังไม่ได้ทดสอบกับรูปจริงของเจ้าของเว็บ (ห้ามเก็บไว้ใน repo) ถ้ายังไม่พบ ให้ทดสอบผ่าน `TRACKBATCH_REAL_BILL` กับไฟล์นอก repo หรือดูว่า OCR อ่านเลขเพี้ยนเกิน 2 ตัวหรือไม่
 - ยังไม่ได้ deploy รอเจ้าของเว็บสั่ง
 
+## 33. E2E ตรวจหน้า "เซิร์ฟเวอร์" ในหลังบ้าน (2026-12-19)
+
+- ฝั่ง Go เพิ่มหน้า `/trackbatch-admin/server` (ดู `../api-trackbatch` WORK_LOG ข้อ 31)
+- `e2e/run.mjs` scenario สมาชิก: หลัง owner เข้าสู่ระบบ ตรวจว่าหน้าภาพรวมมีการ์ด `[data-server-tile]` และเปิดหน้าเซิร์ฟเวอร์ที่ 1280 px และ 390 px: มีระดับรวม, มิเตอร์ `disk,memory,cpu`, ส่วนพื้นที่ 4 ส่วน, สถานะไฟล์สำรอง `unset` (E2E ไม่ได้ตั้ง `BACKUP_DIR`), ตัวเลขดิสก์เป็นเปอร์เซ็นต์ และไม่ล้นจอ
+- แอป Flutter ไม่เปลี่ยน
+- ผล: `node --check run.mjs` ผ่าน, `node run.mjs` 21/21 scenarios passed (ข้าม real bill)
+
+## 34. เลือกขนส่งเอง โลโก้ขนส่ง และรายละเอียดพัสดุแบบใหม่ (2026-12-19)
+
+เจ้าของเว็บขอ: ให้ผู้ใช้เลือกขนส่งได้เมื่อพิมพ์เลขเอง และเมื่อเลข (จากการพิมพ์ รูป หรือ PDF) หาขนส่งไม่เจอ, ใส่โลโก้ขนส่งทั้งในตัวเลือกและในรายการ, ทำ popup รายละเอียดและส่วน "เปิดเว็บขนส่ง" ให้สวยขึ้น และทำลำดับเหตุการณ์เป็นวงกลมเชื่อมเส้น
+
+- โลโก้: ใช้ป้ายตัวอักษรสีตามแบรนด์แทนไฟล์โลโก้ทางการ (เครื่องหมายการค้า ไม่มีแหล่งที่อนุญาตชัดเจน) `lib/core/carriers/carrier_badge.dart` (`CarrierBadges`), `lib/shared/widgets/atoms/carrier_logo.dart`
+- ตัวเลือก: `lib/shared/widgets/composites/carrier_picker.dart`, `carrier_dropdown.dart`, `lib/features/results/widgets/carrier_choice.dart` (`CarrierChoiceCard`, `CarrierChoiceDialog`)
+- ข้อมูลและ BLoC: `ResultRow.needsCarrierChoice`/`carrierNotFound`, `ParcelEntry.withCarrier`, `ParcelCarrierChosen`, `TrackingNumbersTyped(carrier:)`, `parseTypedNumbers(text, carrier:)`
+- UI: `typed_number_bar.dart` (dropdown ขนส่ง), `edit_entry_dialog.dart` (dropdown มีโลโก้), `result_row_views.dart` (โลโก้ในตารางและการ์ดมือถือ, ลิงก์ "เลือกขนส่ง"), `parcel_detail_view.dart` (เขียนใหม่: หัวมีโลโก้, ชิป, การ์ดสถานะ, การ์ดเลือกขนส่ง, ลำดับเหตุการณ์จุดเชื่อมเส้น), `carrier_links.dart` (การ์ดเว็บขนส่ง), `track_page.dart` (`_chooseCarrier`, `_pickCarrierFor`, `_checkFreeNow`), `app_theme.dart` (`dialogTheme` พื้นขาว ไม่มีสีม่วงอ่อนของ Material 3)
+- ข้อความใหม่ 3 ภาษา: `chooseCarrierButton`, `carrierChoiceTitle`, `carrierChoiceUnknown`, `carrierChoiceNotFound`, `carrierChoiceNone`, `typedNumberInvalidForCarrier`, `carrierLinksTitle`, `carrierLinksDirectHint`, `detailEventCount` และแก้ `typedNumberHelp`
+- กติกาขนส่งที่คิดเงินคงเดิม: เลือกขนส่งแล้วเช็กทันทีเฉพาะขนส่งฟรี ขนส่งที่คิดเงินรอ "เช็กในเว็บ" (มีทั้งใน widget test และ E2E)
+- เทสต์: `test/features/results/carrier_choice_test.dart` ใหม่ (เงื่อนไขเลือกขนส่ง, ขนส่งที่รับรูปแบบเลข, `withCarrier`, โปรแกรมอ่านหน้าจอกดเลือกขนส่งได้), `typed_numbers_test`, `bill_import_bloc_test`, `track_page_test` ("an unknown or not-found carrier can be chosen from the detail, the list and the typed box" มือถือและเดสก์ท็อป)
+- E2E: scenario พิมพ์เลขเอง เลือก KEX ให้เลขที่ไม่รู้ขนส่ง ตรวจว่าการ์ดปิด ลิงก์ตรงของ KEX ขึ้น และยังไม่มีการเช็กแบบคิดเงิน ภาพ `carrier-choice-mobile.png`, `carrier-picked-mobile.png`; รอ 500 ms ก่อนถ่าย `detail-desktop.png` ให้ dialog เปิดเสร็จ
+
+ปัญหาที่เจอและแก้:
+
+- E2E รอบแรก 20/21: `could not type into "เช็กเลขพัสดุ ไม่ต้องรู้ว่าขนส่งไหน"` หลังเพิ่ม dropdown ช่องพิมพ์มีชื่อแค่ hint (`เช่น EF123456789TH`) แก้ด้วย `Semantics(label: typedNumberTitle)` รอบช่องพิมพ์ (ดูโครง semantics ในเทสต์ชั่วคราวแล้วลบทิ้ง)
+- ปุ่มใน `CarrierPicker` ใช้ `excludeSemantics` โดยไม่มี `onTap` ทำให้โปรแกรมอ่านหน้าจอกดไม่ได้ และ E2E กดแล้วไม่เลือกหรือไปโดนปุ่มอื่น (BEST) แก้โดยใส่ `onTap` ใน `Semantics` เทสต์ "screen readers can pick a carrier" ล้มเมื่อเอาการแก้ออก และผ่านเมื่อใส่คืน
+- ภาพ `detail-desktop.png` เคยถ่ายระหว่าง dialog กำลังค่อย ๆ ขึ้น ดูโปร่ง ไม่ใช่สีพื้นผิด (`AppColors.surface` = `0xFFFFFFFF`)
+
+ผล:
+
+```text
+$ fvm dart format --output=none --set-exit-if-changed lib test
+Formatted 136 files (0 changed)
+$ fvm flutter analyze
+No issues found!
+$ fvm flutter test
++224 ~2: All tests passed!
+$ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
+✓ Built build/web
+$ node --check e2e/run.mjs
+(ผ่าน)
+$ cd e2e && node run.mjs
+21/21 scenarios passed (SKIP real bill)
+$ E2E_ONLY="check all uses only free carriers" node run.mjs   (หลังเพิ่มการรอก่อนถ่ายภาพ)
+PASS check all uses only free carriers; private carriers are checked here on request, then the failed one again
+```
+
+ดูภาพแล้วที่ 390 px และ 1280 px: `typed-detail-mobile.png`, `carrier-choice-mobile.png`, `carrier-picked-mobile.png`, `detail-desktop.png`, `checked-desktop.png`, `names-search-mobile.png`
+
+ค้าง: ยังไม่ขึ้นเว็บจริง (รอเจ้าของสั่ง "อัปขึ้นเว็บจริง"), ถ้าได้ไฟล์โลโก้ทางการที่ใช้ได้ เปลี่ยนเฉพาะ `CarrierLogo`, ยังไม่ได้ดูภาพภาษาอังกฤษและจีนของการ์ดเลือกขนส่ง (ข้อความมีครบสามไฟล์ ARB)
+
+## 35. เมนูบัญชีสมาชิกบนหัว `/track/` (2026-12-19)
+
+เจ้าของเว็บขอให้มี dropdown บัญชีบนหัวเว็บทั้งหน้าเว็บและแอป (ฝั่ง Go อยู่ใน `../api-trackbatch/docs/WORK_LOG.md` ข้อ 32)
+
+- `SiteInfo.member` (`MemberSummary`: เครดิต เกณฑ์เหลือน้อย เครดิตที่ใกล้หมดอายุ วันหมดอายุ รอตรวจ เปิดแจ้งโอนหรือไม่ และ `warnings`) อ่านจาก `site.member` ของ `/api/meta` เฉพาะเมื่อ `signedIn`
+- `lib/features/site/widgets/account_menu.dart` (ใหม่): `AccountMenu` ปุ่ม "บัญชีของฉัน" กับป้ายเครดิต เมนูมีเครดิตคงเหลือ "เช็กขนส่งเอกชนได้อีก N เลข" คำเตือนข้อแรก จำนวนแจ้งโอนที่รอตรวจ บัญชีของฉัน เติมเครดิต แจ้งโอนเงิน (เมื่อเปิดรับโอน) และออกจากระบบ `SiteHeader` ใช้แทนปุ่มบัญชีเมื่อมีข้อมูลสมาชิก และจำกัดความกว้างบนจอสองแถว (`SiteLayout.brandMinWidth`)
+- `TrackPage`: `_mayLeave` (ถามก่อนออกเมื่อมีบิล ใช้ร่วมกับลิงก์ส่วนหัว), `_onAccountAction`, เครดิตบนปุ่มใช้ค่าล่าสุดจาก `TrackingCheckBloc` จึงลดทันทีหลังเช็กในเว็บ
+- `LinkOpener.post` (เว็บ: สร้างฟอร์ม POST แล้ว submit) ใช้กับ "ออกจากระบบ" ไป `/account/logout` เป็นการเปลี่ยนหน้า ไม่ใช่ fetch E2E ตรวจ `assertAppRequests` ก่อนกดออกจากระบบ
+- `AppFormats.date` (วันที่แบบไม่มีเวลา ไทยใช้ พ.ศ.)
+- ข้อความใหม่ 11 คีย์ใน 3 ไฟล์ ARB (`accountMenu*`, `accountWarn*`)
+- เทสต์: `test/widgets/account_menu_test.dart` (ปุ่มไม่ล้นและอยู่แถวบนที่ 320/390/720/1280 px ทั้ง 3 ภาษา, เนื้อหาเมนูและลิงก์, เครดิตหมดและไม่เปิดรับโอน, คำเตือนหมดอายุพร้อมวันที่ พ.ศ., ออกจากระบบตอนมีบิลต้องยืนยันก่อน, ลำดับคำเตือนและ `withCredits`)
+- E2E (scenario สมาชิก): เมนูบนหัวเว็บมือถือ (อยู่แถวบน ไม่ล้น คำเตือนเหลือน้อย ลิงก์ครบ Escape ปิดได้), หน้าบัญชีมือถือไม่ล้นเมื่อมีประวัติ, แจ้งโอน → หลังบ้านเห็นการ์ดและแถว → กดยืนยัน → หน้าบัญชีขึ้น "เติมแล้ว" 21 เครดิต กราฟ 30 วันมีแท่งวันนี้ 4 และชี้แล้วอ่านค่าได้, เมนูในแอปแสดง 21 เครดิตและออกจากระบบได้ ภาพใหม่ `account-menu-mobile.png`, `account-transfer-mobile.png`, `account-usage-desktop.png`, `account-desktop.png`, `backoffice-transfers.png`, `track-account-menu-mobile.png`
+
+ปัญหาที่เจอและแก้:
+
+- `flutter gen-l10n` ตัวที่ติดเครื่อง (ไม่ใช่ fvm) เขียนไปที่ `.dart_tool/flutter_gen` ไฟล์ใน `lib/l10n/generated` ไม่เปลี่ยน ใช้ `fvm flutter gen-l10n` แทน และลบ `.dart_tool/flutter_gen/gen_l10n` ที่เกิดขึ้น
+- ปุ่มเมนูล้น 15 px ที่ 320/390 px ภาษาอังกฤษในเทสต์ ให้ชื่อปุ่มหดได้ (ellipsis) และจำกัดความกว้างปุ่มบนจอสองแถว
+- E2E ค้างเพราะแท็บหน้าบัญชีอยู่หลังแท็บ `/track/` ใน context เดียวกัน ใส่ `bringToFront()` และ `goto` ที่ต่างกันแค่ `#transfer` รอ navigation ไม่จบ จึงตัดออก
+- ภาพแรกของเมนูในแอปถ่ายระหว่างเมนูค่อย ๆ ขึ้น และปุ่มมีกรอบเทาเหลี่ยมตอนกด ใส่ `borderRadius` ให้ `PopupMenuButton` และรอ 500 ms ก่อนถ่าย
+
+ผล:
+
+```text
+$ fvm dart format lib test
+(จัดรูปแบบแล้ว)
+$ fvm flutter analyze
+No issues found!
+$ fvm flutter test
++241 ~2: All tests passed!
+$ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
+✓ Built build/web
+$ cd e2e && node run.mjs
+21/21 scenarios passed (SKIP real bill)
+```
+
+ค้าง: ยังไม่ขึ้นเว็บจริง (รอเจ้าของสั่ง "อัปขึ้นเว็บจริง"), ยังไม่ได้ดูภาพเมนูภาษาอังกฤษและจีนในเบราว์เซอร์จริง (widget test ตรวจทั้งสามภาษาแล้ว)
+
+## 36. ขึ้นเว็บจริง (2026-12-19)
+
+ข้อ 32–35 ของไฟล์นี้ขึ้น `https://track-batch.com/track/` แล้วพร้อมฝั่ง Go (รายละเอียดและผลอยู่ใน `../api-trackbatch/docs/WORK_LOG.md` ข้อ 33)
+
+```text
+$ deploy/deploy.sh root@119.59.113.125   (ใน ../api-trackbatch)
+✓ Built build/web
+active
+local health 200
+$ curl https://track-batch.com/track/
+200
+```
+
+ค้าง: ยังไม่ได้ลองเมนูบัญชีใน `/track/` บนเว็บจริงด้วยบัญชีสมาชิกจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-11)
 
 ```text

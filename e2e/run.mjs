@@ -511,6 +511,7 @@ try {
     await click(page, "TH10001SYN0001");
     await waitForText(page, th.detailTimeline);
     await waitForText(page, "พัสดุถูกเซ็นรับแล้ว");
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await page.screenshot({ path: path.join(out, "detail-desktop.png") });
     await click(page, th.openCarrierWebsite, { exact: true });
     const opened = await page.evaluate(() => window.__opened);
@@ -854,6 +855,26 @@ try {
       await admin.type("input[name=password]", ownerPassword);
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
       assert(admin.url().endsWith("/trackbatch-admin/"), `owner sign-in failed: ${admin.url()}`);
+      assert(await admin.$("[data-server-tile]"), "owner dashboard should show the server tile");
+
+      for (const viewport of [viewports.desktop, viewports.mobile]) {
+        await admin.setViewport(viewport);
+        await admin.goto(`${members.base}/trackbatch-admin/server`, { waitUntil: "networkidle0" });
+        const server = await admin.evaluate(() => ({
+          level: document.querySelector("[data-server-level]")?.dataset.serverLevel,
+          gauges: [...document.querySelectorAll("[data-gauge]")].map((node) => node.dataset.gauge).join(),
+          parts: document.querySelectorAll("[data-part]").length,
+          backup: document.querySelector("[data-backup-state]")?.dataset.backupState,
+          disk: document.querySelector("[data-gauge=disk] .meter-figure strong")?.textContent.trim(),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }));
+        assert(
+          ["ok", "warn", "critical", "unknown"].includes(server.level) && server.gauges === "disk,memory,cpu" && server.parts === 4 &&
+            server.backup === "unset" && /^\d+%$/.test(server.disk) && server.overflow <= 0,
+          `server page at ${viewport.width}px: ${JSON.stringify(server)}`,
+        );
+      }
+      await admin.setViewport(viewports.desktop);
 
       await admin.goto(`${members.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
       await admin.$eval("input[name=auto_top_up]", (box) => (box.checked = true));
@@ -916,6 +937,91 @@ try {
       meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
       assert(meta.account.credits === 11, `after the manual top-up: ${meta.account.credits}`);
 
+      await account.bringToFront();
+      await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
+      const menuButton = await account.$eval("[data-header-account]", (node) => {
+        const box = node.getBoundingClientRect();
+        return { tag: node.tagName, text: node.textContent.replace(/\s+/g, " ").trim(), left: box.left, right: box.right, top: box.top, width: window.innerWidth };
+      });
+      assert(
+        menuButton.tag === "SUMMARY" && menuButton.text.includes(siteTh["nav.account"]) && menuButton.text.includes("11") &&
+          menuButton.left >= 0 && menuButton.right <= menuButton.width && menuButton.top < 40,
+        `the header account menu on mobile: ${JSON.stringify(menuButton)}`,
+      );
+      await account.click("[data-header-account]");
+      const menuPanel = await account.$eval(".account-menu-panel", (node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          text: node.textContent.replace(/\s+/g, " "),
+          left: box.left,
+          right: box.right,
+          height: box.height,
+          width: window.innerWidth,
+          links: [...node.querySelectorAll("a")].map((link) => link.getAttribute("href")).join(),
+        };
+      });
+      assert(
+        menuPanel.height > 0 && menuPanel.left >= 0 && menuPanel.right <= menuPanel.width &&
+          menuPanel.text.includes(format(siteTh["account.warn_low"], { n: "11" })) && menuPanel.links === "/account,/account#topup,/account#transfer",
+        `the header account menu panel: ${JSON.stringify(menuPanel)}`,
+      );
+      await account.screenshot({ path: path.join(out, "account-menu-mobile.png") });
+      await account.keyboard.press("Escape");
+      assert(!(await account.$eval("[data-account-menu]", (node) => node.open)), "Escape should close the account menu");
+
+      const mobileAccount = await account.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert(mobileAccount <= 0, `the account page with a top-up history must fit a phone, overflow ${mobileAccount}px`);
+      await account.click("[data-transfer-form] input[name=package][value='10']");
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-transfer-form] button[type=submit]")]);
+      assert(account.url().endsWith("/account?notice=transfer_sent#transfer"), `after reporting a transfer: ${account.url()}`);
+      const reported = await account.evaluate(() => ({
+        notice: document.querySelector("[data-transfer-notice]")?.textContent,
+        rows: [...document.querySelectorAll("[data-transfer-row]")].map((row) => row.dataset.transferRow).join(),
+        pending: document.querySelector("[data-menu-pending]")?.textContent.trim(),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        reported.notice?.includes(siteTh["account.notice.transfer_sent"]) && reported.rows === "pending" &&
+          reported.pending === format(siteTh["account.menu_pending"], { n: "1" }) && reported.overflow <= 0,
+        `the transfer report: ${JSON.stringify(reported)}`,
+      );
+      await account.screenshot({ path: path.join(out, "account-transfer-mobile.png"), fullPage: true });
+
+      await admin.goto(`${members.base}/trackbatch-admin/`, { waitUntil: "networkidle0" });
+      const waiting = await admin.$eval("[data-transfer-tile] strong", (node) => node.textContent.trim());
+      assert(waiting === "1", `the dashboard should count one waiting transfer: ${waiting}`);
+      await admin.goto(`${members.base}/trackbatch-admin/credits`, { waitUntil: "networkidle0" });
+      const transferRow = await admin.$eval("[data-transfer]", (node) => node.textContent.replace(/\s+/g, " "));
+      assert(transferRow.includes(code) && transferRow.includes(format(siteTh["price.baht"], { n: "20" })), `the waiting transfer row: ${transferRow}`);
+      await admin.screenshot({ path: path.join(out, "backoffice-transfers.png") });
+      admin.once("dialog", (dialog) => dialog.accept());
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("[data-transfer] form[action$='/transfers/approve'] button")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.transfer_approved"]), "the transfer approval failed");
+
+      await account.setViewport(viewports.desktop);
+      await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
+      const approved = await account.evaluate(() => ({
+        balance: document.querySelector("[data-balance]")?.textContent,
+        checkable: document.querySelector("[data-checkable]")?.textContent,
+        rows: [...document.querySelectorAll("[data-transfer-row]")].map((row) => row.dataset.transferRow).join(),
+        days: document.querySelectorAll("[data-usage-day]").length,
+        today: document.querySelector("[data-usage-day]:last-of-type")?.dataset.used,
+        bars: document.querySelectorAll(".usage-bar").length,
+        warnings: [...document.querySelectorAll(".balance-panel [data-warning]")].map((node) => node.dataset.warning).join(),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        approved.balance.includes("21") && approved.checkable === format(siteTh["account.checkable"], { n: "21" }) && approved.rows === "approved" &&
+          approved.days === 30 && approved.today === "4" && approved.bars === 1 && approved.warnings === "" && approved.overflow <= 0,
+        `the account page after approval: ${JSON.stringify(approved)}`,
+      );
+      await account.hover(".usage-bar");
+      const readout = await account.$eval("[data-usage-readout]", (node) => node.textContent);
+      assert(readout.endsWith(format(siteTh["account.chart_day"], { date: "", n: "4" }).slice(1)), `hovering a bar should name its day: ${readout}`);
+      await (await account.$("#usage")).screenshot({ path: path.join(out, "account-usage-desktop.png") });
+      await account.mouse.move(0, 0);
+      await account.screenshot({ path: path.join(out, "account-desktop.png"), fullPage: true });
+
       const home = await visitor.newPage();
       await home.setViewport(viewports.desktop);
       await home.goto(`${members.base}/`, { waitUntil: "networkidle0" });
@@ -938,6 +1044,18 @@ try {
       await home.waitForFunction(() => document.querySelector("[data-chat-log]")?.textContent.includes("โอนแล้วส่งสลิปพร้อมรหัสสมาชิกได้เลยครับ"), { timeout: 15000 });
       await home.screenshot({ path: path.join(out, "chat-desktop.png") });
       await admin.screenshot({ path: path.join(out, "backoffice-thread.png"), fullPage: true });
+
+      const menuApp = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
+      await click(menuApp.page, th.navAccount);
+      await waitForText(menuApp.page, format(th.accountMenuCredits, { credits: "21" }));
+      await waitForText(menuApp.page, format(th.accountMenuCheckable, { credits: "21" }));
+      await waitForText(menuApp.page, th.accountMenuTransfer);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await menuApp.page.screenshot({ path: path.join(out, "track-account-menu-mobile.png") });
+      assertAppRequests(menuApp.requests, members.base);
+      await Promise.all([menuApp.page.waitForNavigation({ waitUntil: "networkidle0" }), click(menuApp.page, th.accountMenuSignOut)]);
+      assert(menuApp.page.url().endsWith("/account?notice=signed_out"), `signing out from the app menu: ${menuApp.page.url()}`);
+      assert(menuApp.errors.length === 0, `console errors in the app menu: ${menuApp.errors.join(" | ")}`);
 
       assertPrivacy(requests, syntheticNumbers);
       assertAppRequests(requests, members.base);
@@ -1195,6 +1313,13 @@ try {
     await click(page, th.typedNumberButton, { exact: true });
     await waitForText(page, th.detailNotCheckedMetered);
     assert(checked().length === 1 && mock.calls.seventeenRefs.length === paidBefore, "a typed private number must wait for the in-site check button");
+    await waitForText(page, th.carrierChoiceTitle);
+    await page.screenshot({ path: path.join(out, "carrier-choice-mobile.png") });
+    await click(page, th.carrierKex, { exact: true });
+    await waitForText(page, format(th.carrierLinksDirectHint, { carrier: th.carrierKex }));
+    assert(!(await semanticsText(page)).includes(th.carrierChoiceTitle), "the carrier choice should close once a carrier is picked");
+    assert(checked().length === 1 && mock.calls.seventeenRefs.length === paidBefore, "picking a private carrier must still wait for the in-site check button");
+    await page.screenshot({ path: path.join(out, "carrier-picked-mobile.png") });
     await click(page, th.closeButton, { exact: true });
 
     await upload(page, th.addMoreFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);

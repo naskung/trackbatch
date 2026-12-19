@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `LanguageCubit` | `core/l10n/language_cubit.dart` | ภาษาปัจจุบัน อ่านและบันทึกผ่าน `LanguagePreference` |
 | `ServiceInfoCubit` | `features/tracking/bloc/service_info_cubit.dart` | โหลด `/api/meta`: ตั้งค่าบริการแล้วหรือยัง ขนส่งไหนพร้อม ขนส่งไหนคิดเงินต่อเลข (`meteredCarriers`) โควตา และบัญชีสมาชิก (`quota.account`) `refresh()` โหลดใหม่แบบเงียบ (ไม่แสดงสถานะกำลังโหลด ล้มเหลวก็คงค่าเดิม) เรียกเมื่อแท็บกลับมาแสดง (`AppLifecycleListener.onResume` ใน `TrackPage`) |
-| `BillImportBloc` | `features/bill_import/bloc/` | อ่านไฟล์ เก็บ `BillSource` และ `ParcelEntry` แก้ ลบ เปลี่ยนชีตและคอลัมน์ ข้อความแจ้งปัญหา และรับเลขที่ผู้ใช้พิมพ์เอง (`TrackingNumbersTyped`) |
+| `BillImportBloc` | `features/bill_import/bloc/` | อ่านไฟล์ เก็บ `BillSource` และ `ParcelEntry` แก้ ลบ เปลี่ยนชีตและคอลัมน์ ข้อความแจ้งปัญหา รับเลขที่ผู้ใช้พิมพ์เอง (`TrackingNumbersTyped` เลือกขนส่งได้) และขนส่งที่ผู้ใช้เลือกให้แถว (`ParcelCarrierChosen`) |
 | `TrackingCheckBloc` | `features/tracking/bloc/tracking_check_bloc.dart` | ส่งคีย์ที่ไม่ซ้ำเป็นชุดละไม่เกิน 10 รายงานความคืบหน้า เก็บผลรายคีย์ |
 | `ResultsFilterCubit` | `features/results/bloc/results_filter_cubit.dart` | คำค้น บิล ขนส่ง สถานะ และมุมมองแยกบิล/รวม |
 | `ExportCubit` | `features/export/bloc/export_cubit.dart` | สร้างไฟล์ .xlsx แล้วสั่งดาวน์โหลด |
@@ -92,12 +92,28 @@
 
 ### เลขที่พิมพ์เอง
 
-`TypedNumberBar` (ใต้ `FileDropZone`) ให้พิมพ์หรือวางเลขโดยไม่ต้องมีไฟล์และไม่ต้องเลือกขนส่ง
+`TypedNumberBar` (ใต้ `FileDropZone`) ให้พิมพ์หรือวางเลขโดยไม่ต้องมีไฟล์ มี `CarrierDropdown` ให้เลือกขนส่ง ค่าเริ่มต้นคือ "ให้ระบบหาขนส่ง" (`other`) ช่องพิมพ์ถูกครอบด้วย `Semantics(label: typedNumberTitle)` ให้โปรแกรมอ่านหน้าจออ่านชื่อช่องได้ (E2E หาช่องนี้ด้วยชื่อเดียวกัน)
 
-1. `parseTypedNumbers` (`data/typed_numbers.dart`) แยกด้วยจุลภาค เซมิโคลอน หรือขึ้นบรรทัด ส่วนที่มีช่องว่าง: ถ้ารวมกันแล้วเป็นรูปแบบที่รู้จัก (เช่น `EF 000000002 TH`) ถือเป็นเลขเดียว ถ้าไม่ใช่และทุกคำเป็นเลขที่ใช้ได้ ถือเป็นหลายเลข นอกนั้นรวมเป็นเลขเดียว เลขต้องผ่าน `CarrierProfile.accepts` ของขนส่งที่เดาได้ (8–30 ตัว มีตัวเลขอย่างน้อย 4 ตัว) ถ้ามีเลขไม่ผ่านแม้แต่เลขเดียว แสดง `typedNumberInvalid` และไม่เพิ่มอะไร
-2. ขนส่งมาจาก `inferCarrier` (S10 ลงท้าย `TH` เป็นไปรษณีย์ไทย) นอกนั้นเป็น `other` ให้บริการติดตามหาขนส่งเอง
-3. `TrackingNumbersTyped` เพิ่มรายการเข้า `BillSource` ชนิด `SourceKind.manual` ซึ่งมีได้แหล่งเดียว (ชื่อแสดงมาจาก `sourceManualTitle` ผ่าน `SourceTexts`) เลขที่มีอยู่แล้วในแหล่งไหนก็ตามไม่ถูกเพิ่มซ้ำ ลบรายการสุดท้ายของแหล่งนี้แล้วแหล่งหายไปด้วย
+1. `parseTypedNumbers` (`data/typed_numbers.dart`) แยกด้วยจุลภาค เซมิโคลอน หรือขึ้นบรรทัด ส่วนที่มีช่องว่าง: ถ้ารวมกันแล้วเป็นรูปแบบที่รู้จัก (เช่น `EF 000000002 TH`) ถือเป็นเลขเดียว ถ้าไม่ใช่และทุกคำเป็นเลขที่ใช้ได้ ถือเป็นหลายเลข นอกนั้นรวมเป็นเลขเดียว เลขต้องผ่าน `CarrierProfile.accepts` ของขนส่งที่ผู้ใช้เลือก (`parseTypedNumbers(text, carrier:)`) หรือของขนส่งที่เดาได้เมื่อไม่ได้เลือก (8–30 ตัว มีตัวเลขอย่างน้อย 4 ตัว) ถ้ามีเลขไม่ผ่านแม้แต่เลขเดียว แสดง `typedNumberInvalid` (หรือ `typedNumberInvalidForCarrier` เมื่อเลือกขนส่งไว้) และไม่เพิ่มอะไร
+2. ขนส่งคือขนส่งที่ผู้ใช้เลือก ถ้าไม่ได้เลือกมาจาก `inferCarrier` (S10 ลงท้าย `TH` เป็นไปรษณีย์ไทย) นอกนั้นเป็น `other` ให้บริการติดตามหาขนส่งเอง
+3. `TrackingNumbersTyped` เพิ่มรายการเข้า `BillSource` ชนิด `SourceKind.manual` ซึ่งมีได้แหล่งเดียว (ชื่อแสดงมาจาก `sourceManualTitle` ผ่าน `SourceTexts`) เลขที่มีอยู่แล้วในแหล่งไหนก็ตามไม่ถูกเพิ่มซ้ำ แต่ถ้าผู้ใช้เลือกขนส่งมา รายการเดิมของเลขนั้นจะเปลี่ยนเป็นขนส่งที่เลือก (`ParcelEntry.withCarrier`) ลบรายการสุดท้ายของแหล่งนี้แล้วแหล่งหายไปด้วย
 4. `TrackPage._lookUpTyped` รอให้เลขขึ้นในรายการ แล้วเช็กทันทีเฉพาะเลขของขนส่งฟรีที่ยังไม่มีผลหรือเคยล้มเหลว ขนส่งที่คิดเงินไม่เช็กเอง พิมพ์เลขเดียวจะเปิดรายละเอียดของเลขนั้น (มีปุ่ม "เช็กในเว็บ" และลิงก์เว็บขนส่งตามปกติ) พิมพ์หลายเลขขึ้น snackbar `typedNumbersAdded`
+
+### ให้ผู้ใช้เลือกขนส่ง
+
+`ResultRow.needsCarrierChoice` เป็นจริงเมื่อแถวเช็กได้ และขนส่งเป็น `other` หรือเช็กแล้วได้ `notFound` (`carrierNotFound`) หรือเซิร์ฟเวอร์ตอบ `unsupportedCarrier` ใช้ได้กับทุกที่มา (พิมพ์เอง PDF Excel รูป)
+
+- ในรายละเอียด (`ParcelDetailView`) ขึ้น `CarrierChoiceCard` ใต้ปุ่ม "เช็กในเว็บ" มี `CarrierPicker` แสดงเฉพาะขนส่งที่รูปแบบเลขรับได้ (`CarrierBadges.acceptingNumber`) ไม่มีเลยแสดง `carrierChoiceNone` ข้อความบอกว่าขนส่งเดิมหาไม่เจอ (`carrierChoiceNotFound`) หรือยังไม่รู้ขนส่ง (`carrierChoiceUnknown`)
+- ในรายการ (ตารางและการ์ดมือถือ) มีลิงก์ `ChooseCarrierLink` "เลือกขนส่ง" เปิด `CarrierChoiceDialog` ปิดไว้ระหว่างกำลังเช็ก
+- เลือกแล้ว `TrackPage._chooseCarrier` ส่ง `ParcelCarrierChosen` (`ParcelEntry.withCarrier`: เก็บทุกช่อง ล้างเฉพาะธง `labelMismatch` ตั้ง `edited`) รอให้รายการเปลี่ยน แล้วเช็กทันทีเฉพาะขนส่งฟรี (`_checkFreeNow`) ขนส่งที่คิดเงินยังรอปุ่ม "เช็กในเว็บ" ตามกติกาเดิม
+
+### โลโก้ขนส่ง
+
+ไม่ใช้ไฟล์โลโก้ทางการ (เครื่องหมายการค้า ไม่มีแหล่งที่อนุญาตชัดเจน) ใช้ป้ายตัวอักษรสีตามแบรนด์ `CarrierBadges` (`core/carriers/carrier_badge.dart`: ตัวอักษร สีพื้น สีตัวอักษร และลำดับ `order` ที่ใช้ในตัวเลือก) แสดงผ่าน `CarrierLogo` ในตาราง การ์ดมือถือ รายละเอียด การ์ดเว็บขนส่ง ตัวเลือกขนส่ง และ dropdown ขนส่ง ถ้าเจ้าของเว็บได้ไฟล์โลโก้ที่ใช้ได้ เปลี่ยนเฉพาะใน `CarrierLogo`
+
+### รายละเอียดพัสดุ
+
+`ParcelDetailView`: หัวมีโลโก้ เลขพัสดุ (เลือกคัดลอกได้) ชื่อขนส่ง และปุ่มปิด → ชิปข้อมูล (ผู้รับ ที่มา เลขซ้ำ ศูนย์นำหน้า) → รูปและปัญหา → การ์ดสถานะ (วงไอคอนสีตามสถานะ ข้อความจากขนส่ง เวลาเช็ก) → ปุ่ม "เช็กในเว็บ" → การ์ดเลือกขนส่ง (ถ้าต้องเลือก) → ลำดับเหตุการณ์ (`detailEventCount` จุดล่าสุดเป็นวงสีพร้อมวงรอบ จุดอื่นเป็นวงกลวง เชื่อมด้วยเส้น 2px) → `CarrierLinks` (การ์ดโลโก้ ปุ่ม "เปิดเว็บขนส่ง" ที่ใส่เลขให้แล้ว คัดลอกเลข หรือเปิดหน้าค้นหาทางการ จอแคบกว่า 420px ปุ่มเรียงลง) → แก้ไข/ลบ dialog ทั้งแอปพื้นขาว (`dialogTheme` ใน `AppTheme`)
 
 ### รายการ
 
@@ -152,7 +168,7 @@
 | `FilePicker` | `<input type=file multiple>` ที่ซ่อนไว้ ถ้า `camera: true` เลือกได้ไฟล์เดียวและตั้ง `capture="environment"` (กล้องหลังบนมือถือ) |
 | `FileDropTarget` | ฟัง `dragover`/`drop` ทั้งหน้าต่าง |
 | `FileSaver` | Blob + `<a download>` แล้ว revoke URL |
-| `LinkOpener` | `openInNewTab`: `window.open(url, '_blank', 'noopener,noreferrer')` สำหรับเว็บขนส่ง / `navigate`: `window.location.assign(url)` สำหรับหน้าแรก วิธีใช้ และความเป็นส่วนตัว |
+| `LinkOpener` | `openInNewTab`: `window.open(url, '_blank', 'noopener,noreferrer')` สำหรับเว็บขนส่ง / `navigate`: `window.location.assign(url)` สำหรับหน้าแรก วิธีใช้ และความเป็นส่วนตัว / `post`: สร้างฟอร์ม POST เปล่าแล้ว submit (ใช้กับ "ออกจากระบบ" เท่านั้น เป็นการเปลี่ยนหน้า ไม่ใช่ fetch) |
 | `LanguagePreference` | อ่านคุกกี้ `tb_lang` ก่อน แล้ว localStorage `trackbatch.lang` เฉพาะเมื่อคุกกี้ `tb_consent=accepted` ตอนบันทึก: ยินยอมแล้วเก็บ localStorage + คุกกี้ 1 ปี ไม่อย่างนั้นลบ localStorage และใช้ session cookie ตั้ง `<html lang>` ทุกครั้ง |
 | `SitePreferences` | อ่านคุกกี้ `tb_consent` (ไม่มีคือยังไม่เลือก จึงแสดงแถบคุกกี้) บันทึกคำตอบเป็นคุกกี้ 180 วันแบบเดียวกับ `POST /consent` ของ Go `closeSponsor()` เพิ่ม `sponsor` และ `closeGoogleAd()` เพิ่ม `ad` ในคุกกี้ session `tb_ads_closed` |
 | `AdFrames` | `frame()` สร้าง `<iframe src="/ads/frame?size=WxH">` ด้วย `HtmlElementView.fromTagName` (ขนาดคงที่ ไม่มีขอบ มี `title` ตามภาษา) `states` ฟัง `message` ของหน้าต่าง รับเฉพาะ origin เดียวกันที่มี `source: "trackbatch-ad"` แล้วส่ง `AdFrameState.filled`/`empty` สตับในเทสต์คืน `SizedBox` และ stream ว่าง |
@@ -173,7 +189,8 @@
 | --- | --- |
 | `domain/site_info.dart` | อ่านบล็อก `site` ของ `/api/meta`: `adsEnabled`, `membersEnabled`, `signedIn`, `support` (เบอร์ ลิงก์ `tel:` เวลา วัน), `chat` (มีคือเปิดแชท `active` คือมีบทสนทนาแล้ว), `sponsor` (ไม่มีคือปิดอยู่หรือไม่มีฐานข้อมูล, ว่างคือแสดงพื้นที่ว่าง), `googleAd` (`GoogleAdInfo`: รับเฉพาะ `frame` = `/ads/frame` และขนาด `WxH` ครบทั้งสองขนาด `sizeFor` เลือกขนาดจอกว้างเมื่อจอ ≥ 768 เหมือน sizeMapping ของหน้าเว็บ) ลิงก์รับเฉพาะ http/https ที่มีโดเมน รูปรับเฉพาะ `/media/sponsor/` ของเรา และ `tel:` รับเฉพาะ scheme `tel` |
 | `widgets/site_layout.dart` | ค่ากลางที่ตรงกับ CSS: กว้าง 1120, มือถือ ≤ 640, แถบผู้สนับสนุนด้านขวาเมื่อจอ ≥ 1544 กว้าง 180 |
-| `widgets/site_header.dart` | โลโก้ ลิงก์ หน้าแรก/คู่มือ/ความเป็นส่วนตัว ปุ่มภาษา ปุ่ม "เข้าสู่ระบบ"/"บัญชีของฉัน" (`OutlinedButton.icon` รูปคน มีเมื่อเปิดระบบสมาชิก) และปุ่ม "เริ่มเช็กพัสดุ" (เนื้อหากว้าง ≥ `headerCtaWidth` 820 คือจอ ≥ 860 px) จอ ≤ 640 px หรือ ≤ 720 px เมื่อมีปุ่มบัญชี (`compactHeaderWithAccountWidth`) หัวเว็บเป็นสองแถว ถ้ามีปุ่มบัญชี แถวบนคือโลโก้กับปุ่มบัญชี แถวล่างคือลิงก์ (เลื่อนแนวนอนได้) กับปุ่มภาษา ถ้าไม่มี แถวบนคือโลโก้กับปุ่มภาษา แถวล่างคือลิงก์ ตรงกับ `.header-account` และ media query ใน `site.css` |
+| `widgets/site_header.dart` | โลโก้ ลิงก์ หน้าแรก/คู่มือ/ความเป็นส่วนตัว ปุ่มภาษา ปุ่ม "เข้าสู่ระบบ"/"บัญชีของฉัน" (`OutlinedButton.icon` รูปคน มีเมื่อเปิดระบบสมาชิก) และปุ่ม "เริ่มเช็กพัสดุ" (เนื้อหากว้าง ≥ `headerCtaWidth` 820 คือจอ ≥ 860 px) จอ ≤ 640 px หรือ ≤ 720 px เมื่อมีปุ่มบัญชี (`compactHeaderWithAccountWidth`) หัวเว็บเป็นสองแถว ถ้ามีปุ่มบัญชี แถวบนคือโลโก้กับปุ่มบัญชี แถวล่างคือลิงก์ (เลื่อนแนวนอนได้) กับปุ่มภาษา ถ้าไม่มี แถวบนคือโลโก้กับปุ่มภาษา แถวล่างคือลิงก์ ตรงกับ `.header-account` และ media query ใน `site.css` เมื่อ `/api/meta` มี `site.member` (เข้าสู่ระบบแล้ว) ปุ่มบัญชีเป็น `AccountMenu` แทน บนจอสองแถวปุ่มกว้างได้ไม่เกินพื้นที่ที่เหลือจากโลโก้ (`brandMinWidth` 96) ชื่อปุ่มตัดด้วย … ถ้าไม่พอ |
+| `widgets/account_menu.dart` | `AccountMenu` (`PopupMenuButton`): ปุ่มรูปคน "บัญชีของฉัน" กับป้ายเครดิต (สีส้มเมื่อมีคำเตือน) เมนูมีเครดิตคงเหลือ "เช็กขนส่งเอกชนได้อีก N เลข" คำเตือนข้อแรกจาก `MemberSummary.warnings` (`empty`, `low` เมื่อ ≤ `lowCredits`, `expiring` เมื่อ `expiringSoon`) จำนวนแจ้งโอนที่รอตรวจ และ `AccountMenuAction` (บัญชีของฉัน, เติมเครดิต `/account#topup`, แจ้งโอนเงิน `/account#transfer` เมื่อ `transferOpen`, ออกจากระบบ) `TrackPage._onAccountAction` ถามก่อนออกเมื่อมีบิลค้าง (`_mayLeave` ชุดเดียวกับลิงก์ส่วนหัว) แล้ว `navigate` หรือ `LinkOpener.post` (ฟอร์ม POST ไป `/account/logout` ซึ่ง CSP `form-action 'self'` อนุญาต) เครดิตบนปุ่มใช้ค่าล่าสุดจาก `TrackingCheckBloc.state.quota.account` (`MemberSummary.withCredits`) จึงลดลงทันทีหลังเช็กในเว็บ ตรงกับ `details.account-menu` ใน `layout.html` |
 | `widgets/site_footer.dart` | ชื่อเว็บ ข้อความใช้ฟรี เบอร์และเวลาทำการ ตัวนับผู้เข้าชม และลิงก์ |
 | `widgets/consent_bar.dart` | แถบคุกกี้ปุ่มยอมรับและปฏิเสธน้ำหนักเท่ากัน แสดงจนกว่าจะเลือก ทั้งในแอปและหน้าเว็บ ใช้คุกกี้ `tb_consent` เดียวกัน หลังเลือกแล้วบันทึกภาษาใหม่เพื่อให้คุกกี้ภาษาเป็นแบบ 1 ปีหรือ session ตามคำตอบ |
 | `widgets/chat_dock.dart` | ปุ่มแชทมุมขวาล่างและหน้าต่างแชท ส่งเฉพาะข้อความที่พิมพ์ (`POST /chat/messages` `{"body"}`) ไม่ส่งข้อมูลบิล |
@@ -205,5 +222,5 @@
 | `test/features/export/` | ชีตต่อบิล คอลัมน์ชื่อผู้รับ ชีตของเลขที่พิมพ์เอง คงคอลัมน์ Excel เดิม เปิดไฟล์ที่ส่งออกกลับมาอ่าน ส่งออกเมื่อไม่มี API |
 | `test/features/site/` | อ่านบล็อก `site` และทิ้งลิงก์/รูปที่ไม่ปลอดภัย, `HttpChatRepository` (URL, body, แปลงรหัสผิดพลาด), `ChatCubit` (ไม่ดึงข้อความเมื่อยังไม่มีบทสนทนา จุดแจ้งข้อความใหม่ ส่งข้อความ ข้อผิดพลาด แท็บซ่อน) |
 | `test/features/presence/` | สัญญาณทุก 1 นาที ข้ามเมื่อแท็บซ่อน เก็บตัวเลขผู้เข้าชม |
-| `test/widgets/` | หน้า `/track/` ครบ 3 ภาษา × มือถือ/เดสก์ท็อป รายละเอียดและลิงก์ แก้รายการ ลากวาง ตัวกรอง ลำดับและชื่อผู้รับ พิมพ์เลขเอง ไฟล์มีปัญหา เซิร์ฟเวอร์ล่ม และ `site_chrome_test` (ส่วนหัว ปุ่มภาษา ท้ายหน้า แถบคุกกี้ แชท กล่องผู้สนับสนุนด้านขวาและใต้เนื้อหา) |
+| `test/widgets/` | หน้า `/track/` ครบ 3 ภาษา × มือถือ/เดสก์ท็อป รายละเอียดและลิงก์ แก้รายการ ลากวาง ตัวกรอง ลำดับและชื่อผู้รับ พิมพ์เลขเอง เลือกขนส่งจากรายละเอียด รายการ และช่องพิมพ์ ไฟล์มีปัญหา เซิร์ฟเวอร์ล่ม และ `site_chrome_test` (ส่วนหัว ปุ่มภาษา ท้ายหน้า แถบคุกกี้ แชท กล่องผู้สนับสนุนด้านขวาและใต้เนื้อหา) |
 | `e2e/` | เบราว์เซอร์จริงกับ Go และ mock ผู้ให้บริการ (ดู README) |

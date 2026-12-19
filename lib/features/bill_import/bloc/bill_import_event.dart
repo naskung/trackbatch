@@ -20,12 +20,13 @@ class BillFilesAdded extends BillImportEvent {
 }
 
 class TrackingNumbersTyped extends BillImportEvent {
-  const TrackingNumbersTyped(this.numbers);
+  const TrackingNumbersTyped(this.numbers, {this.carrier});
 
   final List<String> numbers;
+  final Carrier? carrier;
 
   @override
-  List<Object?> get props => [numbers];
+  List<Object?> get props => [numbers, carrier];
 }
 
 class BillSourceRemoved extends BillImportEvent {
@@ -70,6 +71,16 @@ class ParcelEntryEdited extends BillImportEvent {
 
   @override
   List<Object?> get props => [entryId, trackingNumber, carrier];
+}
+
+class ParcelCarrierChosen extends BillImportEvent {
+  const ParcelCarrierChosen({required this.entryId, required this.carrier});
+
+  final String entryId;
+  final Carrier carrier;
+
+  @override
+  List<Object?> get props => [entryId, carrier];
 }
 
 class ParcelEntryRemoved extends BillImportEvent {

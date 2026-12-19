@@ -29,6 +29,7 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
     on<ExcelSheetSelected>(_onSheetSelected);
     on<ExcelMappingChanged>(_onMappingChanged);
     on<ParcelEntryEdited>(_onEntryEdited);
+    on<ParcelCarrierChosen>(_onCarrierChosen);
     on<ParcelEntryRemoved>(_onEntryRemoved);
     on<ImportNoticesDismissed>(
       (event, emit) => emit(state.copyWith(notices: const [])),
@@ -144,12 +145,25 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
     TrackingNumbersTyped event,
     Emitter<BillImportState> emit,
   ) {
-    final known = {for (final entry in state.entries) entry.trackingNumber};
+    final chosen = event.carrier;
+    final typed = event.numbers.toSet();
+    final current = [
+      for (final entry in state.entries)
+        chosen != null &&
+                entry.carrier != chosen &&
+                typed.contains(entry.trackingNumber)
+            ? entry.withCarrier(chosen)
+            : entry,
+    ];
+    final known = {for (final entry in current) entry.trackingNumber};
     final fresh = [
       for (final number in event.numbers)
         if (number.isNotEmpty && known.add(number)) number,
     ];
     if (fresh.isEmpty) {
+      if (chosen != null) {
+        emit(state.copyWith(entries: current));
+      }
       return;
     }
     final existing =
@@ -163,14 +177,14 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
       state.copyWith(
         sources: existing == null ? [...state.sources, source] : null,
         entries: [
-          ...state.entries,
+          ...current,
           for (final number in fresh)
             ParcelEntry(
               id: _id('e'),
               sourceId: source.id,
               trackingNumber: number,
               originalText: number,
-              carrier: carrierOfTyped(number),
+              carrier: chosen ?? carrierOfTyped(number),
             ),
         ],
       ),
@@ -281,6 +295,22 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
                   trackingNumber: number,
                   carrier: event.carrier,
                 )
+                : entry,
+        ],
+      ),
+    );
+  }
+
+  void _onCarrierChosen(
+    ParcelCarrierChosen event,
+    Emitter<BillImportState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        entries: [
+          for (final entry in state.entries)
+            entry.id == event.entryId && entry.carrier != event.carrier
+                ? entry.withCarrier(event.carrier)
                 : entry,
         ],
       ),

@@ -33,6 +33,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navSignIn => '登录';
 
   @override
+  String get accountMenuTooltip => '账户菜单';
+
+  @override
+  String get accountMenuBalance => '剩余点数';
+
+  @override
+  String accountMenuCredits(String credits) {
+    return '$credits 点';
+  }
+
+  @override
+  String accountMenuCheckable(String credits) {
+    return '还可以查询 $credits 个私营快递单号';
+  }
+
+  @override
+  String get accountWarnEmpty => '点数已用完。充值前只能在每日免费额度内查询私营快递。';
+
+  @override
+  String accountWarnLow(String credits) {
+    return '点数快用完了，只能再查 $credits 个单号。';
+  }
+
+  @override
+  String accountWarnExpiring(String credits, String date) {
+    return '$credits 点将于 $date 到期，请在此之前用完。';
+  }
+
+  @override
+  String accountMenuPending(String count) {
+    return '$count 笔转账待核实';
+  }
+
+  @override
+  String get accountMenuTopUp => '充值';
+
+  @override
+  String get accountMenuTransfer => '提交转账';
+
+  @override
+  String get accountMenuSignOut => '退出登录';
+
+  @override
   String get footerFree => '在每日额度内免费使用，无需注册。';
 
   @override
@@ -862,7 +905,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get typedNumberTitle => '查询单号，无需知道快递公司';
 
   @override
-  String get typedNumberHelp => '输入或粘贴单号。系统根据单号格式判断快递公司，或交给查询服务识别。多个单号用逗号分隔。';
+  String get typedNumberHelp =>
+      '输入或粘贴单号。知道快递公司可直接选择；不知道的话，系统会根据单号格式判断或交给查询服务识别。多个单号用逗号分隔。';
 
   @override
   String get typedNumberHint => '例如 EF123456789TH';
@@ -876,6 +920,46 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String typedNumberInvalid(String numbers) {
     return '$numbers 不是有效的单号格式（8–30 位英文字母和数字）。';
+  }
+
+  @override
+  String get chooseCarrierButton => '选择快递';
+
+  @override
+  String get carrierChoiceTitle => '这个单号属于哪家快递？';
+
+  @override
+  String get carrierChoiceUnknown => '系统无法判断该单号属于哪家快递。选择后我们会重新查询。';
+
+  @override
+  String carrierChoiceNotFound(String carrier) {
+    return '$carrier未找到该单号。如属于其他快递，请在此重新选择。';
+  }
+
+  @override
+  String get carrierChoiceNone => '没有快递公司接受这种单号格式，请先检查单号。';
+
+  @override
+  String typedNumberInvalidForCarrier(String numbers, String carrier) {
+    return '$numbers 不是$carrier的单号格式';
+  }
+
+  @override
+  String get carrierLinksTitle => '在快递官网查看';
+
+  @override
+  String carrierLinksDirectHint(String carrier) {
+    return '打开$carrier的查询页面，并自动填入该单号';
+  }
+
+  @override
+  String detailEventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条记录',
+    );
+    return '$_temp0';
   }
 
   @override

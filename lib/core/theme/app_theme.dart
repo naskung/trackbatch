@@ -87,6 +87,10 @@ abstract final class AppTheme {
           color: AppColors.ink,
         ),
       ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,

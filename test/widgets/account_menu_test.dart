@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/account_menu.dart';
+import 'package:trackbatch/features/site/widgets/site_header.dart';
+import 'package:trackbatch/features/tracking/domain/service_info.dart';
+import 'package:trackbatch/l10n/generated/app_localizations.dart';
+
+import '../helpers/app_harness.dart';
+import '../helpers/fakes.dart';
+import '../helpers/fixtures.dart';
+
+FakeTrackingRepository memberRepository(MemberSummary member) =>
+    FakeTrackingRepository(
+      info: ServiceInfo(
+        trackingConfigured: false,
+        maxItemsPerRequest: 50,
+        availableCarriers: const {},
+        site: SiteInfo(membersEnabled: true, signedIn: true, member: member),
+      ),
+    );
+
+Finder inHeader(Finder finder) =>
+    find.descendant(of: find.byType(SiteHeader), matching: finder);
+
+void main() {
+  final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+
+  for (final language in AppLanguage.values) {
+    final text = lookupAppLocalizations(language.locale);
+    for (final width in [320.0, 390.0, 720.0, 1280.0]) {
+      testWidgets('the account menu button fits the header at '
+          '${width.toInt()} px in ${language.code}', (tester) async {
+        final browser = FakeBrowser()..language.code = language.code;
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: memberRepository(const MemberSummary(credits: 1250)),
+          size: Size(width, 800),
+        );
+        expect(tester.takeException(), isNull);
+        final button = tester.getRect(inHeader(find.byType(AccountMenu)));
+        final brand = tester.getRect(inHeader(find.text(text.appTitle)));
+        expect(inHeader(find.text(text.navAccount)), findsOneWidget);
+        expect(inHeader(find.text('1,250')), findsOneWidget);
+        expect(button.right, lessThanOrEqualTo(width - 20));
+        expect(button.left, greaterThan(brand.right));
+        if (width <= 720) {
+          expect(button.center.dy, closeTo(brand.center.dy, 2));
+        }
+      });
+    }
+  }
+
+  testWidgets('the menu shows the balance, a low-credit warning, waiting '
+      'transfers and the shortcuts', (tester) async {
+    final browser = FakeBrowser();
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: memberRepository(
+        const MemberSummary(
+          credits: 12,
+          pendingTransfers: 2,
+          transferOpen: true,
+        ),
+      ),
+      size: mobileSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    for (final shown in [
+      l10n.accountMenuBalance,
+      l10n.accountMenuCredits('12'),
+      l10n.accountMenuCheckable('12'),
+      l10n.accountWarnLow('12'),
+      l10n.accountMenuPending('2'),
+      l10n.accountMenuTopUp,
+      l10n.accountMenuTransfer,
+      l10n.accountMenuSignOut,
+    ]) {
+      expect(find.text(shown), findsOneWidget, reason: shown);
+    }
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text(l10n.accountMenuTransfer));
+    await tester.pumpAndSettle();
+    expect(browser.links.navigated, [Uri.base.resolve('/account#transfer')]);
+
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.accountMenuTopUp));
+    await tester.pumpAndSettle();
+    expect(browser.links.navigated.last, Uri.base.resolve('/account#topup'));
+
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.accountMenuSignOut));
+    await tester.pumpAndSettle();
+    expect(browser.links.posted, [Uri.base.resolve('/account/logout')]);
+  });
+
+  testWidgets('an empty account warns and offers no transfer report when the '
+      'shop takes no transfers', (tester) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(const MemberSummary(credits: 0)),
+      size: desktopSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.accountWarnEmpty), findsOneWidget);
+    expect(find.text(l10n.accountMenuCheckable('0')), findsNothing);
+    expect(find.text(l10n.accountMenuTransfer), findsNothing);
+    expect(find.text(l10n.accountMenuPending('0')), findsNothing);
+  });
+
+  testWidgets('credits about to expire are named with their date', (
+    tester,
+  ) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        MemberSummary(
+          credits: 300,
+          expiringCredits: 40,
+          expiresOn: DateTime(2027, 1, 2),
+          expiringSoon: true,
+        ),
+      ),
+      size: desktopSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(l10n.accountWarnExpiring('40', '2 ม.ค. 2570')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('signing out with a list asks first, like leaving the page', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: memberRepository(const MemberSummary(credits: 50)),
+      size: desktopSize,
+    );
+    browser.picker.next = [fixtureFile('synthetic_bill.pdf')];
+    await tapVisible(tester, find.text(l10n.pickFilesButton));
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.accountMenuSignOut));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.leavePageConfirmTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.cancelButton).last);
+    await tester.pumpAndSettle();
+    expect(browser.links.posted, isEmpty);
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.accountMenuSignOut));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.leavePageButton));
+    await tester.pumpAndSettle();
+    expect(browser.links.posted, [Uri.base.resolve('/account/logout')]);
+  });
+
+  test('the member block keeps live credits and orders warnings', () {
+    final member =
+        MemberSummary.fromJson({
+          'credits': 15,
+          'lowCredits': 20,
+          'expiringCredits': 15,
+          'expiresOn': '2027-01-02',
+          'expiringSoon': true,
+          'pendingTransfers': 1,
+          'transferOpen': true,
+        })!;
+    expect(member.expiresOn, DateTime(2027, 1, 2));
+    expect(member.warnings, [CreditWarning.low, CreditWarning.expiring]);
+    expect(member.withCredits(0).warnings, [
+      CreditWarning.empty,
+      CreditWarning.expiring,
+    ]);
+    expect(member.withCredits(500).warnings, [CreditWarning.expiring]);
+    expect(member.withCredits(null), same(member));
+    expect(MemberSummary.fromJson('nope'), isNull);
+    expect(
+      SiteInfo.fromJson({
+        'signedIn': false,
+        'member': {'credits': 5},
+      }).member,
+      isNull,
+    );
+  });
+}

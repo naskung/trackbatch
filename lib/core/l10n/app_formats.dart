@@ -19,6 +19,16 @@ class AppFormats {
     };
   }
 
+  String date(DateTime value) {
+    final locale = language.intlLocale;
+    return switch (language) {
+      AppLanguage.th =>
+        '${DateFormat('d MMM', locale).format(value)} ${value.year + 543}',
+      AppLanguage.en => DateFormat('d MMM y', locale).format(value),
+      AppLanguage.zhHans => DateFormat('y年M月d日', locale).format(value),
+    };
+  }
+
   String time(DateTime value) =>
       DateFormat.Hm(language.intlLocale).format(value.toLocal());
 

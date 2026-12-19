@@ -54,6 +54,20 @@ class ResultRow extends Equatable {
 
   bool get pending => phase == RowPhase.notChecked || phase == RowPhase.failed;
 
+  bool get carrierNotFound =>
+      phase == RowPhase.tracked && result?.status == ShipmentStatus.notFound;
+
+  bool get needsCarrierChoice {
+    if (!checkable) {
+      return false;
+    }
+    if (carrier == Carrier.other || carrierNotFound) {
+      return true;
+    }
+    return phase == RowPhase.failed &&
+        record?.errorCode == TrackingErrorCode.unsupportedCarrier;
+  }
+
   ShipmentStatus? get status =>
       phase == RowPhase.tracked ? result?.status : null;
 

@@ -27,6 +27,7 @@ abstract interface class FileSaver {
 abstract interface class LinkOpener {
   void openInNewTab(Uri url);
   void navigate(Uri url);
+  void post(Uri url);
 }
 
 abstract interface class LanguagePreference {

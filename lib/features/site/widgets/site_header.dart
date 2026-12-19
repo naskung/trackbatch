@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
+import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/account_menu.dart';
 import 'package:trackbatch/features/site/widgets/site_layout.dart';
 import 'package:trackbatch/shared/widgets/composites/language_menu.dart';
 
@@ -12,12 +17,16 @@ class SiteHeader extends StatelessWidget {
     required this.onLanguageSelected,
     required this.onOpenPage,
     this.accountLabel,
+    this.member,
+    this.onAccountAction,
   });
 
   final AppLanguage language;
   final ValueChanged<AppLanguage> onLanguageSelected;
   final ValueChanged<SitePage> onOpenPage;
   final String? accountLabel;
+  final MemberSummary? member;
+  final ValueChanged<AccountMenuAction>? onAccountAction;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +51,15 @@ class SiteHeader extends StatelessWidget {
       label: l10n.appTitle,
       onTap: () => onOpenPage(SitePage.home),
     );
-    final account = switch (accountLabel) {
+    final member = this.member;
+    final onAccountAction = this.onAccountAction;
+    final Widget? account = switch (accountLabel) {
+      _ when member != null && onAccountAction != null => AccountMenu(
+        member: member,
+        formats: AppFormats(language),
+        compact: compact,
+        onSelected: onAccountAction,
+      ),
       final label? => _AccountButton(
         label: label,
         compact: compact,
@@ -84,7 +101,18 @@ class SiteHeader extends StatelessWidget {
                   child: Align(alignment: Alignment.centerLeft, child: brand),
                 ),
                 const SizedBox(width: 10),
-                account ?? languageMenu,
+                if (account != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(
+                        0,
+                        width - side * 2 - 10 - SiteLayout.brandMinWidth,
+                      ),
+                    ),
+                    child: account,
+                  )
+                else
+                  languageMenu,
               ],
             ),
             const SizedBox(height: 10),

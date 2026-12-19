@@ -10,6 +10,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/l10n/language_cubit.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
@@ -32,6 +33,7 @@ import 'package:trackbatch/features/results/bloc/results_filter_cubit.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/result_selectors.dart';
 import 'package:trackbatch/features/results/domain/results_filter.dart';
+import 'package:trackbatch/features/results/widgets/carrier_choice.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/parcel_detail_view.dart';
 import 'package:trackbatch/features/results/widgets/result_row_views.dart';
@@ -39,6 +41,7 @@ import 'package:trackbatch/features/results/widgets/results_toolbar.dart';
 import 'package:trackbatch/features/results/widgets/summary_strip.dart';
 import 'package:trackbatch/features/site/bloc/chat_cubit.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/account_menu.dart';
 import 'package:trackbatch/features/site/widgets/chat_dock.dart';
 import 'package:trackbatch/features/site/widgets/consent_bar.dart';
 import 'package:trackbatch/features/site/widgets/google_ad_box.dart';
@@ -210,22 +213,44 @@ class _TrackPageState extends State<TrackPage> {
       }
       return;
     }
-    final imports = context.read<BillImportBloc>().state;
-    if (!imports.isEmpty || imports.isReading) {
-      final l10n = context.l10n;
-      final confirmed = await ConfirmDialog.show(
-        context,
-        title: l10n.leavePageConfirmTitle,
-        body: l10n.leavePageConfirmBody,
-        confirmLabel: l10n.leavePageButton,
-        cancelLabel: l10n.cancelButton,
-        destructive: true,
-      );
-      if (!confirmed || !mounted) {
-        return;
-      }
+    if (await _mayLeave()) {
+      _services.linkOpener.navigate(Uri.base.resolve(path));
     }
-    _services.linkOpener.navigate(Uri.base.resolve(path));
+  }
+
+  Future<bool> _mayLeave() async {
+    final imports = context.read<BillImportBloc>().state;
+    if (imports.isEmpty && !imports.isReading) {
+      return true;
+    }
+    final l10n = context.l10n;
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: l10n.leavePageConfirmTitle,
+      body: l10n.leavePageConfirmBody,
+      confirmLabel: l10n.leavePageButton,
+      cancelLabel: l10n.cancelButton,
+      destructive: true,
+    );
+    return confirmed && mounted;
+  }
+
+  Future<void> _onAccountAction(AccountMenuAction action) async {
+    final path = switch (action) {
+      AccountMenuAction.account => '/account',
+      AccountMenuAction.topUp => '/account#topup',
+      AccountMenuAction.transfer => '/account#transfer',
+      AccountMenuAction.signOut => '/account/logout',
+    };
+    if (!await _mayLeave()) {
+      return;
+    }
+    final url = Uri.base.resolve(path);
+    if (action == AccountMenuAction.signOut) {
+      _services.linkOpener.post(url);
+    } else {
+      _services.linkOpener.navigate(url);
+    }
   }
 
   Future<void> _clearAll() async {
@@ -261,18 +286,29 @@ class _TrackPageState extends State<TrackPage> {
     );
   }
 
-  Future<String?> _lookUpTyped(String text) async {
+  Future<String?> _lookUpTyped(String text, Carrier carrier) async {
     final l10n = context.l10n;
-    final typed = parseTypedNumbers(text);
+    final chosen = carrier == Carrier.other ? null : carrier;
+    final typed = parseTypedNumbers(text, carrier: chosen);
     if (typed.isEmpty) {
       return l10n.typedNumberEmpty;
     }
     if (typed.invalid.isNotEmpty) {
-      return l10n.typedNumberInvalid(typed.invalid.join(', '));
+      final numbers = typed.invalid.join(', ');
+      return chosen == null
+          ? l10n.typedNumberInvalid(numbers)
+          : l10n.typedNumberInvalidForCarrier(
+            numbers,
+            l10n.carrierName(chosen),
+          );
     }
     final imports = context.read<BillImportBloc>();
     bool listed(BillImportState state) => typed.numbers.every(
-      (number) => state.entries.any((entry) => entry.trackingNumber == number),
+      (number) => state.entries.any(
+        (entry) =>
+            entry.trackingNumber == number &&
+            (chosen == null || entry.carrier == chosen),
+      ),
     );
     final added =
         typed.numbers
@@ -284,7 +320,7 @@ class _TrackPageState extends State<TrackPage> {
             )
             .length;
     if (!listed(imports.state)) {
-      imports.add(TrackingNumbersTyped(typed.numbers));
+      imports.add(TrackingNumbersTyped(typed.numbers, carrier: chosen));
       try {
         await imports.stream
             .firstWhere(listed)
@@ -300,7 +336,7 @@ class _TrackPageState extends State<TrackPage> {
       for (final entry in imports.state.entries)
         if (typed.numbers.contains(entry.trackingNumber)) entry,
     ];
-    _checkTypedFree(entries);
+    _checkFreeNow(entries);
     if (typed.numbers.length == 1) {
       final entry = entries.firstWhere(
         (entry) => entry.trackingNumber == typed.numbers.single,
@@ -314,7 +350,38 @@ class _TrackPageState extends State<TrackPage> {
     return null;
   }
 
-  void _checkTypedFree(List<ParcelEntry> entries) {
+  Future<void> _chooseCarrier(String entryId, Carrier carrier) async {
+    final imports = context.read<BillImportBloc>();
+    bool chosen(BillImportState state) => state.entries.any(
+      (entry) => entry.id == entryId && entry.carrier == carrier,
+    );
+    if (!chosen(imports.state)) {
+      imports.add(ParcelCarrierChosen(entryId: entryId, carrier: carrier));
+      try {
+        await imports.stream
+            .firstWhere(chosen)
+            .timeout(const Duration(seconds: 5));
+      } on Object {
+        return;
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    _checkFreeNow([
+      for (final entry in imports.state.entries)
+        if (entry.id == entryId) entry,
+    ]);
+  }
+
+  Future<void> _pickCarrierFor(ResultRow row) async {
+    final carrier = await CarrierChoiceDialog.show(context, row);
+    if (carrier != null && mounted) {
+      await _chooseCarrier(row.entry.id, carrier);
+    }
+  }
+
+  void _checkFreeNow(List<ParcelEntry> entries) {
     final info = context.read<ServiceInfoCubit>().state.info;
     final tracking = context.read<TrackingCheckBloc>();
     if (info == null || !info.trackingConfigured || tracking.state.isRunning) {
@@ -357,6 +424,7 @@ class _TrackPageState extends State<TrackPage> {
       onOpen: _services.linkOpener.openInNewTab,
       onCopy: _copyNumber,
       onCheckInSite: _checkInSite,
+      onChooseCarrier: _chooseCarrier,
       onEdit: (row) async {
         final correction = await EditEntryDialog.show(
           sheetContext,
@@ -439,6 +507,9 @@ class _TrackPageState extends State<TrackPage> {
     final site = context.select<ServiceInfoCubit, SiteInfo>(
       (cubit) => cubit.state.info?.site ?? const SiteInfo(),
     );
+    final liveCredits = context.select<TrackingCheckBloc, int?>(
+      (bloc) => bloc.state.quota?.account?.credits,
+    );
     final sponsor = _sponsorClosed ? null : site.sponsor;
     final compact = SiteLayout.isCompact(context);
     final rail = sponsor != null && SiteLayout.hasRail(context);
@@ -476,6 +547,7 @@ class _TrackPageState extends State<TrackPage> {
         onClear: _clearAll,
         onShowDetail: _showDetail,
         onOpenCarrier: _openCarrier,
+        onChooseCarrier: _pickCarrierFor,
         onCheckInSite: _checkInSite,
         onOpenAccount: _openAccount,
         onTyped: _lookUpTyped,
@@ -501,6 +573,8 @@ class _TrackPageState extends State<TrackPage> {
                 site.membersEnabled
                     ? (site.signedIn ? l10n.navAccount : l10n.navSignIn)
                     : null,
+            member: site.member?.withCredits(liveCredits),
+            onAccountAction: _onAccountAction,
           ),
           Expanded(
             child: Stack(
@@ -551,6 +625,7 @@ class _TrackBody extends StatelessWidget {
     required this.onClear,
     required this.onShowDetail,
     required this.onOpenCarrier,
+    required this.onChooseCarrier,
     required this.onCheckInSite,
     required this.onOpenAccount,
     required this.onTyped,
@@ -566,9 +641,10 @@ class _TrackBody extends StatelessWidget {
   final VoidCallback onClear;
   final ValueChanged<String> onShowDetail;
   final ValueChanged<ResultRow> onOpenCarrier;
+  final ValueChanged<ResultRow> onChooseCarrier;
   final ValueChanged<TrackingKey> onCheckInSite;
   final void Function({required bool topUp}) onOpenAccount;
-  final Future<String?> Function(String text) onTyped;
+  final Future<String?> Function(String text, Carrier carrier) onTyped;
 
   @override
   Widget build(BuildContext context) {
@@ -608,6 +684,11 @@ class _TrackBody extends StatelessWidget {
       }
       return () => onCheckInSite(key);
     }
+
+    VoidCallback? chooseCarrier(ResultRow row) =>
+        row.needsCarrierChoice && !tracking.isRunning
+            ? () => onChooseCarrier(row)
+            : null;
 
     final unavailable = {
       for (final row in rows)
@@ -838,6 +919,7 @@ class _TrackBody extends StatelessWidget {
                                     onTap: () => onShowDetail(row.entry.id),
                                     onOpenCarrier: () => onOpenCarrier(row),
                                     onCheckInSite: checkInSite(row),
+                                    onChooseCarrier: chooseCarrier(row),
                                   )
                                   : ResultListTile(
                                     row: row,
@@ -845,6 +927,7 @@ class _TrackBody extends StatelessWidget {
                                     showSource: showSource,
                                     formats: formats,
                                     onTap: () => onShowDetail(row.entry.id),
+                                    onChooseCarrier: chooseCarrier(row),
                                   ),
                         ),
                     },
@@ -1000,6 +1083,7 @@ class _LiveDetail extends StatelessWidget {
     required this.onOpen,
     required this.onCopy,
     required this.onCheckInSite,
+    required this.onChooseCarrier,
     required this.onEdit,
     required this.onRemove,
   });
@@ -1009,6 +1093,7 @@ class _LiveDetail extends StatelessWidget {
   final ValueChanged<Uri> onOpen;
   final ValueChanged<String> onCopy;
   final ValueChanged<TrackingKey> onCheckInSite;
+  final Future<void> Function(String entryId, Carrier carrier) onChooseCarrier;
   final ValueChanged<ResultRow> onEdit;
   final ValueChanged<ResultRow> onRemove;
 
@@ -1044,6 +1129,10 @@ class _LiveDetail extends StatelessWidget {
       onClose: onClose,
       onOpen: onOpen,
       onCopy: () => onCopy(row.entry.trackingNumber),
+      onChooseCarrier:
+          tracking.isRunning
+              ? null
+              : (carrier) => onChooseCarrier(row.entry.id, carrier),
       onEdit: () => onEdit(row),
       onRemove: () => onRemove(row),
     );

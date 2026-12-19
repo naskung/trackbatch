@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
+import 'package:trackbatch/core/carriers/carrier_badge.dart';
+import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_text_field.dart';
+import 'package:trackbatch/shared/widgets/composites/carrier_dropdown.dart';
 
 class TypedNumberBar extends StatefulWidget {
   const TypedNumberBar({super.key, required this.onSubmit});
 
-  final Future<String?> Function(String text) onSubmit;
+  final Future<String?> Function(String text, Carrier carrier) onSubmit;
 
   @override
   State<TypedNumberBar> createState() => _TypedNumberBarState();
@@ -15,6 +19,7 @@ class TypedNumberBar extends StatefulWidget {
 
 class _TypedNumberBarState extends State<TypedNumberBar> {
   final _controller = TextEditingController();
+  var _carrier = Carrier.other;
   String? _error;
   var _busy = false;
 
@@ -29,7 +34,7 @@ class _TypedNumberBarState extends State<TypedNumberBar> {
       return;
     }
     setState(() => _busy = true);
-    final error = await widget.onSubmit(_controller.text);
+    final error = await widget.onSubmit(_controller.text, _carrier);
     if (!mounted) {
       return;
     }
@@ -47,19 +52,33 @@ class _TypedNumberBarState extends State<TypedNumberBar> {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final desktop = AppBreakpoints.isDesktop(context);
-    final field = AppTextField(
-      controller: _controller,
-      hint: l10n.typedNumberHint,
-      errorText: _error,
-      prefixIcon: Icons.pin_outlined,
-      textCapitalization: TextCapitalization.characters,
-      monospace: true,
-      onChanged: (_) {
-        if (_error != null) {
-          setState(() => _error = null);
-        }
-      },
-      onSubmitted: (_) => _submit(),
+    final field = Semantics(
+      label: l10n.typedNumberTitle,
+      child: AppTextField(
+        controller: _controller,
+        hint: l10n.typedNumberHint,
+        errorText: _error,
+        prefixIcon: Icons.pin_outlined,
+        textCapitalization: TextCapitalization.characters,
+        monospace: true,
+        onChanged: (_) {
+          if (_error != null) {
+            setState(() => _error = null);
+          }
+        },
+        onSubmitted: (_) => _submit(),
+      ),
+    );
+    final carrier = CarrierDropdown(
+      value: _carrier,
+      carriers: const [Carrier.other, ...CarrierBadges.order],
+      nameOf: l10n.carrierName,
+      label: l10n.editCarrierLabel,
+      onChanged:
+          (value) => setState(() {
+            _carrier = value;
+            _error = null;
+          }),
     );
     final button = AppButton(
       label: l10n.typedNumberButton,
@@ -88,11 +107,15 @@ class _TypedNumberBarState extends State<TypedNumberBar> {
               children: [
                 Expanded(child: field),
                 const SizedBox(width: AppSpacing.md),
+                SizedBox(width: 260, child: carrier),
+                const SizedBox(width: AppSpacing.md),
                 Padding(padding: const EdgeInsets.only(top: 4), child: button),
               ],
             )
           else ...[
             field,
+            const SizedBox(height: AppSpacing.sm),
+            carrier,
             const SizedBox(height: AppSpacing.sm),
             button,
           ],

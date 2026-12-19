@@ -6,7 +6,11 @@ import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
+import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
+import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
+import 'package:trackbatch/shared/widgets/composites/carrier_dropdown.dart';
+import 'package:trackbatch/shared/widgets/composites/carrier_picker.dart';
 import 'package:trackbatch/shared/widgets/composites/photo_snippet.dart';
 
 import '../helpers/app_harness.dart';
@@ -687,6 +691,98 @@ void main() {
         expect(repository.requests, hasLength(2));
         await reveal(tester, find.text(l10n.sourceManualTitle));
         expect(find.text(l10n.sourceManualTitle), findsWidgets);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'an unknown or not-found carrier can be chosen from the detail, the list and the typed box on $label',
+      (tester) async {
+        final browser = FakeBrowser();
+        TrackingResult notFound(TrackingKey key) => TrackingResult(
+          carrier: key.carrier,
+          trackingNumber: key.trackingNumber,
+          ok: true,
+          status: ShipmentStatus.notFound,
+        );
+        final repository = FakeTrackingRepository(
+          info: configured,
+          respond: notFound,
+        );
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: repository,
+          size: size,
+        );
+        final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+        final field = find.widgetWithText(TextField, l10n.typedNumberHint);
+        final lookUp = find.text(l10n.typedNumberButton);
+        Finder option(String name) => find.descendant(
+          of: find.byType(CarrierPicker),
+          matching: find.text(name),
+        );
+
+        await reveal(tester, field);
+        await tester.enterText(field, '800000000017');
+        await tapVisible(tester, lookUp);
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.other, '800000000017'),
+        ]);
+        expect(find.text(l10n.carrierChoiceTitle), findsOneWidget);
+        expect(find.text(l10n.carrierChoiceUnknown), findsOneWidget);
+        expect(option(l10n.carrierThailandPost), findsNothing);
+        expect(option(l10n.carrierFlash), findsNothing);
+
+        await tapVisible(tester, option(l10n.carrierJt));
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.jt, '800000000017'),
+        ]);
+        expect(
+          find.text(l10n.carrierChoiceNotFound(l10n.carrierJt)),
+          findsOneWidget,
+        );
+        await tapVisible(tester, find.byTooltip(l10n.closeButton).last);
+        expect(find.text(l10n.carrierChoiceTitle), findsNothing);
+
+        repository.respond = deliveredResult;
+        await tapVisible(tester, find.text(l10n.chooseCarrierButton));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tapVisible(tester, option(l10n.carrierKex));
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.kex, '800000000017'),
+        ]);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(l10n.chooseCarrierButton), findsNothing);
+
+        await reveal(tester, find.byType(CarrierDropdown));
+        await tester.tap(find.byType(CarrierDropdown));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10n.carrierThailandPost).last);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, '800000000024');
+        await tapVisible(tester, lookUp);
+        expect(
+          find.text(
+            l10n.typedNumberInvalidForCarrier(
+              '800000000024',
+              l10n.carrierThailandPost,
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(repository.requests, hasLength(3));
+
+        await tester.tap(find.byType(CarrierDropdown));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10n.carrierJt).last);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, '800000000024');
+        await tapVisible(tester, lookUp);
+        expect(repository.requests.last, const [
+          TrackingKey(Carrier.jt, '800000000024'),
+        ]);
+        expect(find.text(l10n.carrierChoiceTitle), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

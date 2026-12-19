@@ -218,6 +218,17 @@ class _WebLinkOpener implements LinkOpener {
   void navigate(Uri url) {
     web.window.location.assign(url.toString());
   }
+
+  @override
+  void post(Uri url) {
+    final form =
+        web.document.createElement('form') as web.HTMLFormElement
+          ..method = 'post'
+          ..action = url.toString();
+    form.style.display = 'none';
+    web.document.body?.append(form);
+    form.submit();
+  }
 }
 
 String? _readCookie(String name) {

@@ -22,6 +22,7 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `monospace` (เลขพัสดุ), `textCapitalization` |
 | `StatusBadge` | ป้ายสถานะสั้น ๆ | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
+| `CarrierLogo` | ป้ายตัวอักษรสีของขนส่ง (จาก `CarrierBadges`) `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
 
 ```dart
 AppButton(
@@ -42,6 +43,8 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `ErrorBox` | แถบข้อผิดพลาด คำเตือน หรือข้อมูล | `message`, `details` (รายการย่อย), `tone` (`error`, `warning`, `info`), `actionLabel` + `onAction`, `onDismiss` + `dismissTooltip` |
 | `EmptyState` | ยังไม่มีข้อมูล หรือกรองแล้วไม่พบ | `icon`, `title`, `body`, `action` |
 | `LanguageMenu<T>` | เมนูเลือกภาษา หน้าตาเดียวกับ `[data-lang-menu]` ของหน้าเว็บ Go (ไอคอนแปลภาษา ชื่อภาษา ▾ เมนูสีขาวมีขอบ เปิดใต้ปุ่ม เครื่องหมายถูกที่ภาษาปัจจุบัน) | `current`, `options` (`LanguageOption(value:, label:)`), `tooltip`, `onSelected` |
+| `CarrierPicker` | ตารางปุ่มเลือกขนส่ง (โลโก้ + ชื่อ) 2 คอลัมน์ หรือ 3 คอลัมน์เมื่อกว้าง ≥ 480px แต่ละปุ่มเป็น `Semantics(button, selected, onTap)` | `carriers`, `nameOf`, `onSelected`, `selected` |
+| `CarrierDropdown` | dropdown ขนส่งที่มีโลโก้ (ช่องพิมพ์เลข และหน้าต่างแก้รายการ) | `value`, `carriers`, `nameOf`, `label`, `onChanged` |
 | `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
 
 `PhotoSnippet` ตัดภาพรอบกรอบ (เผื่อบนล่างเท่าความสูงตัวอักษร ซ้ายขวาสองเท่า) แล้วย่อด้วย `FittedBox` ไม่ใช้ `LayoutBuilder` จึงวางใน `AlertDialog` ได้ (dialog วัดขนาดด้วย `IntrinsicWidth`) ในฟีเจอร์ใช้ผ่าน `EntryPhoto.of(entry, image)` (`features/bill_import/widgets/entry_photo.dart`) ซึ่งคืน `null` เมื่อรายการไม่มีรูปหรือกรอบ
@@ -70,13 +73,15 @@ ErrorBox(
 | --- | --- |
 | `bill_import/widgets/file_drop_zone.dart` | `AppButton`, `LoadingIndicator` (กำลังอ่านไฟล์) |
 | `bill_import/widgets/import_notices_panel.dart` | `ErrorBox` แสดงไฟล์และหน้าที่อ่านไม่ได้ |
-| `bill_import/widgets/edit_entry_dialog.dart` | `AppTextField`, `AppButton` |
+| `bill_import/widgets/edit_entry_dialog.dart` | `AppTextField`, `CarrierDropdown`, `AppButton` |
 | `tracking/widgets/service_banner.dart` | `ErrorBox` แถบยังไม่ตั้งค่าบริการ โควตา และข้อผิดพลาด |
 | `tracking/widgets/check_actions_bar.dart` | `AppButton`, `ErrorBox` |
-| `results/widgets/result_row_views.dart` | `StatusBadge` |
+| `results/widgets/result_row_views.dart` | `StatusBadge`, `CarrierLogo` |
+| `results/widgets/carrier_choice.dart` | `CarrierPicker` |
+| `bill_import/widgets/typed_number_bar.dart` | `AppTextField`, `CarrierDropdown`, `AppButton` |
 | `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา) |
-| `results/widgets/parcel_detail_view.dart` | `StatusBadge`, `AppButton`, `ErrorBox` |
-| `results/widgets/carrier_links.dart` | `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข) |
+| `results/widgets/parcel_detail_view.dart` | `CarrierLogo`, `AppButton`, `ErrorBox` |
+| `results/widgets/carrier_links.dart` | `CarrierLogo`, `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข, เปิดหน้าค้นหาทางการ) |
 | `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState` |
 | `site/widgets/site_header.dart` | `LanguageMenu<AppLanguage>` |
 

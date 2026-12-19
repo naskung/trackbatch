@@ -7,6 +7,7 @@ import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/shared/widgets/atoms/carrier_logo.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 const _numberStyle = TextStyle(
@@ -77,6 +78,7 @@ class ResultTableRow extends StatelessWidget {
     required this.onTap,
     required this.onOpenCarrier,
     this.onCheckInSite,
+    this.onChooseCarrier,
   });
 
   final ResultRow row;
@@ -86,6 +88,7 @@ class ResultTableRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onOpenCarrier;
   final VoidCallback? onCheckInSite;
+  final VoidCallback? onChooseCarrier;
 
   @override
   Widget build(BuildContext context) {
@@ -142,9 +145,31 @@ class ResultTableRow extends StatelessWidget {
               ),
               Expanded(
                 flex: 12,
-                child: Text(
-                  l10n.carrierDisplay(row.carrier, row.entry.carrierLabel),
-                  overflow: TextOverflow.ellipsis,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CarrierLogo(carrier: row.carrier, size: 24),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              l10n.carrierDisplay(
+                                row.carrier,
+                                row.entry.carrierLabel,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (onChooseCarrier case final choose?)
+                        ChooseCarrierLink(onPressed: choose),
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -245,6 +270,7 @@ class ResultListTile extends StatelessWidget {
     required this.showSource,
     required this.formats,
     required this.onTap,
+    this.onChooseCarrier,
   });
 
   final ResultRow row;
@@ -252,6 +278,7 @@ class ResultListTile extends StatelessWidget {
   final bool showSource;
   final AppFormats formats;
   final VoidCallback onTap;
+  final VoidCallback? onChooseCarrier;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +334,13 @@ class ResultListTile extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(meta, style: textTheme.bodySmall),
+                    Row(
+                      children: [
+                        CarrierLogo(carrier: row.carrier, size: 20),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: Text(meta, style: textTheme.bodySmall)),
+                      ],
+                    ),
                     if (detail.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -320,6 +353,11 @@ class ResultListTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                    if (onChooseCarrier case final choose?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: ChooseCarrierLink(onPressed: choose),
+                      ),
                   ],
                 ),
               ),
@@ -327,6 +365,31 @@ class ResultListTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class ChooseCarrierLink extends StatelessWidget {
+  const ChooseCarrierLink({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.alt_route_rounded, size: 16),
+      label: Text(context.l10n.chooseCarrierButton),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.attention,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        minimumSize: const Size(0, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        textStyle: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -12,6 +12,7 @@ abstract final class SiteLayout {
   static const railBoxWidth = 180.0;
   static const headerCtaWidth = 820.0;
   static const compactHeaderWithAccountWidth = 720.0;
+  static const brandMinWidth = 96.0;
 
   static double sideOf(double width) =>
       math.max(20, (width - containerWidth) / 2);

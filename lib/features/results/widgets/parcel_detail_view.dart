@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
@@ -7,13 +8,17 @@ import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/widgets/carrier_choice.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/atoms/carrier_logo.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 import 'package:trackbatch/shared/widgets/composites/error_box.dart';
+
+const _lineColor = Color(0xFFCBD5E1);
 
 class ParcelDetailView extends StatelessWidget {
   const ParcelDetailView({
@@ -30,6 +35,7 @@ class ParcelDetailView extends StatelessWidget {
     this.usingCredits = false,
     this.freeMeteredOff = false,
     this.onCheckInSite,
+    this.onChooseCarrier,
   });
 
   final ResultRow row;
@@ -44,6 +50,7 @@ class ParcelDetailView extends StatelessWidget {
   final bool usingCredits;
   final bool freeMeteredOff;
   final VoidCallback? onCheckInSite;
+  final ValueChanged<Carrier>? onChooseCarrier;
 
   @override
   Widget build(BuildContext context) {
@@ -51,23 +58,25 @@ class ParcelDetailView extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final entry = row.entry;
     final (label, tone) = l10n.rowStatus(row);
+    final (_, accent) = StatusBadge.colorsFor(tone);
     final result = row.result;
     final events = result?.events ?? const <TrackingEvent>[];
-    final checkedAt = result?.checkedAt;
     final source = [
       l10n.sourceName(row.source),
       l10n.rowOrigin(row),
     ].where((part) => part.isNotEmpty).join(' · ');
     final recipient = entry.recipient;
     final photo = EntryPhoto.of(entry, row.source.imageOfPage(entry.page));
+    final choose = onChooseCarrier;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            CarrierLogo(carrier: row.carrier, size: 48),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,12 +85,15 @@ class ParcelDetailView extends StatelessWidget {
                   SelectableText(
                     entry.trackingNumber,
                     style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   Text(
                     l10n.carrierDisplay(row.carrier, entry.carrierLabel),
-                    style: textTheme.bodyMedium,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -93,23 +105,33 @@ class ParcelDetailView extends StatelessWidget {
             ),
           ],
         ),
-        if (recipient != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: SelectableText(
-              l10n.detailRecipient(recipient),
-              style: textTheme.bodyMedium,
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            if (recipient != null)
+              _Fact(
+                icon: Icons.person_outline_rounded,
+                text: l10n.detailRecipient(recipient),
+                selectable: true,
+              ),
+            _Fact(
+              icon: Icons.description_outlined,
+              text: '${l10n.detailSource}: $source',
             ),
-          ),
-        const SizedBox(height: AppSpacing.sm),
-        Text('${l10n.detailSource}: $source', style: textTheme.bodySmall),
-        if (row.duplicateCount > 1)
-          Text(
-            l10n.issueDuplicate(row.duplicateCount),
-            style: textTheme.bodySmall,
-          ),
-        if (entry.flags.contains(EntryFlag.leadingZerosRestored))
-          Text(l10n.issueLeadingZerosRestored, style: textTheme.bodySmall),
+            if (row.duplicateCount > 1)
+              _Fact(
+                icon: Icons.content_copy_rounded,
+                text: l10n.issueDuplicate(row.duplicateCount),
+              ),
+            if (entry.flags.contains(EntryFlag.leadingZerosRestored))
+              _Fact(
+                icon: Icons.info_outline_rounded,
+                text: l10n.issueLeadingZerosRestored,
+              ),
+          ],
+        ),
         if (photo != null) ...[const SizedBox(height: AppSpacing.md), photo],
         if (row.issues.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
@@ -123,64 +145,16 @@ class ParcelDetailView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.lg),
-        Text(l10n.detailCurrentStatus, style: textTheme.titleSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            StatusBadge(label: label, tone: tone),
-            if (checkedAt != null)
-              Text(
-                l10n.detailCheckedAt(formats.dateTime(checkedAt)),
-                style: textTheme.bodySmall,
-              ),
-            if (result?.cached ?? false)
-              Text(l10n.detailFromCache, style: textTheme.bodySmall),
-          ],
+        _StatusCard(
+          row: row,
+          label: label,
+          tone: tone,
+          formats: formats,
+          checkOption: checkOption,
+          freeMeteredOff: freeMeteredOff,
         ),
-        if ((result?.statusText ?? '').isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.detailStatusFromCarrier(result!.statusText),
-            style: textTheme.bodyMedium,
-          ),
-        ],
-        if (row.phase == RowPhase.failed) ...[
-          const SizedBox(height: AppSpacing.sm),
-          ErrorBox(message: l10n.trackingError(row.record?.errorCode)),
-        ],
-        if (row.phase == RowPhase.notChecked) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(switch (checkOption) {
-            CheckOption.checkAll => l10n.detailNotCheckedYet,
-            CheckOption.inSite => l10n.detailNotCheckedMetered,
-            CheckOption.inSiteUsedUp =>
-              freeMeteredOff ? l10n.meteredCreditsOnly : l10n.meteredUsedUp,
-            CheckOption.carrierSiteOnly => l10n.detailNotCheckedLinkOnly,
-          }, style: textTheme.bodySmall),
-        ],
-        if (result != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          Text(l10n.detailTimeline, style: textTheme.titleSmall),
-          const SizedBox(height: AppSpacing.sm),
-          if (events.isEmpty)
-            Text(l10n.detailNoEvents, style: textTheme.bodySmall)
-          else ...[
-            for (var index = 0; index < events.length; index++)
-              _TimelineEntry(
-                event: events[index],
-                formats: formats,
-                first: index == 0,
-                last: index == events.length - 1,
-              ),
-            if (events.length == 1)
-              Text(l10n.detailOnlyLatest, style: textTheme.bodySmall),
-          ],
-        ],
         if (row.pending && checkOption == CheckOption.inSite) ...[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.xs,
@@ -200,7 +174,44 @@ class ParcelDetailView extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
+        if (row.needsCarrierChoice && choose != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          CarrierChoiceCard(row: row, onChoose: choose),
+        ],
+        if (result != null) ...[
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            children: [
+              Expanded(
+                child: Text(l10n.detailTimeline, style: textTheme.titleSmall),
+              ),
+              if (events.isNotEmpty)
+                Text(
+                  l10n.detailEventCount(events.length),
+                  style: textTheme.bodySmall,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (events.isEmpty)
+            Text(l10n.detailNoEvents, style: textTheme.bodySmall)
+          else ...[
+            for (var index = 0; index < events.length; index++)
+              _TimelineEntry(
+                event: events[index],
+                formats: formats,
+                accent: accent,
+                first: index == 0,
+                last: index == events.length - 1,
+              ),
+            if (events.length == 1)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(l10n.detailOnlyLatest, style: textTheme.bodySmall),
+              ),
+          ],
+        ],
+        const SizedBox(height: AppSpacing.xl),
         CarrierLinks(
           carrier: row.carrier,
           trackingNumber: entry.trackingNumber,
@@ -232,16 +243,179 @@ class ParcelDetailView extends StatelessWidget {
   }
 }
 
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.icon,
+    required this.text,
+    this.selectable = false,
+  });
+
+  final IconData icon;
+  final String text;
+  final bool selectable;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: AppColors.ink);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + 2,
+        vertical: AppSpacing.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.neutralSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.muted),
+          const SizedBox(width: AppSpacing.xs + 2),
+          Flexible(
+            child:
+                selectable
+                    ? SelectableText(text, style: style)
+                    : Text(text, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({
+    required this.row,
+    required this.label,
+    required this.tone,
+    required this.formats,
+    required this.checkOption,
+    required this.freeMeteredOff,
+  });
+
+  final ResultRow row;
+  final String label;
+  final BadgeTone tone;
+  final AppFormats formats;
+  final CheckOption checkOption;
+  final bool freeMeteredOff;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final (soft, accent) = StatusBadge.colorsFor(tone);
+    final result = row.result;
+    final checkedAt = result?.checkedAt;
+    final statusText = result?.statusText ?? '';
+    final meta = [
+      if (checkedAt != null) l10n.detailCheckedAt(formats.dateTime(checkedAt)),
+      if (result?.cached ?? false) l10n.detailFromCache,
+    ].join(' · ');
+    final note = switch (row.phase) {
+      RowPhase.failed => l10n.trackingError(row.record?.errorCode),
+      RowPhase.notChecked => switch (checkOption) {
+        CheckOption.checkAll => l10n.detailNotCheckedYet,
+        CheckOption.inSite => l10n.detailNotCheckedMetered,
+        CheckOption.inSiteUsedUp =>
+          freeMeteredOff ? l10n.meteredCreditsOnly : l10n.meteredUsedUp,
+        CheckOption.carrierSiteOnly => l10n.detailNotCheckedLinkOnly,
+      },
+      _ => '',
+    };
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            child:
+                tone == BadgeTone.progress
+                    ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                    : Icon(_iconOf(tone), size: 22, color: Colors.white),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.detailCurrentStatus, style: textTheme.bodySmall),
+                Text(
+                  label,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (statusText.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      l10n.detailStatusFromCarrier(statusText),
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                if (note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      note,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                if (meta.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(meta, style: textTheme.bodySmall),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static IconData _iconOf(BadgeTone tone) => switch (tone) {
+    BadgeTone.success => Icons.check_rounded,
+    BadgeTone.info => Icons.local_shipping_outlined,
+    BadgeTone.warning => Icons.priority_high_rounded,
+    BadgeTone.danger => Icons.error_outline_rounded,
+    BadgeTone.neutral => Icons.schedule_rounded,
+    BadgeTone.progress => Icons.sync_rounded,
+  };
+}
+
 class _TimelineEntry extends StatelessWidget {
   const _TimelineEntry({
     required this.event,
     required this.formats,
+    required this.accent,
     required this.first,
     required this.last,
   });
 
   final TrackingEvent event;
   final AppFormats formats;
+  final Color accent;
   final bool first;
   final bool last;
 
@@ -249,48 +423,110 @@ class _TimelineEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final time = event.time;
+    final node =
+        first
+            ? Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
+            : Container(
+              width: 12,
+              height: 12,
+              margin: const EdgeInsets.symmetric(vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: _lineColor, width: 2),
+              ),
+            );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 20,
+            width: 28,
             child: Column(
               children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(top: 5),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: first ? AppColors.brand : AppColors.border,
-                  ),
-                ),
+                node,
                 if (!last)
-                  Expanded(child: Container(width: 2, color: AppColors.border)),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.only(top: 3),
+                      decoration: BoxDecoration(
+                        color:
+                            first ? accent.withValues(alpha: 0.45) : _lineColor,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: EdgeInsets.only(
+                top: 1,
+                bottom: last ? 0 : AppSpacing.lg + 2,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (time != null)
-                    Text(formats.dateTime(time), style: textTheme.bodySmall),
                   Text(
                     event.description,
-                    style:
-                        first
-                            ? textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            )
-                            : textTheme.bodyMedium,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: first ? AppColors.ink : const Color(0xFF334155),
+                      fontWeight: first ? FontWeight.w700 : FontWeight.w400,
+                    ),
                   ),
                   if (event.location.isNotEmpty)
-                    Text(event.location, style: textTheme.bodySmall),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(
+                              Icons.place_outlined,
+                              size: 14,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Flexible(
+                            child: Text(
+                              event.location,
+                              style: textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (time != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        formats.dateTime(time),
+                        style: textTheme.bodySmall?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

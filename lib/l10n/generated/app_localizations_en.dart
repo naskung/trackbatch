@@ -33,6 +33,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSignIn => 'Sign in';
 
   @override
+  String get accountMenuTooltip => 'Account menu';
+
+  @override
+  String get accountMenuBalance => 'Credit balance';
+
+  @override
+  String accountMenuCredits(String credits) {
+    return '$credits credits';
+  }
+
+  @override
+  String accountMenuCheckable(String credits) {
+    return 'Enough for $credits more private-carrier numbers';
+  }
+
+  @override
+  String get accountWarnEmpty =>
+      'You have no credits left. Private carriers can only be checked within the free daily quota until you top up.';
+
+  @override
+  String accountWarnLow(String credits) {
+    return 'Credits are running low: $credits numbers left.';
+  }
+
+  @override
+  String accountWarnExpiring(String credits, String date) {
+    return '$credits credits expire on $date. Use them before then.';
+  }
+
+  @override
+  String accountMenuPending(String count) {
+    return 'Transfers waiting for review: $count';
+  }
+
+  @override
+  String get accountMenuTopUp => 'Top up';
+
+  @override
+  String get accountMenuTransfer => 'Report a transfer';
+
+  @override
+  String get accountMenuSignOut => 'Sign out';
+
+  @override
   String get footerFree => 'Free within the daily quota. No sign-up needed.';
 
   @override
@@ -897,7 +941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get typedNumberHelp =>
-      'Type or paste a tracking number. We guess the carrier from its format or let the tracking service find it. Separate several numbers with commas.';
+      'Type or paste a tracking number. Pick the carrier if you know it; otherwise we guess from the number\'s format or let the tracking service find it. Separate several numbers with commas.';
 
   @override
   String get typedNumberHint => 'e.g. EF123456789TH';
@@ -911,6 +955,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String typedNumberInvalid(String numbers) {
     return '$numbers doesn\'t look like a tracking number (8–30 English letters and digits).';
+  }
+
+  @override
+  String get chooseCarrierButton => 'Choose carrier';
+
+  @override
+  String get carrierChoiceTitle => 'Which carrier is this number from?';
+
+  @override
+  String get carrierChoiceUnknown =>
+      'We couldn\'t tell which carrier this number belongs to. Pick one and we\'ll check again.';
+
+  @override
+  String carrierChoiceNotFound(String carrier) {
+    return '$carrier couldn\'t find this number. If it belongs to another carrier, pick it here.';
+  }
+
+  @override
+  String get carrierChoiceNone =>
+      'No carrier accepts this number format. Check the number first.';
+
+  @override
+  String typedNumberInvalidForCarrier(String numbers, String carrier) {
+    return '$numbers doesn\'t look like a $carrier number';
+  }
+
+  @override
+  String get carrierLinksTitle => 'Track on the carrier\'s website';
+
+  @override
+  String carrierLinksDirectHint(String carrier) {
+    return 'Opens $carrier\'s tracking page with this number filled in';
+  }
+
+  @override
+  String detailEventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '1 event',
+    );
+    return '$_temp0';
   }
 
   @override

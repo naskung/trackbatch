@@ -31,6 +31,25 @@ void main() {
     );
   });
 
+  test('a chosen carrier checks each number against that carrier', () {
+    expect(
+      parseTypedNumbers('800000000017', carrier: Carrier.jt),
+      const TypedNumbers(numbers: ['800000000017']),
+    );
+    expect(
+      parseTypedNumbers('800000000017', carrier: Carrier.thailandPost),
+      const TypedNumbers(invalid: ['800000000017']),
+    );
+    expect(
+      parseTypedNumbers(' ef000000001th ', carrier: Carrier.thailandPost),
+      const TypedNumbers(numbers: ['EF000000001TH']),
+    );
+    expect(
+      parseTypedNumbers('8000 0000 0017, 800000000024', carrier: Carrier.jt),
+      const TypedNumbers(numbers: ['800000000017', '800000000024']),
+    );
+  });
+
   test('values that are not tracking numbers are reported', () {
     expect(parseTypedNumbers('ABC'), const TypedNumbers(invalid: ['ABC']));
     expect(

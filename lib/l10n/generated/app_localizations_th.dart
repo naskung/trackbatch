@@ -33,6 +33,50 @@ class AppLocalizationsTh extends AppLocalizations {
   String get navSignIn => 'เข้าสู่ระบบ';
 
   @override
+  String get accountMenuTooltip => 'เมนูบัญชี';
+
+  @override
+  String get accountMenuBalance => 'เครดิตคงเหลือ';
+
+  @override
+  String accountMenuCredits(String credits) {
+    return '$credits เครดิต';
+  }
+
+  @override
+  String accountMenuCheckable(String credits) {
+    return 'เช็กขนส่งเอกชนได้อีก $credits เลข';
+  }
+
+  @override
+  String get accountWarnEmpty =>
+      'เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ';
+
+  @override
+  String accountWarnLow(String credits) {
+    return 'เครดิตใกล้หมด เหลือเช็กได้อีก $credits เลข';
+  }
+
+  @override
+  String accountWarnExpiring(String credits, String date) {
+    return '$credits เครดิตจะหมดอายุวันที่ $date ใช้ให้ทันก่อนวันนั้น';
+  }
+
+  @override
+  String accountMenuPending(String count) {
+    return 'รอตรวจยอดโอน $count รายการ';
+  }
+
+  @override
+  String get accountMenuTopUp => 'เติมเครดิต';
+
+  @override
+  String get accountMenuTransfer => 'แจ้งโอนเงิน';
+
+  @override
+  String get accountMenuSignOut => 'ออกจากระบบ';
+
+  @override
   String get footerFree => 'ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก';
 
   @override
@@ -884,7 +928,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get typedNumberHelp =>
-      'พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค';
+      'พิมพ์หรือวางเลขพัสดุ ถ้ารู้ขนส่งเลือกได้เลย ถ้าไม่รู้ระบบจะดูจากรูปแบบเลขหรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค';
 
   @override
   String get typedNumberHint => 'เช่น EF123456789TH';
@@ -898,6 +942,48 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String typedNumberInvalid(String numbers) {
     return '$numbers ไม่ใช่รูปแบบเลขพัสดุ (ตัวอักษรอังกฤษและตัวเลข 8–30 ตัว)';
+  }
+
+  @override
+  String get chooseCarrierButton => 'เลือกขนส่ง';
+
+  @override
+  String get carrierChoiceTitle => 'เลือกขนส่งของเลขนี้';
+
+  @override
+  String get carrierChoiceUnknown =>
+      'ระบบยังไม่รู้ว่าเลขนี้เป็นของขนส่งไหน เลือกขนส่งแล้วเราจะเช็กให้ใหม่';
+
+  @override
+  String carrierChoiceNotFound(String carrier) {
+    return '$carrier ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย';
+  }
+
+  @override
+  String get carrierChoiceNone =>
+      'ไม่มีขนส่งที่รับรูปแบบเลขนี้ ลองแก้เลขให้ถูกก่อน';
+
+  @override
+  String typedNumberInvalidForCarrier(String numbers, String carrier) {
+    return '$numbers ไม่ใช่รูปแบบเลขของ $carrier';
+  }
+
+  @override
+  String get carrierLinksTitle => 'ดูต่อที่เว็บขนส่ง';
+
+  @override
+  String carrierLinksDirectHint(String carrier) {
+    return 'เปิดหน้าติดตามของ $carrier พร้อมใส่เลขนี้ให้แล้ว';
+  }
+
+  @override
+  String detailEventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count เหตุการณ์',
+    );
+    return '$_temp0';
   }
 
   @override

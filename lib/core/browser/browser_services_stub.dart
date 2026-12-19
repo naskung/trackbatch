@@ -50,6 +50,9 @@ class _NoLinkOpener implements LinkOpener {
 
   @override
   void navigate(Uri url) {}
+
+  @override
+  void post(Uri url) {}
 }
 
 class _MemoryLanguagePreference implements LanguagePreference {

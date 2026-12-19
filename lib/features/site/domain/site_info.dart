@@ -129,11 +129,83 @@ class GoogleAdInfo extends Equatable {
   List<Object?> get props => [frame, desktop, mobile];
 }
 
+enum CreditWarning { empty, low, expiring }
+
+class MemberSummary extends Equatable {
+  const MemberSummary({
+    required this.credits,
+    this.lowCredits = 20,
+    this.expiringCredits = 0,
+    this.expiresOn,
+    this.expiringSoon = false,
+    this.pendingTransfers = 0,
+    this.transferOpen = false,
+  });
+
+  static MemberSummary? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) {
+      return null;
+    }
+    int whole(String key) => (json[key] as num?)?.toInt() ?? 0;
+    return MemberSummary(
+      credits: whole('credits'),
+      lowCredits: whole('lowCredits'),
+      expiringCredits: whole('expiringCredits'),
+      expiresOn: DateTime.tryParse(_text(json['expiresOn'])),
+      expiringSoon: json['expiringSoon'] == true,
+      pendingTransfers: whole('pendingTransfers'),
+      transferOpen: json['transferOpen'] == true,
+    );
+  }
+
+  final int credits;
+  final int lowCredits;
+  final int expiringCredits;
+  final DateTime? expiresOn;
+  final bool expiringSoon;
+  final int pendingTransfers;
+  final bool transferOpen;
+
+  MemberSummary withCredits(int? live) =>
+      live == null || live == credits
+          ? this
+          : MemberSummary(
+            credits: live,
+            lowCredits: lowCredits,
+            expiringCredits: expiringCredits,
+            expiresOn: expiresOn,
+            expiringSoon: expiringSoon,
+            pendingTransfers: pendingTransfers,
+            transferOpen: transferOpen,
+          );
+
+  List<CreditWarning> get warnings => [
+    if (credits <= 0)
+      CreditWarning.empty
+    else if (credits <= lowCredits)
+      CreditWarning.low,
+    if (expiringSoon && expiringCredits > 0 && expiresOn != null)
+      CreditWarning.expiring,
+  ];
+
+  @override
+  List<Object?> get props => [
+    credits,
+    lowCredits,
+    expiringCredits,
+    expiresOn,
+    expiringSoon,
+    pendingTransfers,
+    transferOpen,
+  ];
+}
+
 class SiteInfo extends Equatable {
   const SiteInfo({
     this.adsEnabled = false,
     this.membersEnabled = false,
     this.signedIn = false,
+    this.member,
     this.support,
     this.chatEnabled = false,
     this.chatActive = false,
@@ -152,6 +224,10 @@ class SiteInfo extends Equatable {
       adsEnabled: json['adsEnabled'] == true,
       membersEnabled: json['membersEnabled'] == true,
       signedIn: json['signedIn'] == true,
+      member:
+          json['signedIn'] == true
+              ? MemberSummary.fromJson(json['member'])
+              : null,
       support:
           support is Map<String, Object?>
               ? SupportInfo.fromJson(support)
@@ -169,6 +245,7 @@ class SiteInfo extends Equatable {
   final bool adsEnabled;
   final bool membersEnabled;
   final bool signedIn;
+  final MemberSummary? member;
   final SupportInfo? support;
   final bool chatEnabled;
   final bool chatActive;
@@ -180,6 +257,7 @@ class SiteInfo extends Equatable {
     adsEnabled,
     membersEnabled,
     signedIn,
+    member,
     support,
     chatEnabled,
     chatActive,

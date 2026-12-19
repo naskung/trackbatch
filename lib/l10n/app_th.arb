@@ -8,6 +8,78 @@
   "navStart": "เริ่มเช็กพัสดุ",
   "navAccount": "บัญชีของฉัน",
   "navSignIn": "เข้าสู่ระบบ",
+  "accountMenuTooltip": "เมนูบัญชี",
+  "@accountMenuTooltip": {
+    "description": "Tooltip of the signed-in account menu button in the header."
+  },
+  "accountMenuBalance": "เครดิตคงเหลือ",
+  "@accountMenuBalance": {
+    "description": "Label above the credit balance in the header account menu, same as the site's account.balance."
+  },
+  "accountMenuCredits": "{credits} เครดิต",
+  "@accountMenuCredits": {
+    "description": "Credit balance in the header account menu; credits is already formatted with digit grouping.",
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMenuCheckable": "เช็กขนส่งเอกชนได้อีก {credits} เลข",
+  "@accountMenuCheckable": {
+    "description": "How many private-carrier numbers the balance covers; same wording as the site's account.checkable.",
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "accountWarnEmpty": "เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ",
+  "@accountWarnEmpty": {
+    "description": "Warning in the header account menu when the member has no credits; same as the site's account.warn_empty."
+  },
+  "accountWarnLow": "เครดิตใกล้หมด เหลือเช็กได้อีก {credits} เลข",
+  "@accountWarnLow": {
+    "description": "Warning when 20 or fewer credits are left; same as the site's account.warn_low.",
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "accountWarnExpiring": "{credits} เครดิตจะหมดอายุวันที่ {date} ใช้ให้ทันก่อนวันนั้น",
+  "@accountWarnExpiring": {
+    "description": "Warning when credits expire within 14 days; same as the site's account.warn_expiring.",
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMenuPending": "รอตรวจยอดโอน {count} รายการ",
+  "@accountMenuPending": {
+    "description": "Count of transfer reports the team has not reviewed yet; same as the site's account.menu_pending.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "accountMenuTopUp": "เติมเครดิต",
+  "@accountMenuTopUp": {
+    "description": "Header account menu item that opens the top-up section of the account page."
+  },
+  "accountMenuTransfer": "แจ้งโอนเงิน",
+  "@accountMenuTransfer": {
+    "description": "Header account menu item that opens the transfer report form on the account page."
+  },
+  "accountMenuSignOut": "ออกจากระบบ",
+  "@accountMenuSignOut": {
+    "description": "Header account menu item that signs the member out."
+  },
   "footerFree": "ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก",
   "footerSupport": "ติดต่อ support",
   "footerSupportHours": "เวลา {hours} {days}",
@@ -583,7 +655,7 @@
   "sourceManualTitle": "เลขที่พิมพ์เอง",
   "sourceManualLabel": "พิมพ์เอง",
   "typedNumberTitle": "เช็กเลขพัสดุ ไม่ต้องรู้ว่าขนส่งไหน",
-  "typedNumberHelp": "พิมพ์หรือวางเลขพัสดุ ระบบดูขนส่งจากรูปแบบเลข หรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค",
+  "typedNumberHelp": "พิมพ์หรือวางเลขพัสดุ ถ้ารู้ขนส่งเลือกได้เลย ถ้าไม่รู้ระบบจะดูจากรูปแบบเลขหรือให้บริการติดตามหาให้ ใส่หลายเลขได้โดยคั่นด้วยจุลภาค",
   "@typedNumberHelp": {
     "description": "Help text for the box where users type one tracking number without choosing a carrier."
   },
@@ -596,6 +668,65 @@
     "placeholders": {
       "numbers": {
         "type": "String"
+      }
+    }
+  },
+  "chooseCarrierButton": "เลือกขนส่ง",
+  "@chooseCarrierButton": {
+    "description": "Button on a row or in the detail sheet that opens the carrier choice for a number the system could not match."
+  },
+  "carrierChoiceTitle": "เลือกขนส่งของเลขนี้",
+  "@carrierChoiceTitle": {
+    "description": "Title above the grid of carriers the user can pick for one tracking number."
+  },
+  "carrierChoiceUnknown": "ระบบยังไม่รู้ว่าเลขนี้เป็นของขนส่งไหน เลือกขนส่งแล้วเราจะเช็กให้ใหม่",
+  "@carrierChoiceUnknown": {
+    "description": "Explains the carrier choice when the carrier is unknown."
+  },
+  "carrierChoiceNotFound": "{carrier} ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย",
+  "@carrierChoiceNotFound": {
+    "description": "Explains the carrier choice when the chosen carrier did not find the number.",
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "carrierChoiceNone": "ไม่มีขนส่งที่รับรูปแบบเลขนี้ ลองแก้เลขให้ถูกก่อน",
+  "@carrierChoiceNone": {
+    "description": "Shown instead of the carrier grid when no carrier accepts the number."
+  },
+  "typedNumberInvalidForCarrier": "{numbers} ไม่ใช่รูปแบบเลขของ {carrier}",
+  "@typedNumberInvalidForCarrier": {
+    "description": "Shown under the typed tracking number field when a value does not match the carrier the user picked.",
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      },
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "carrierLinksTitle": "ดูต่อที่เว็บขนส่ง",
+  "@carrierLinksTitle": {
+    "description": "Heading of the card with the button that opens the carrier website."
+  },
+  "carrierLinksDirectHint": "เปิดหน้าติดตามของ {carrier} พร้อมใส่เลขนี้ให้แล้ว",
+  "@carrierLinksDirectHint": {
+    "description": "Explains what the open carrier website button does.",
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "detailEventCount": "{count, plural, other{{count} เหตุการณ์}}",
+  "@detailEventCount": {
+    "description": "Number of tracking events next to the timeline heading.",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
