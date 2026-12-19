@@ -178,6 +178,12 @@ abstract class AppLocalizations {
   /// **'เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ'**
   String get accountWarnEmpty;
 
+  /// Warning in the header account menu when the member has no credits and the site has no free private-carrier quota; same as the site's account.warn_empty_credits.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กขนส่งเอกชนในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี'**
+  String get accountWarnEmptyCredits;
+
   /// Warning when 20 or fewer credits are left; same as the site's account.warn_low.
   ///
   /// In th, this message translates to:
@@ -825,6 +831,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข'**
   String get meteredSectionBody;
+
+  /// Private-carrier section text when the site has no free private-carrier quota and in-site checks need member credits.
+  ///
+  /// In th, this message translates to:
+  /// **'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข'**
+  String get meteredSectionBodyCredits;
 
   /// No description provided for @meteredAvailableToday.
   ///

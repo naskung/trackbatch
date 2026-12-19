@@ -484,7 +484,7 @@ $ fvm dart format lib test
 $ fvm flutter analyze
 No issues found!
 $ fvm flutter test
-+241 ~2: All tests passed!
++242 ~2: All tests passed!
 $ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 ✓ Built build/web
 $ cd e2e && node run.mjs
@@ -553,7 +553,25 @@ $ curl https://track-batch.com/track/
 - ปัญหา: `flutter` ใน PATH เป็น 3.29 (pubspec ต้อง ≥ 3.35) ใช้ `.fvm/flutter_sdk/bin/flutter`, เทสต์ช่องกลางบนมือถือหา `TextField` ไม่เจอหลังเลื่อน (อยู่นอกจอ) ใช้ `find.byType(TypedNumberBar, skipOffstage: false)`, เทสต์นับกล่องหลังเลื่อนลงได้ 4 เพราะช่องบนถูก sliver ทิ้งไปแล้ว จึงตรวจช่องที่ยังเห็นแทน
 - ยังไม่ขึ้นเว็บจริง
 
-## ผลการทดสอบล่าสุด (2026-12-19)
+## 41. ขึ้นเว็บจริง: ช่องโฆษณาในแอป (2026-12-19 22:58)
+
+- ขึ้นพร้อมข้อ 39 ของ `../api-trackbatch/docs/WORK_LOG.md` `deploy.sh` build ใหม่ด้วย `.fvm/flutter_sdk`: `✓ Built build/web`
+- หลังขึ้น: `https://track-batch.com/track/` ได้ 200 CSP มี `frame-src 'none'` `/api/meta` ส่ง `site.zones` ตามรูปแบบใหม่
+
+## 42. ขึ้นเว็บจริง: ขนส่งเอกชนเช็กผ่าน 17TRACK ได้ (2026-12-20 01:24)
+
+- ขึ้นพร้อมข้อ 40 ของ `../api-trackbatch/docs/WORK_LOG.md` (เปลี่ยนเฉพาะ env ไม่ได้ build แอปใหม่)
+- หลังขึ้น: `/api/meta` ส่งขนส่งเอกชนเป็น `trackingAvailable: true`, `metered: true` และ `quota.metered.available` = 17 แอปจึงเปิดปุ่ม "เช็กในเว็บ" ให้ขนส่งเหล่านี้ ส่วน "เช็กสถานะทั้งหมด" ยังส่งเฉพาะไปรษณีย์ไทย
+
+## 43. ข้อความแบบใช้เครดิตอย่างเดียว (2026-12-20 02:31)
+
+- คู่กับข้อ 41 ของ `../api-trackbatch/docs/WORK_LOG.md` เมื่อเว็บไม่แจกโควตาฟรีของขนส่งเอกชน (`quota.metered.monthlyLimit == 0`)
+- `ServiceInfo.noFreeMetered` เลือก `meteredSectionBodyCredits` แทน `meteredSectionBody` (เดิมบอกว่าเช็กได้วันละจำนวนจำกัด) `MemberSummary.creditsOnly` อ่านจาก `site.member.creditsOnly` แล้วเมนูบัญชีใช้ `accountWarnEmptyCredits` แทน `accountWarnEmpty` (เดิมบอกว่าเหลือโควตาฟรีรายวัน)
+- ARB 3 ภาษา + `fvm flutter gen-l10n`
+- เทสต์: `account_menu_test.dart` (เทสต์ใหม่ตอนเครดิตหมดแบบไม่มีโควตาฟรี และ `creditsOnly` ใน `fromJson`/`withCredits`), `track_page_test.dart` (ข้อความส่วนขนส่งเอกชนทั้งแบบมีและไม่มีโควตาฟรี), `e2e/run.mjs` เลื่อนปุ่มคัดลอกรหัสสมาชิกมากลางจอก่อนกด
+- ผล: `flutter analyze` No issues found, `flutter test` +242 ~2, `dart format` 137 files 0 changed, build `✓ Built build/web`, E2E 21/21
+
+## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
 $ fvm flutter analyze

@@ -217,7 +217,10 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final warningText = switch (warning) {
-      CreditWarning.empty => l10n.accountWarnEmpty,
+      CreditWarning.empty =>
+        member.creditsOnly
+            ? l10n.accountWarnEmptyCredits
+            : l10n.accountWarnEmpty,
       CreditWarning.low => l10n.accountWarnLow(credits),
       CreditWarning.expiring => l10n.accountWarnExpiring(
         formats.number(member.expiringCredits),

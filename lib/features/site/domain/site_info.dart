@@ -134,6 +134,7 @@ class MemberSummary extends Equatable {
     this.expiringSoon = false,
     this.pendingTransfers = 0,
     this.transferOpen = false,
+    this.creditsOnly = false,
   });
 
   static MemberSummary? fromJson(Object? json) {
@@ -149,6 +150,7 @@ class MemberSummary extends Equatable {
       expiringSoon: json['expiringSoon'] == true,
       pendingTransfers: whole('pendingTransfers'),
       transferOpen: json['transferOpen'] == true,
+      creditsOnly: json['creditsOnly'] == true,
     );
   }
 
@@ -159,6 +161,7 @@ class MemberSummary extends Equatable {
   final bool expiringSoon;
   final int pendingTransfers;
   final bool transferOpen;
+  final bool creditsOnly;
 
   MemberSummary withCredits(int? live) =>
       live == null || live == credits
@@ -171,6 +174,7 @@ class MemberSummary extends Equatable {
             expiringSoon: expiringSoon,
             pendingTransfers: pendingTransfers,
             transferOpen: transferOpen,
+            creditsOnly: creditsOnly,
           );
 
   List<CreditWarning> get warnings => [
@@ -191,6 +195,7 @@ class MemberSummary extends Equatable {
     expiringSoon,
     pendingTransfers,
     transferOpen,
+    creditsOnly,
   ];
 }
 

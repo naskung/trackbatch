@@ -53,6 +53,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You have no credits left. Private carriers can only be checked within the free daily quota until you top up.';
 
   @override
+  String get accountWarnEmptyCredits =>
+      'You have no credits left. Top up to keep checking private carriers here, or use “Open carrier website” for free.';
+
+  @override
   String accountWarnLow(String credits) {
     return 'Credits are running low: $credits numbers left.';
   }
@@ -500,6 +504,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get meteredSectionBody =>
       'Use “Open carrier website” on any item: the carrier\'s page opens with the number filled in, free. Or check here, a limited number per day, because tracking private carriers costs money per number.';
+
+  @override
+  String get meteredSectionBodyCredits =>
+      'Use “Open carrier website” on any item: the carrier\'s page opens with the number filled in, free. Or check here with member credits, 1 credit per number, because tracking private carriers costs money per number.';
 
   @override
   String meteredAvailableToday(int count) {

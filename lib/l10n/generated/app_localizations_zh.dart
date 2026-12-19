@@ -52,6 +52,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountWarnEmpty => '点数已用完。充值前只能在每日免费额度内查询私营快递。';
 
   @override
+  String get accountWarnEmptyCredits =>
+      '点数已用完。充值后可继续在本站查询民营快递，也可以免费点击“打开快递官网”。';
+
+  @override
   String accountWarnLow(String credits) {
     return '点数快用完了，只能再查 $credits 个单号。';
   }
@@ -483,6 +487,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get meteredSectionBody =>
       '在任一项目点击“打开快递官网”，会免费打开已填好单号的快递官网。也可以在本站查询，但每天数量有限，因为民营快递的查询服务按单号收费。';
+
+  @override
+  String get meteredSectionBodyCredits =>
+      '在任一项目点击“打开快递官网”，会免费打开已填好单号的快递官网。也可以使用会员点数在本站查询，每个单号 1 点，因为民营快递的查询服务按单号收费。';
 
   @override
   String meteredAvailableToday(int count) {

@@ -53,6 +53,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ';
 
   @override
+  String get accountWarnEmptyCredits =>
+      'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กขนส่งเอกชนในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี';
+
+  @override
   String accountWarnLow(String credits) {
     return 'เครดิตใกล้หมด เหลือเช็กได้อีก $credits เลข';
   }
@@ -492,6 +496,10 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get meteredSectionBody =>
       'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข';
+
+  @override
+  String get meteredSectionBodyCredits =>
+      'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข';
 
   @override
   String meteredAvailableToday(int count) {

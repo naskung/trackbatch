@@ -113,9 +113,26 @@ void main() {
     await tester.tap(inHeader(find.byType(AccountMenu)));
     await tester.pumpAndSettle();
     expect(find.text(l10n.accountWarnEmpty), findsOneWidget);
+    expect(find.text(l10n.accountWarnEmptyCredits), findsNothing);
     expect(find.text(l10n.accountMenuCheckable('0')), findsNothing);
     expect(find.text(l10n.accountMenuTransfer), findsNothing);
     expect(find.text(l10n.accountMenuPending('0')), findsNothing);
+  });
+
+  testWidgets('an empty account never mentions a free quota the site does '
+      'not give', (tester) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        const MemberSummary(credits: 0, creditsOnly: true),
+      ),
+      size: desktopSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.accountWarnEmptyCredits), findsOneWidget);
+    expect(find.text(l10n.accountWarnEmpty), findsNothing);
   });
 
   testWidgets('credits about to expire are named with their date', (
@@ -181,8 +198,12 @@ void main() {
           'expiringSoon': true,
           'pendingTransfers': 1,
           'transferOpen': true,
+          'creditsOnly': true,
         })!;
     expect(member.expiresOn, DateTime(2027, 1, 2));
+    expect(member.creditsOnly, isTrue);
+    expect(member.withCredits(0).creditsOnly, isTrue);
+    expect(MemberSummary.fromJson({'credits': 1})!.creditsOnly, isFalse);
     expect(member.warnings, [CreditWarning.low, CreditWarning.expiring]);
     expect(member.withCredits(0).warnings, [
       CreditWarning.empty,

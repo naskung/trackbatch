@@ -208,7 +208,12 @@ class _MeteredSection extends StatelessWidget {
         children: [
           Text(l10n.meteredSectionTitle(count), style: textTheme.titleSmall),
           const SizedBox(height: AppSpacing.xs),
-          Text(l10n.meteredSectionBody, style: textTheme.bodySmall),
+          Text(
+            quota != null && quota.noFreeMetered
+                ? l10n.meteredSectionBodyCredits
+                : l10n.meteredSectionBody,
+            style: textTheme.bodySmall,
+          ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.md,

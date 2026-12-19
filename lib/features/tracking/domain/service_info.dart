@@ -109,8 +109,9 @@ class QuotaInfo extends Equatable {
 
   bool get usingCredits => metered?.source == MeteredSource.credits;
 
-  bool get freeMeteredOff =>
-      metered != null && metered!.monthlyLimit == 0 && !usingCredits;
+  bool get noFreeMetered => metered != null && metered!.monthlyLimit == 0;
+
+  bool get freeMeteredOff => noFreeMetered && !usingCredits;
 
   @override
   List<Object?> get props => [

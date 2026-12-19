@@ -38,6 +38,10 @@
   "@accountWarnEmpty": {
     "description": "Warning in the header account menu when the member has no credits; same as the site's account.warn_empty."
   },
+  "accountWarnEmptyCredits": "เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กขนส่งเอกชนในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี",
+  "@accountWarnEmptyCredits": {
+    "description": "Warning in the header account menu when the member has no credits and the site has no free private-carrier quota; same as the site's account.warn_empty_credits."
+  },
   "accountWarnLow": "เครดิตใกล้หมด เหลือเช็กได้อีก {credits} เลข",
   "@accountWarnLow": {
     "description": "Warning when 20 or fewer credits are left; same as the site's account.warn_low.",
@@ -418,6 +422,10 @@
     }
   },
   "meteredSectionBody": "กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข",
+  "meteredSectionBodyCredits": "กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข",
+  "@meteredSectionBodyCredits": {
+    "description": "Private-carrier section text when the site has no free private-carrier quota and in-site checks need member credits."
+  },
   "meteredAvailableToday": "{count, plural, other{วันนี้เช็กในเว็บได้อีก {count} เลข}}",
   "@meteredAvailableToday": {
     "placeholders": {

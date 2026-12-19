@@ -251,6 +251,8 @@ void main() {
         await reveal(tester, find.text(l10n.meteredSectionTitle(4)));
         expect(find.text(l10n.meteredSectionTitle(4)), findsOneWidget);
         expect(find.text(l10n.meteredAvailableToday(3)), findsOneWidget);
+        expect(find.text(l10n.meteredSectionBody), findsOneWidget);
+        expect(find.text(l10n.meteredSectionBodyCredits), findsNothing);
         await tapVisible(tester, find.text(l10n.checkAllButton(2)));
         expect(repository.requests.single, const [
           TrackingKey(Carrier.thailandPost, 'EF000000001TH'),
@@ -434,6 +436,8 @@ void main() {
       ], l10n.pickFilesButton);
 
       await reveal(tester, find.text(l10n.meteredCreditsOnly));
+      expect(find.text(l10n.meteredSectionBodyCredits), findsOneWidget);
+      expect(find.text(l10n.meteredSectionBody), findsNothing);
       expect(find.text(l10n.meteredUsedUp), findsNothing);
       expect(find.text(l10n.checkMeteredButton(4)), findsNothing);
       await tapVisible(tester, find.text(l10n.meteredSignInButton));

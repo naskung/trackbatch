@@ -886,6 +886,7 @@ try {
       assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
       await visitor.overridePermissions(members.base, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
       await account.bringToFront();
+      await account.$eval(".member-panel [data-copy]", (node) => node.scrollIntoView({ block: "center" }));
       await account.click(".member-panel [data-copy]");
       await account.waitForFunction(() => document.querySelector(".member-panel [data-copy]")?.classList.contains("is-done"), { timeout: 5000 });
       const copied = await account.evaluate(() => navigator.clipboard.readText());
