@@ -30,56 +30,29 @@ function send(response, status, payload) {
 
 export const stripeWebhookSecret = "whsec_e2e_mock";
 
-const mockGpt = `(function () {
-  var tag = window.googletag || { cmd: [] };
-  var queued = tag.cmd || [];
-  var slots = [];
-  var listeners = [];
-  var pubads = {
-    setPrivacySettings: function (settings) {
-      window.e2eNonPersonalized = Boolean(settings && settings.nonPersonalizedAds);
-      return pubads;
-    },
-    addEventListener: function (name, listener) {
-      if (name === "slotRenderEnded") {
-        listeners.push(listener);
+const mockAdSense = `(function () {
+  var queued = window.adsbygoogle || [];
+  window.e2eNonPersonalized = queued.requestNonPersonalizedAds === 1;
+  function fill() {
+    Array.prototype.forEach.call(document.querySelectorAll("ins.adsbygoogle:not([data-adsbygoogle-status])"), function (ins) {
+      ins.setAttribute("data-adsbygoogle-status", "done");
+      var slot = ins.getAttribute("data-ad-slot");
+      if (/^9+$/.test(slot)) {
+        setTimeout(function () { ins.setAttribute("data-ad-status", "unfilled"); }, 50);
+        return;
       }
-      return pubads;
-    },
-    collapseEmptyDivs: function () { return pubads; },
-    enableLazyLoad: function () { return pubads; },
-  };
-  tag.pubads = function () { return pubads; };
-  tag.defineSlot = function (unit, sizes, id) {
-    var slot = { unit: unit, sizes: sizes, id: id };
-    slot.addService = function () { return slot; };
-    slot.defineSizeMapping = function () { return slot; };
-    slots.push(slot);
-    return slot;
-  };
-  tag.enableServices = function () {};
-  tag.display = function (id) {
-    var slot = slots.filter(function (item) { return item.id === id; })[0];
-    var empty = /empty/.test(slot.unit);
-    if (!empty) {
-      var box = document.getElementById(id);
-      box.textContent = "E2E Google ad " + slot.sizes[0].join("x");
-      box.style.background = "#fde68a";
-      box.style.width = slot.sizes[0][0] + "px";
-      box.style.height = slot.sizes[0][1] + "px";
-    }
-    setTimeout(function () {
-      listeners.forEach(function (listener) { listener({ slot: slot, isEmpty: empty }); });
-    }, 50);
-  };
-  tag.cmd = { push: function (fn) { fn(); } };
-  window.googletag = tag;
-  queued.forEach(function (fn) { fn(); });
+      ins.textContent = "E2E Google ad " + slot;
+      ins.style.background = "#fde68a";
+      ins.setAttribute("data-ad-status", "filled");
+    });
+  }
+  window.adsbygoogle = { push: fill, requestNonPersonalizedAds: queued.requestNonPersonalizedAds, loaded: true };
+  fill();
 })();
 `;
 
 export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } = {}) {
-  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [], googleTokens: 0, stripeSessions: [], stripeWebhooks: [], gpt: [] };
+  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [], googleTokens: 0, stripeSessions: [], stripeWebhooks: [], adsense: [] };
   const googleCodes = new Map();
   const stripeSessions = new Map();
   const flashKey = 100235;
@@ -103,10 +76,10 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
     const body = parseJson(raw);
     const self = `http://127.0.0.1:${server.address().port}`;
 
-    if (url.pathname === "/gpt.js") {
-      calls.gpt.push({ url: request.url, referer: request.headers.referer ?? "" });
+    if (url.pathname === "/adsbygoogle.js") {
+      calls.adsense.push({ url: request.url, referer: request.headers.referer ?? "" });
       response.writeHead(200, { "Content-Type": "text/javascript", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
-      return response.end(mockGpt);
+      return response.end(mockAdSense);
     }
     if (url.pathname === "/google/auth") {
       const q = url.searchParams;

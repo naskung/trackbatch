@@ -540,17 +540,30 @@ $ curl https://track-batch.com/track/
 - ก่อนขึ้น: `fvm flutter analyze` No issues found, `fvm flutter test` All tests passed (241 ผ่าน ข้าม 2), E2E 21/21 passed
 - หลังขึ้น: `https://track-batch.com/track/` และ `/api/meta` ได้ 200
 
-## ผลการทดสอบล่าสุด (2026-12-11)
+## 40. ช่องโฆษณาหลายตำแหน่งในแอป และเลิกใช้กรอบโฆษณา Google (2026-12-19 22:50)
+
+- คู่กับข้อ 38 ของ `../api-trackbatch/docs/WORK_LOG.md` (เจ้าของเว็บขอพื้นที่โฆษณาไม่จำกัด ลากวางในหลังบ้าน หมุนสไลด์อัตโนมัติ)
+- `site_info.dart`: `SiteInfo.zones` (`Map<AdZone, ZoneInfo>`) แทน `sponsor`/`googleAd` ลบ `GoogleAdInfo`, `AdBoxSize` รับเฉพาะชื่อช่องที่รู้จัก `close` ที่เป็น a–z และป้ายที่มีรูป `/media/sponsor/` ช่องว่างถูกทิ้งยกเว้น `right`
+- `ad_zone_box.dart` (แทน `sponsor_box.dart` และ `google_ad_box.dart`): `AdZoneBox` หมุนทุก 7 วินาทีด้วย `Timer.periodic` หยุดเมื่อชี้เมาส์หรือโฟกัส ไม่หมุนเมื่อ `MediaQuery.disableAnimationsOf` จุดเป็นปุ่มพร้อม tooltip/semantics `adShowSlide` (เพิ่มใน ARB ทั้ง 3 ภาษา)
+- `track_page.dart`: วาง `top` บนสุด `middle` ใต้ช่องพิมพ์เลข `left`/`right` ลอยด้านข้างเมื่อจอ ≥ 1544 ไม่อย่างนั้นอยู่ก่อน `bottom` เหนือ footer `corner` เหนือปุ่มแชท ปิดช่องผ่าน `SitePreferences.closeAd(key)` เมื่อมีมุมขวาล่าง แถบขวาไม่สูงขั้นต่ำและรูปสูงไม่เกินความสูงจอ − 580 จอสูง < 800 ย้ายแถบขวาลงท้ายเนื้อหา (ตรงกับ `.has-corner` ของ CSS)
+- ลบ `AdFrames` (`HtmlElementView` iframe, `postMessage`) ออกจาก `lib/core/browser` และ fakes
+- เทสต์: `site_info_test` (อ่าน `zones` และกรองช่อง/ป้ายที่ไม่ปลอดภัย), `site_chrome_test` (ทุกช่องอยู่ถูกที่บนมือถือ เดสก์ท็อป จอกว้าง มุมอยู่เหนือปุ่มแชทและหายตอนเปิดแชท แถบขวาไม่ทับมุม หมุน 7 วินาที กดจุด semantics ของจุด ไม่หมุนเมื่อลดการเคลื่อนไหว จอเตี้ยย้ายแถบขวา ปิดทีละช่อง) ลบเทสต์กรอบ Google
+- E2E: mock `adsbygoogle.js` แทน mock GPT ลบ `assertAdFrameRequests` `assertPrivacy` ตรวจ `adsbygoogle` ด้วย selector ของพื้นที่ว่างเป็น `.ad-zone-right .sponsor-empty` สถานการณ์ใหม่ "ad zones" (ลากวางจริงด้วยเมาส์ หมุนสไลด์ AdSense รอความยินยอม แอปไม่มี Google ปิดช่องตามไปทุกหน้า) แทนสถานการณ์กรอบ Google เดิม
+- ผล: `fvm flutter analyze` No issues found!, `fvm flutter test` +241 ~2 All tests passed!, `fvm dart format --output=none --set-exit-if-changed lib test` 137 files (0 changed), `fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none` ✓ Built build/web, `node run.mjs` 21/21 scenarios passed (ข้ามบิลจริง)
+- ปัญหา: `flutter` ใน PATH เป็น 3.29 (pubspec ต้อง ≥ 3.35) ใช้ `.fvm/flutter_sdk/bin/flutter`, เทสต์ช่องกลางบนมือถือหา `TextField` ไม่เจอหลังเลื่อน (อยู่นอกจอ) ใช้ `find.byType(TypedNumberBar, skipOffstage: false)`, เทสต์นับกล่องหลังเลื่อนลงได้ 4 เพราะช่องบนถูก sliver ทิ้งไปแล้ว จึงตรวจช่องที่ยังเห็นแทน
+- ยังไม่ขึ้นเว็บจริง
+
+## ผลการทดสอบล่าสุด (2026-12-19)
 
 ```text
 $ fvm flutter analyze
 No issues found!
 
 $ fvm flutter test
-+208 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++241 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ fvm dart format --output=none --set-exit-if-changed lib test
-Formatted 130 files (0 changed)
+Formatted 137 files (0 changed)
 
 $ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 ✓ Built build/web
@@ -575,7 +588,7 @@ PASS cookie consent: decline keeps the language for the session only, accept rem
 PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
 PASS members: Google sign-in, PromptPay top-up, credits in /track/, back office grant and chat
 PASS the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor
-PASS Google ads on /track/ load in their own frame after consent, sit above the chat, close everywhere and never see bill data
+PASS ad zones: staff drag banners and Google units onto the board; banners rotate on site pages and in the app; Google waits for consent and never reaches /track/
 PASS typed numbers are looked up without a bill; recipient names show, search and export, and never leave the browser
 SKIP real bill (set TRACKBATCH_REAL_BILL to the PDF path)
 21/21 scenarios passed
@@ -588,7 +601,7 @@ Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได�
 ## งานค้าง
 
 - ดูหน้าตา `/track/` เทียบกับหน้าแรกบน Safari และ Firefox (ภาพหน้าจอรอบนี้ใช้ Chrome)
-- ทดสอบโฆษณา Google ใน `/track/` กับ Ad Manager จริงเมื่อตั้ง `ADS_ENABLED=true` (ดูว่าโฆษณาขึ้นในกรอบ คลิกแล้วเปิดแท็บใหม่ และช่องว่างซ่อนเอง) ถ้าต้องการแยกสคริปต์โฆษณาออกจาก origin ของแอปเด็ดขาด ต้องเสิร์ฟ `/ads/frame` จากโดเมนย่อยอื่น
+- `/track/` ไม่มีโฆษณา Google แล้ว (ข้อ 40) ถ้าจะลองหมุนป้ายจริง ให้อัปโหลดป้ายอย่างน้อย 2 ป้ายแล้วลากไปช่องเดียวกันในแท็บ "เช็กพัสดุ" หรือ "ทุกหน้า"
 - ทดสอบเข้าสู่ระบบด้วย Google จริงและ Stripe test mode จริง (E2E ใช้ mock) เมื่อเจ้าของเว็บตั้งค่า `GOOGLE_*` และ `STRIPE_*`
 
 - ทดสอบกับบริการติดตามจริงเมื่อได้คีย์ (ตอนนี้ทดสอบกับ mock เท่านั้น) และตรวจว่าข้อความเหตุการณ์จริงแสดงผลดีทั้งสามภาษา

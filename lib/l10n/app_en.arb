@@ -54,6 +54,7 @@
   "sponsorEmptyTitle": "Advertise here",
   "sponsorEmptyBody": "Want to advertise with us? Contact support.",
   "sponsorCall": "Call {phone}",
+  "adShowSlide": "Show ad {n}",
   "dropZoneTitle": "Drop PDF or Excel bills, or photos of bills, here",
   "dropZoneSubtitle": "Pick several files at once. Supports .pdf, .xlsx and .jpg, .png, .webp photos",
   "dropZoneActive": "Release to add the files",

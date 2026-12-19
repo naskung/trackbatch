@@ -10,6 +10,11 @@ abstract final class SiteLayout {
   static const compactWidth = 640.0;
   static const railWidth = 1544.0;
   static const railBoxWidth = 180.0;
+  static const rowAdWidth = 970.0;
+  static const inlineAdWidth = 728.0;
+  static const cornerAdWidth = 318.0;
+  static const railBesideCornerHeight = 800.0;
+  static const railCornerSpace = 580.0;
   static const headerCtaWidth = 820.0;
   static const compactHeaderWithAccountWidth = 720.0;
   static const brandMinWidth = 96.0;

@@ -424,6 +424,12 @@ abstract class AppLocalizations {
   /// **'โทร {phone}'**
   String sponsorCall(String phone);
 
+  /// No description provided for @adShowSlide.
+  ///
+  /// In th, this message translates to:
+  /// **'ดูโฆษณาที่ {n}'**
+  String adShowSlide(int n);
+
   /// No description provided for @dropZoneTitle.
   ///
   /// In th, this message translates to:

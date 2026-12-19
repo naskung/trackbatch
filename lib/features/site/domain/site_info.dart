@@ -71,62 +71,56 @@ class SponsorInfo extends Equatable {
   List<Object?> get props => [title, link, image];
 }
 
-class AdBoxSize extends Equatable {
-  const AdBoxSize(this.width, this.height);
+enum AdZone {
+  top,
+  left,
+  right,
+  middle,
+  bottom,
+  corner;
 
-  static AdBoxSize? parse(Object? text) {
-    final match = RegExp(r'^(\d{1,4})x(\d{1,4})$').firstMatch(_text(text));
-    if (match == null) {
-      return null;
+  static AdZone? fromCode(String code) {
+    for (final zone in values) {
+      if (zone.name == code) {
+        return zone;
+      }
     }
-    final width = int.parse(match.group(1)!);
-    final height = int.parse(match.group(2)!);
-    return width > 0 && height > 0 ? AdBoxSize(width, height) : null;
+    return null;
   }
-
-  final int width;
-  final int height;
-
-  String get text => '${width}x$height';
-
-  @override
-  List<Object?> get props => [width, height];
 }
 
-class GoogleAdInfo extends Equatable {
-  const GoogleAdInfo({
-    required this.frame,
-    required this.desktop,
-    required this.mobile,
-  });
+class ZoneInfo extends Equatable {
+  const ZoneInfo({required this.close, this.items = const []});
 
-  static const framePath = '/ads/frame';
-  static const desktopWidth = 768.0;
+  static final _closeKey = RegExp(r'^[a-z]{1,16}$');
 
-  static GoogleAdInfo? fromJson(Object? json) {
+  static ZoneInfo? fromJson(Object? json) {
     if (json is! Map<String, Object?>) {
       return null;
     }
-    final desktop = AdBoxSize.parse(json['desktop']);
-    final mobile = AdBoxSize.parse(json['mobile']);
-    if (json['frame'] != framePath || desktop == null || mobile == null) {
+    final close = _text(json['close']);
+    final items = json['items'];
+    if (!_closeKey.hasMatch(close)) {
       return null;
     }
-    return GoogleAdInfo(frame: framePath, desktop: desktop, mobile: mobile);
+    return ZoneInfo(
+      close: close,
+      items: [
+        if (items is List)
+          for (final item in items)
+            if (item is Map<String, Object?>)
+              if (SponsorInfo.fromJson(item) case final ad when ad.hasAd) ad,
+      ],
+    );
   }
 
-  final String frame;
-  final AdBoxSize desktop;
-  final AdBoxSize mobile;
+  final String close;
+  final List<SponsorInfo> items;
 
-  AdBoxSize sizeFor(double screenWidth) =>
-      screenWidth >= desktopWidth ? desktop : mobile;
-
-  Uri source(AdBoxSize size) =>
-      Uri(path: frame, queryParameters: {'size': size.text});
+  bool get isEmpty => items.isEmpty;
 
   @override
-  List<Object?> get props => [frame, desktop, mobile];
+  List<Object?> get props => [close, items];
 }
 
 enum CreditWarning { empty, low, expiring }
@@ -209,8 +203,7 @@ class SiteInfo extends Equatable {
     this.support,
     this.chatEnabled = false,
     this.chatActive = false,
-    this.sponsor,
-    this.googleAd,
+    this.zones = const {},
   });
 
   factory SiteInfo.fromJson(Object? json) {
@@ -219,7 +212,7 @@ class SiteInfo extends Equatable {
     }
     final support = json['support'];
     final chat = json['chat'];
-    final sponsor = json['sponsor'];
+    final zones = json['zones'];
     return SiteInfo(
       adsEnabled: json['adsEnabled'] == true,
       membersEnabled: json['membersEnabled'] == true,
@@ -234,11 +227,13 @@ class SiteInfo extends Equatable {
               : null,
       chatEnabled: chat is Map<String, Object?>,
       chatActive: chat is Map<String, Object?> && chat['active'] == true,
-      sponsor:
-          sponsor is Map<String, Object?>
-              ? SponsorInfo.fromJson(sponsor)
-              : null,
-      googleAd: GoogleAdInfo.fromJson(json['googleAd']),
+      zones: {
+        if (zones is Map<String, Object?>)
+          for (final MapEntry(:key, :value) in zones.entries)
+            if (AdZone.fromCode(key) case final zone?)
+              if (ZoneInfo.fromJson(value) case final info?)
+                if (!info.isEmpty || zone == AdZone.right) zone: info,
+      },
     );
   }
 
@@ -249,8 +244,7 @@ class SiteInfo extends Equatable {
   final SupportInfo? support;
   final bool chatEnabled;
   final bool chatActive;
-  final SponsorInfo? sponsor;
-  final GoogleAdInfo? googleAd;
+  final Map<AdZone, ZoneInfo> zones;
 
   @override
   List<Object?> get props => [
@@ -261,7 +255,6 @@ class SiteInfo extends Equatable {
     support,
     chatEnabled,
     chatActive,
-    sponsor,
-    googleAd,
+    zones,
   ];
 }

@@ -42,13 +42,12 @@ import 'package:trackbatch/features/results/widgets/summary_strip.dart';
 import 'package:trackbatch/features/site/bloc/chat_cubit.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
 import 'package:trackbatch/features/site/widgets/account_menu.dart';
+import 'package:trackbatch/features/site/widgets/ad_zone_box.dart';
 import 'package:trackbatch/features/site/widgets/chat_dock.dart';
 import 'package:trackbatch/features/site/widgets/consent_bar.dart';
-import 'package:trackbatch/features/site/widgets/google_ad_box.dart';
 import 'package:trackbatch/features/site/widgets/site_footer.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/site/widgets/site_layout.dart';
-import 'package:trackbatch/features/site/widgets/sponsor_box.dart';
 import 'package:trackbatch/features/tracking/bloc/service_info_cubit.dart';
 import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
@@ -73,10 +72,7 @@ class _TrackPageState extends State<TrackPage> {
   AppLifecycleListener? _lifecycle;
   final _scroll = ScrollController();
   ConsentChoice? _consent;
-  bool _sponsorClosed = false;
-  bool _googleAdClosed = false;
-  bool _googleAdEmpty = false;
-  StreamSubscription<AdFrameState>? _adFrames;
+  final _closedAds = <String>{};
 
   BrowserServices get _services => context.read<BrowserServices>();
 
@@ -91,11 +87,6 @@ class _TrackPageState extends State<TrackPage> {
     final service = context.read<ServiceInfoCubit>();
     final chat = context.read<ChatCubit>();
     _consent = _services.sitePreferences.consent();
-    _adFrames = _services.adFrames.states.listen((state) {
-      if (state == AdFrameState.empty && mounted) {
-        setState(() => _googleAdEmpty = true);
-      }
-    });
     void startChat(ServiceInfoState state) {
       final site = state.info?.site;
       if (site != null && site.chatEnabled) {
@@ -123,7 +114,6 @@ class _TrackPageState extends State<TrackPage> {
   void dispose() {
     _drops?.cancel();
     _serviceInfo?.cancel();
-    _adFrames?.cancel();
     _lifecycle?.dispose();
     _scroll.dispose();
     super.dispose();
@@ -135,34 +125,9 @@ class _TrackPageState extends State<TrackPage> {
     setState(() => _consent = choice);
   }
 
-  void _closeSponsor() {
-    _services.sitePreferences.closeSponsor();
-    setState(() => _sponsorClosed = true);
-  }
-
-  void _closeGoogleAd() {
-    _services.sitePreferences.closeGoogleAd();
-    setState(() => _googleAdClosed = true);
-  }
-
-  Widget? _googleAdBox(GoogleAdInfo? ad) {
-    if (ad == null ||
-        _googleAdClosed ||
-        _googleAdEmpty ||
-        _consent != ConsentChoice.accepted) {
-      return null;
-    }
-    final size = ad.sizeFor(MediaQuery.sizeOf(context).width);
-    return GoogleAdBox(
-      size: size,
-      frame: _services.adFrames.frame(
-        source: ad.source(size),
-        width: size.width,
-        height: size.height,
-        title: context.l10n.adLabel,
-      ),
-      onClose: _closeGoogleAd,
-    );
+  void _closeAd(ZoneInfo zone) {
+    _services.sitePreferences.closeAd(zone.close);
+    setState(() => _closedAds.add(zone.close));
   }
 
   void _openOutside(Uri url) => _services.linkOpener.openInNewTab(url);
@@ -510,20 +475,56 @@ class _TrackPageState extends State<TrackPage> {
     final liveCredits = context.select<TrackingCheckBloc, int?>(
       (bloc) => bloc.state.quota?.account?.credits,
     );
-    final sponsor = _sponsorClosed ? null : site.sponsor;
     final compact = SiteLayout.isCompact(context);
-    final rail = sponsor != null && SiteLayout.hasRail(context);
+    final rails = SiteLayout.hasRail(context);
     final chatEnabled = context.select<ChatCubit, bool>(
       (cubit) => cubit.state.enabled,
     );
-    Widget sponsorBox({required bool tall}) => SponsorBox(
-      sponsor: sponsor!,
-      support: site.support,
-      tall: tall,
-      onOpen: _openOutside,
-      onClose: _closeSponsor,
-      onChat: chatEnabled ? context.read<ChatCubit>().openPanel : null,
+    Widget? zoneBox(
+      AdZone zone, {
+      bool tall = false,
+      bool raised = false,
+      double maxImageHeight = double.infinity,
+    }) {
+      final info = site.zones[zone];
+      if (info == null || _closedAds.contains(info.close)) {
+        return null;
+      }
+      return AdZoneBox(
+        key: ValueKey(zone),
+        zone: info,
+        support: site.support,
+        tall: tall,
+        raised: raised,
+        maxImageHeight: maxImageHeight,
+        onOpen: _openOutside,
+        onClose: () => _closeAd(info),
+        onChat: chatEnabled ? context.read<ChatCubit>().openPanel : null,
+      );
+    }
+
+    final corner = zoneBox(
+      AdZone.corner,
+      raised: true,
+      maxImageHeight: compact ? 100 : 250,
     );
+    final height = MediaQuery.sizeOf(context).height;
+    final rightBesideCorner = corner != null;
+    final rightRails =
+        rails &&
+        (!rightBesideCorner || height >= SiteLayout.railBesideCornerHeight);
+    final leftRail = rails ? zoneBox(AdZone.left, tall: true) : null;
+    final rightRail =
+        rightRails
+            ? zoneBox(
+              AdZone.right,
+              tall: !rightBesideCorner,
+              maxImageHeight:
+                  rightBesideCorner
+                      ? height - SiteLayout.railCornerSpace
+                      : double.infinity,
+            )
+            : null;
     final body = BlocListener<ExportCubit, ExportState>(
       listener: (context, state) {
         final l10n = context.l10n;
@@ -551,8 +552,14 @@ class _TrackPageState extends State<TrackPage> {
         onCheckInSite: _checkInSite,
         onOpenAccount: _openAccount,
         onTyped: _lookUpTyped,
-        inlineSponsor:
-            sponsor != null && !rail ? sponsorBox(tall: false) : null,
+        topAd: zoneBox(AdZone.top),
+        middleAd: zoneBox(AdZone.middle),
+        footerAds:
+            [
+              if (!rails) zoneBox(AdZone.left),
+              if (!rightRails) zoneBox(AdZone.right),
+              zoneBox(AdZone.bottom),
+            ].nonNulls.toList(),
         footer: SiteFooter(
           support: site.support,
           stats: widget.presence,
@@ -580,12 +587,19 @@ class _TrackPageState extends State<TrackPage> {
             child: Stack(
               children: [
                 Positioned.fill(child: body),
-                if (rail)
+                if (leftRail != null)
+                  Positioned(
+                    top: 32,
+                    left: 24,
+                    width: SiteLayout.railBoxWidth,
+                    child: leftRail,
+                  ),
+                if (rightRail != null)
                   Positioned(
                     top: 32,
                     right: 24,
                     width: SiteLayout.railBoxWidth,
-                    child: sponsorBox(tall: true),
+                    child: rightRail,
                   ),
                 Positioned(
                   top: 0,
@@ -594,7 +608,16 @@ class _TrackPageState extends State<TrackPage> {
                   left: compact ? 12 : null,
                   child: ChatDock(
                     support: site.support,
-                    ad: _googleAdBox(site.googleAd),
+                    ad:
+                        corner == null
+                            ? null
+                            : SizedBox(
+                              width:
+                                  compact
+                                      ? double.infinity
+                                      : SiteLayout.cornerAdWidth,
+                              child: corner,
+                            ),
                   ),
                 ),
               ],
@@ -619,7 +642,9 @@ class _TrackBody extends StatelessWidget {
     required this.maxFileMb,
     required this.scrollController,
     required this.footer,
-    this.inlineSponsor,
+    this.topAd,
+    this.middleAd,
+    this.footerAds = const [],
     required this.onPick,
     required this.onTakePhoto,
     required this.onClear,
@@ -635,7 +660,9 @@ class _TrackBody extends StatelessWidget {
   final int maxFileMb;
   final ScrollController scrollController;
   final Widget footer;
-  final Widget? inlineSponsor;
+  final Widget? topAd;
+  final Widget? middleAd;
+  final List<Widget> footerAds;
   final VoidCallback onPick;
   final VoidCallback onTakePhoto;
   final VoidCallback onClear;
@@ -707,8 +734,18 @@ class _TrackBody extends StatelessWidget {
         final desktop = constraints.maxWidth >= AppBreakpoints.desktop;
         final side = SiteLayout.sideOf(constraints.maxWidth);
         final padding = EdgeInsets.symmetric(horizontal: side);
+        Widget zoneRow(Widget ad, double width) => Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width),
+            child: ad,
+          ),
+        );
         final header = <Widget>[
           const SizedBox(height: AppSpacing.lg),
+          if (topAd case final ad?) ...[
+            zoneRow(ad, SiteLayout.rowAdWidth),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           ServiceBanner(
             state: service,
             unavailableCarriers: unavailable,
@@ -735,6 +772,10 @@ class _TrackBody extends StatelessWidget {
                   const ImportNoticesDismissed(),
                 ),
           ),
+          if (middleAd case final ad?) ...[
+            const SizedBox(height: AppSpacing.xl),
+            zoneRow(ad, SiteLayout.rowAdWidth),
+          ],
           if (imports.sources.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
             Text(
@@ -939,15 +980,15 @@ class _TrackBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpacing.xxl * 2),
-                  if (inlineSponsor case final sponsor?)
+                  for (final ad in footerAds)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-                      child: Center(
-                        child: SizedBox(
-                          width: math.min(728, constraints.maxWidth - 40),
-                          child: sponsor,
-                        ),
+                      padding: EdgeInsets.fromLTRB(
+                        side,
+                        0,
+                        side,
+                        AppSpacing.xxl,
                       ),
+                      child: zoneRow(ad, SiteLayout.inlineAdWidth),
                     ),
                   const Spacer(),
                   footer,

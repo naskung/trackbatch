@@ -201,6 +201,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String adShowSlide(int n) {
+    return '查看第 $n 个广告';
+  }
+
+  @override
   String get dropZoneTitle => '把 PDF、Excel 账单或账单照片拖到这里';
 
   @override

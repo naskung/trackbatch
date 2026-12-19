@@ -54,6 +54,7 @@
   "sponsorEmptyTitle": "广告位招租",
   "sponsorEmptyBody": "想在这里投放广告？请联系客服。",
   "sponsorCall": "电话 {phone}",
+  "adShowSlide": "查看第 {n} 个广告",
   "dropZoneTitle": "把 PDF、Excel 账单或账单照片拖到这里",
   "dropZoneSubtitle": "可一次选择多个文件，支持 .pdf、.xlsx 以及 .jpg、.png、.webp 图片",
   "dropZoneActive": "松开即可添加文件",

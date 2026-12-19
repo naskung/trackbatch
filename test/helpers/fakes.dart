@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
@@ -359,8 +358,7 @@ class MemoryLanguagePreference implements LanguagePreference {
 
 class MemorySitePreferences implements SitePreferences {
   ConsentChoice? choice = ConsentChoice.declined;
-  int sponsorClosed = 0;
-  int googleAdClosed = 0;
+  final List<String> closedAds = [];
 
   @override
   ConsentChoice? consent() => choice;
@@ -369,36 +367,7 @@ class MemorySitePreferences implements SitePreferences {
   void saveConsent(ConsentChoice choice) => this.choice = choice;
 
   @override
-  void closeSponsor() => sponsorClosed++;
-
-  @override
-  void closeGoogleAd() => googleAdClosed++;
-}
-
-class FakeAdFrames implements AdFrames {
-  final _states = StreamController<AdFrameState>.broadcast();
-  final List<Uri> loaded = [];
-
-  void report(AdFrameState state) => _states.add(state);
-
-  @override
-  Stream<AdFrameState> get states => _states.stream;
-
-  @override
-  Widget frame({
-    required Uri source,
-    required int width,
-    required int height,
-    required String title,
-  }) {
-    loaded.add(source);
-    return SizedBox(
-      key: ValueKey('ad-frame:$source'),
-      width: width.toDouble(),
-      height: height.toDouble(),
-      child: Semantics(label: title, child: const SizedBox.expand()),
-    );
-  }
+  void closeAd(String key) => closedAds.add(key);
 }
 
 class FakeBrowser {
@@ -408,7 +377,6 @@ class FakeBrowser {
   final links = FakeLinkOpener();
   final language = MemoryLanguagePreference();
   final site = MemorySitePreferences();
-  final ads = FakeAdFrames();
 
   BrowserServices get services => BrowserServices(
     filePicker: picker,
@@ -417,6 +385,5 @@ class FakeBrowser {
     linkOpener: links,
     languagePreference: language,
     sitePreferences: site,
-    adFrames: ads,
   );
 }

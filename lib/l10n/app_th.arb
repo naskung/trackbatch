@@ -165,6 +165,14 @@
       }
     }
   },
+  "adShowSlide": "ดูโฆษณาที่ {n}",
+  "@adShowSlide": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "dropZoneTitle": "ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่",
   "dropZoneSubtitle": "เลือกได้หลายไฟล์พร้อมกัน รองรับ .pdf .xlsx และรูป .jpg .png .webp",
   "dropZoneActive": "ปล่อยไฟล์เพื่อเพิ่ม",

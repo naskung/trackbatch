@@ -203,6 +203,11 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String adShowSlide(int n) {
+    return 'ดูโฆษณาที่ $n';
+  }
+
+  @override
   String get dropZoneTitle => 'ลากไฟล์บิล PDF, Excel หรือรูปถ่ายบิลมาวางที่นี่';
 
   @override

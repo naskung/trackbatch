@@ -4,16 +4,16 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
+import 'package:trackbatch/features/bill_import/widgets/typed_number_bar.dart';
 import 'package:trackbatch/features/presence/data/presence_reporter.dart';
 import 'package:trackbatch/features/site/domain/chat_message.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/ad_zone_box.dart';
 import 'package:trackbatch/features/site/widgets/chat_dock.dart';
 import 'package:trackbatch/features/site/widgets/consent_bar.dart';
-import 'package:trackbatch/features/site/widgets/google_ad_box.dart';
 import 'package:trackbatch/features/site/widgets/site_footer.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/site/widgets/site_layout.dart';
-import 'package:trackbatch/features/site/widgets/sponsor_box.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
 
@@ -35,11 +35,12 @@ final adSponsor = SponsorInfo(
   image: '/media/sponsor/ad-1.png',
 );
 
-const googleAd = GoogleAdInfo(
-  frame: GoogleAdInfo.framePath,
-  desktop: AdBoxSize(300, 250),
-  mobile: AdBoxSize(320, 50),
-);
+final rightZone = ZoneInfo(close: 'sponsor', items: [adSponsor]);
+
+SponsorInfo banner(String title) =>
+    SponsorInfo(title: title, image: '/media/sponsor/$title');
+
+Finder zoneBox(AdZone zone) => find.byKey(ValueKey(zone));
 
 FakeTrackingRepository repositoryWith(SiteInfo site) => FakeTrackingRepository(
   info: ServiceInfo(
@@ -443,7 +444,7 @@ void main() {
       tester,
       browser: browser,
       repository: repositoryWith(
-        SiteInfo(chatEnabled: true, sponsor: adSponsor),
+        SiteInfo(chatEnabled: true, zones: {AdZone.right: rightZone}),
       ),
       chatRepository: FakeChatRepository(),
       size: wideSize,
@@ -467,7 +468,7 @@ void main() {
 
     tester.semantics.tap(find.semantics.byLabel(l10n.adClose));
     await tester.pumpAndSettle();
-    expect(browser.site.sponsorClosed, 1);
+    expect(browser.site.closedAds, ['sponsor']);
 
     tester.semantics.tap(find.semantics.byLabel(l10n.appTitle).first);
     await tester.pumpAndSettle();
@@ -486,28 +487,28 @@ void main() {
         SiteInfo(
           support: support,
           chatEnabled: true,
-          sponsor: const SponsorInfo(),
+          zones: const {AdZone.right: ZoneInfo(close: 'sponsor')},
         ),
       ),
       chatRepository: FakeChatRepository(),
     );
 
     await reveal(tester, find.text(l10n.sponsorEmptyTitle));
-    expect(within(SponsorBox, find.text(l10n.adLabel.toUpperCase())), findsOne);
+    expect(within(AdZoneBox, find.text(l10n.adLabel.toUpperCase())), findsOne);
     await tapVisible(
       tester,
-      within(SponsorBox, find.text(l10n.sponsorCall('02-000-0000'))),
+      within(AdZoneBox, find.text(l10n.sponsorCall('02-000-0000'))),
     );
     expect(browser.links.opened, [Uri.parse('tel:020000000')]);
 
-    await tapVisible(tester, within(SponsorBox, find.text(l10n.chatOpen)));
+    await tapVisible(tester, within(AdZoneBox, find.text(l10n.chatOpen)));
     expect(within(ChatDock, find.text(l10n.chatTitle)), findsOneWidget);
     await tester.tap(within(ChatDock, find.byTooltip(l10n.chatClose)));
     await tester.pumpAndSettle();
 
-    await tapVisible(tester, within(SponsorBox, find.byTooltip(l10n.adClose)));
-    expect(browser.site.sponsorClosed, 1);
-    expect(find.byType(SponsorBox), findsNothing);
+    await tapVisible(tester, within(AdZoneBox, find.byTooltip(l10n.adClose)));
+    expect(browser.site.closedAds, ['sponsor']);
+    expect(find.byType(AdZoneBox), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -521,20 +522,20 @@ void main() {
       await pumpTrackApp(
         tester,
         browser: browser,
-        repository: repositoryWith(SiteInfo(sponsor: adSponsor)),
+        repository: repositoryWith(SiteInfo(zones: {AdZone.right: rightZone})),
         size: size,
       );
 
       if (!rail) {
-        await reveal(tester, find.byType(SponsorBox));
+        await reveal(tester, find.byType(AdZoneBox));
       }
-      expect(find.byType(SponsorBox), findsOneWidget);
+      expect(find.byType(AdZoneBox), findsOneWidget);
       expect(
-        within(CustomScrollView, find.byType(SponsorBox)),
+        within(CustomScrollView, find.byType(AdZoneBox)),
         rail ? findsNothing : findsOneWidget,
       );
       if (rail) {
-        final box = tester.getRect(find.byType(SponsorBox));
+        final box = tester.getRect(find.byType(AdZoneBox));
         expect(box.left, greaterThanOrEqualTo(wideSize.width - 24 - 180));
         final content = tester.getRect(find.text(l10n.dropZoneTitle).first);
         expect(content.right, lessThan(box.left));
@@ -553,163 +554,231 @@ void main() {
     });
   }
 
-  for (final (label, size, frameSize) in [
-    ('mobile', mobileSize, '320x50'),
-    ('desktop', desktopSize, '300x250'),
+  final everyZone = {
+    for (final zone in AdZone.values)
+      zone: ZoneInfo(
+        close: zone == AdZone.corner ? 'ad' : zone.name,
+        items: [banner('zone-${zone.name}')],
+      ),
+  };
+
+  for (final (label, size) in [
+    ('mobile', mobileSize),
+    ('desktop', desktopSize),
+    ('a wide screen', wideSize),
   ]) {
-    testWidgets(
-      'the Google ad waits for consent and sits above the chat on $label',
-      (tester) async {
-        final browser = FakeBrowser();
-        browser.site.choice = null;
-        await pumpTrackApp(
-          tester,
-          browser: browser,
-          repository: repositoryWith(
-            const SiteInfo(
-              adsEnabled: true,
-              chatEnabled: true,
-              googleAd: googleAd,
-            ),
-          ),
-          chatRepository: FakeChatRepository(),
-          size: size,
+    testWidgets('every ad zone has its own place on $label', (tester) async {
+      final browser = FakeBrowser();
+      await pumpTrackApp(
+        tester,
+        browser: browser,
+        repository: repositoryWith(
+          SiteInfo(chatEnabled: true, zones: everyZone),
+        ),
+        chatRepository: FakeChatRepository(),
+        size: size,
+      );
+      final rails = size == wideSize;
+      final drop = tester.getRect(find.text(l10n.dropZoneTitle).first);
+      final top = tester.getRect(zoneBox(AdZone.top));
+      expect(top.bottom, lessThan(drop.top));
+      expect(within(CustomScrollView, zoneBox(AdZone.top)), findsOneWidget);
+
+      await reveal(tester, zoneBox(AdZone.middle));
+      final typed = tester.getRect(
+        find.byType(TypedNumberBar, skipOffstage: false),
+      );
+      expect(
+        tester.getRect(zoneBox(AdZone.middle)).top,
+        greaterThan(typed.bottom),
+      );
+
+      for (final zone in [AdZone.left, AdZone.right]) {
+        expect(
+          within(CustomScrollView, zoneBox(zone)),
+          rails ? findsNothing : findsOneWidget,
         );
-        expect(find.byType(GoogleAdBox), findsNothing);
-        expect(browser.ads.loaded, isEmpty);
-
-        await tester.tap(within(ConsentBar, find.text(l10n.consentAccept)));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(GoogleAdBox), findsOneWidget);
-        expect(browser.ads.loaded.toSet(), {
-          Uri.parse('/ads/frame?size=$frameSize'),
-        });
-        expect(within(GoogleAdBox, find.text(l10n.adLabel)), findsOneWidget);
-        final frame = tester.getSize(
-          find.byKey(ValueKey('ad-frame:/ads/frame?size=$frameSize')),
+      }
+      if (rails) {
+        expect(tester.getRect(zoneBox(AdZone.left)).left, 24);
+        expect(tester.getRect(zoneBox(AdZone.right)).right, size.width - 24);
+      }
+      await reveal(tester, zoneBox(AdZone.bottom));
+      final footer = tester.getRect(find.byType(SiteFooter));
+      expect(
+        tester.getRect(zoneBox(AdZone.bottom)).bottom,
+        lessThan(footer.top),
+      );
+      if (!rails) {
+        expect(
+          tester.getRect(zoneBox(AdZone.right)).bottom,
+          lessThan(tester.getRect(zoneBox(AdZone.bottom)).top),
         );
-        expect('${frame.width.toInt()}x${frame.height.toInt()}', frameSize);
+      }
 
-        final launcher =
-            size == mobileSize
-                ? find.byTooltip(l10n.chatOpen)
-                : within(ChatDock, find.text(l10n.chatOpen));
-        final box = tester.getRect(find.byType(GoogleAdBox));
-        final button = tester.getRect(
+      final corner = zoneBox(AdZone.corner);
+      expect(
+        find.descendant(of: find.byType(ChatDock), matching: corner),
+        findsOne,
+      );
+      final launcher =
           size == mobileSize
-              ? launcher
-              : find
-                  .ancestor(of: launcher, matching: find.byType(Semantics))
-                  .first,
-        );
-        expect(box.bottom, lessThanOrEqualTo(button.top));
-        expect(size.width - box.right, lessThanOrEqualTo(16));
-        expect(size.width - button.right, lessThanOrEqualTo(16));
+              ? find.byTooltip(l10n.chatOpen)
+              : within(ChatDock, find.text(l10n.chatOpen));
+      final box = tester.getRect(corner);
+      expect(box.bottom, lessThanOrEqualTo(tester.getRect(launcher).top));
+      if (rails) {
+        expect(tester.getRect(zoneBox(AdZone.right)).bottom, lessThan(box.top));
+      }
+      expect(size.width - box.right, lessThanOrEqualTo(16));
+      if (size == mobileSize) {
+        expect(box.width, size.width - 24);
+      } else {
+        expect(box.width, SiteLayout.cornerAdWidth);
+      }
 
-        await tester.tap(launcher);
-        await tester.pumpAndSettle();
-        expect(within(ChatDock, find.text(l10n.chatTitle)), findsOneWidget);
-        expect(find.byType(GoogleAdBox), findsNothing);
-        await tester.tap(find.byTooltip(l10n.chatClose));
-        await tester.pumpAndSettle();
-        expect(find.byType(GoogleAdBox), findsOneWidget);
+      await tester.tap(launcher);
+      await tester.pumpAndSettle();
+      expect(within(ChatDock, find.text(l10n.chatTitle)), findsOneWidget);
+      expect(corner, findsNothing);
+      await tester.tap(find.byTooltip(l10n.chatClose));
+      await tester.pumpAndSettle();
+      expect(corner, findsOneWidget);
 
-        await tester.tap(within(GoogleAdBox, find.byType(SiteCloseButton)));
-        await tester.pumpAndSettle();
-        expect(browser.site.googleAdClosed, 1);
-        expect(find.byType(GoogleAdBox), findsNothing);
-        expect(browser.site.sponsorClosed, 0);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      await tester.tap(
+        find.descendant(of: corner, matching: find.byType(SiteCloseButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(browser.site.closedAds, ['ad']);
+      expect(corner, findsNothing);
+      expect(zoneBox(AdZone.bottom), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
-  testWidgets('a declined visitor never loads the Google ad frame', (
+  testWidgets('a zone with several banners turns every 7 seconds', (
     tester,
   ) async {
-    final browser = FakeBrowser();
-    await pumpTrackApp(
-      tester,
-      browser: browser,
-      repository: repositoryWith(
-        const SiteInfo(adsEnabled: true, googleAd: googleAd),
-      ),
-    );
-    expect(browser.site.choice, ConsentChoice.declined);
-    expect(find.byType(GoogleAdBox), findsNothing);
-    expect(browser.ads.loaded, isEmpty);
-  });
-
-  testWidgets('an unfilled Google ad hides itself, even without chat', (
-    tester,
-  ) async {
-    final browser = FakeBrowser();
-    browser.site.choice = ConsentChoice.accepted;
-    await pumpTrackApp(
-      tester,
-      browser: browser,
-      repository: repositoryWith(
-        const SiteInfo(adsEnabled: true, googleAd: googleAd),
-      ),
-    );
-    expect(find.byType(GoogleAdBox), findsOneWidget);
-
-    browser.ads.report(AdFrameState.filled);
-    await tester.pumpAndSettle();
-    expect(find.byType(GoogleAdBox), findsOneWidget);
-
-    browser.ads.report(AdFrameState.empty);
-    await tester.pumpAndSettle();
-    expect(find.byType(GoogleAdBox), findsNothing);
-    expect(browser.site.googleAdClosed, 0);
-  });
-
-  testWidgets('screen readers can close the Google ad', (tester) async {
     final semantics = tester.ensureSemantics();
     final browser = FakeBrowser();
-    browser.site.choice = ConsentChoice.accepted;
     await pumpTrackApp(
       tester,
       browser: browser,
       repository: repositoryWith(
-        const SiteInfo(adsEnabled: true, googleAd: googleAd),
+        SiteInfo(
+          zones: {
+            AdZone.top: ZoneInfo(
+              close: 'top',
+              items: [banner('one'), banner('two'), banner('three')],
+            ),
+          },
+        ),
       ),
-      size: mobileSize,
     );
+    int shown() =>
+        tester
+            .widget<IndexedStack>(
+              find.descendant(
+                of: zoneBox(AdZone.top),
+                matching: find.byType(IndexedStack),
+              ),
+            )
+            .index!;
 
-    expect(
-      find.semantics.byLabel(l10n.adClose).evaluate().single.label,
-      l10n.adClose,
+    expect(shown(), 0);
+    expect(find.semantics.byLabel('one'), findsOne);
+    expect(find.semantics.byLabel('two'), findsNothing);
+    await tester.pump(AdZoneBox.rotateEvery);
+    expect(shown(), 1);
+    expect(find.semantics.byLabel('two'), findsOne);
+
+    await tester.tap(find.byTooltip(l10n.adShowSlide(3)));
+    await tester.pump();
+    expect(shown(), 2);
+    await tester.pump(AdZoneBox.rotateEvery - const Duration(seconds: 1));
+    expect(shown(), 2);
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown(), 0);
+
+    tester.semantics.tap(find.semantics.byLabel(l10n.adShowSlide(2)));
+    await tester.pump();
+    expect(shown(), 1);
+
+    await tester.tap(
+      find.descendant(
+        of: zoneBox(AdZone.top),
+        matching: find.byType(SiteCloseButton),
+      ),
     );
-    expect(
-      find.semantics.byLabel(l10n.adLabel).evaluate().map((node) => node.label),
-      everyElement(l10n.adLabel),
-    );
-    tester.semantics.tap(find.semantics.byLabel(l10n.adClose));
     await tester.pumpAndSettle();
-    expect(browser.site.googleAdClosed, 1);
-    expect(find.byType(GoogleAdBox), findsNothing);
+    expect(browser.site.closedAds, ['top']);
+    expect(zoneBox(AdZone.top), findsNothing);
     semantics.dispose();
   });
 
-  testWidgets('a screen too narrow for the ad box shows no ad', (tester) async {
+  testWidgets('banners stay put when the visitor asks for less motion', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: repositoryWith(
+        SiteInfo(
+          zones: {
+            AdZone.top: ZoneInfo(
+              close: 'top',
+              items: [banner('one'), banner('two')],
+            ),
+          },
+        ),
+      ),
+    );
+    final stack = find.descendant(
+      of: zoneBox(AdZone.top),
+      matching: find.byType(IndexedStack),
+    );
+    await tester.pump(AdZoneBox.rotateEvery * 3);
+    expect(tester.widget<IndexedStack>(stack).index, 0);
+    await tester.tap(find.byTooltip(l10n.adShowSlide(2)));
+    await tester.pump();
+    expect(tester.widget<IndexedStack>(stack).index, 1);
+  });
+
+  testWidgets('a short wide window moves the right rail below the content', (
+    tester,
+  ) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: repositoryWith(SiteInfo(zones: everyZone)),
+      size: const Size(1600, 760),
+    );
+    expect(within(CustomScrollView, zoneBox(AdZone.left)), findsNothing);
+    await reveal(tester, zoneBox(AdZone.right));
+    expect(within(CustomScrollView, zoneBox(AdZone.right)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('closing one side rail leaves the other', (tester) async {
     final browser = FakeBrowser();
-    browser.site.choice = ConsentChoice.accepted;
     await pumpTrackApp(
       tester,
       browser: browser,
-      repository: repositoryWith(
-        const SiteInfo(adsEnabled: true, googleAd: googleAd),
+      repository: repositoryWith(SiteInfo(zones: everyZone)),
+      size: wideSize,
+    );
+    await tester.tap(
+      find.descendant(
+        of: zoneBox(AdZone.left),
+        matching: find.byType(SiteCloseButton),
       ),
-      size: const Size(340, 700),
     );
-    expect(find.byType(GoogleAdBox), findsOneWidget);
-    expect(within(GoogleAdBox, find.text(l10n.adLabel)), findsNothing);
-    expect(
-      find.byKey(const ValueKey('ad-frame:/ads/frame?size=320x50')),
-      findsNothing,
-    );
-    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(zoneBox(AdZone.left), findsNothing);
+    expect(zoneBox(AdZone.right), findsOneWidget);
+    expect(browser.site.closedAds, ['left']);
   });
 }

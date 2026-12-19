@@ -19,10 +19,18 @@ void main() {
           'days': 'mon-fri',
         },
         'chat': {'active': true},
-        'sponsor': {
-          'title': 'Synthetic sponsor',
-          'link': 'https://sponsor.example.test/offer',
-          'imageUrl': '/media/sponsor/ad-1.png',
+        'zones': {
+          'top': {
+            'close': 'top',
+            'items': [
+              {
+                'title': 'Synthetic sponsor',
+                'link': 'https://sponsor.example.test/offer',
+                'imageUrl': '/media/sponsor/ad-1.png',
+              },
+            ],
+          },
+          'right': {'close': 'sponsor', 'items': <Object?>[]},
         },
       },
     });
@@ -40,14 +48,22 @@ void main() {
         ),
         chatEnabled: true,
         chatActive: true,
-        sponsor: SponsorInfo(
-          title: 'Synthetic sponsor',
-          link: Uri.parse('https://sponsor.example.test/offer'),
-          image: '/media/sponsor/ad-1.png',
-        ),
+        zones: {
+          AdZone.top: ZoneInfo(
+            close: 'top',
+            items: [
+              SponsorInfo(
+                title: 'Synthetic sponsor',
+                link: Uri.parse('https://sponsor.example.test/offer'),
+                image: '/media/sponsor/ad-1.png',
+              ),
+            ],
+          ),
+          AdZone.right: const ZoneInfo(close: 'sponsor'),
+        },
       ),
     );
-    expect(info.site.sponsor!.hasAd, isTrue);
+    expect(info.site.zones[AdZone.top]!.items.single.hasAd, isTrue);
   });
 
   test('a missing site block means no chat, no sponsor and no support', () {
@@ -82,42 +98,37 @@ void main() {
     expect(SupportInfo.fromJson({'days': 'weekends'}).days, isNull);
   });
 
-  test('reads the Google ad frame and picks its size by screen width', () {
-    final info = SiteInfo.fromJson({
-      'googleAd': {
-        'frame': '/ads/frame',
-        'desktop': '300x250',
-        'mobile': '320x50',
+  test('keeps only known zones with real banners or the right invitation', () {
+    final site = SiteInfo.fromJson({
+      'zones': {
+        'corner': {
+          'close': 'ad',
+          'items': [
+            {'title': 'kept', 'imageUrl': '/media/sponsor/2'},
+            {'title': 'dropped', 'imageUrl': 'https://tracker.example.test/x'},
+            'not a map',
+          ],
+        },
+        'bottom': {'close': 'bottom', 'items': <Object?>[]},
+        'right': {'close': 'sponsor'},
+        'popup': {
+          'close': 'popup',
+          'items': [
+            {'title': 'x', 'imageUrl': '/media/sponsor/3'},
+          ],
+        },
+        'left': {
+          'close': 'Left.Side',
+          'items': [
+            {'title': 'x', 'imageUrl': '/media/sponsor/4'},
+          ],
+        },
+        'top': 'not a map',
       },
     });
-    final ad = info.googleAd!;
-    expect(ad.desktop, const AdBoxSize(300, 250));
-    expect(ad.mobile, const AdBoxSize(320, 50));
-    expect(ad.sizeFor(1280), ad.desktop);
-    expect(ad.sizeFor(768), ad.desktop);
-    expect(ad.sizeFor(767), ad.mobile);
-    expect(ad.source(ad.mobile).toString(), '/ads/frame?size=320x50');
-  });
-
-  test('ignores a Google ad block that points anywhere else', () {
-    for (final block in <Object?>[
-      {
-        'frame': 'https://ads.example.test/frame',
-        'desktop': '300x250',
-        'mobile': '320x50',
-      },
-      {'frame': '/ads/frame?x=1', 'desktop': '300x250', 'mobile': '320x50'},
-      {'frame': '/ads/frame', 'desktop': '300 x 250', 'mobile': '320x50'},
-      {'frame': '/ads/frame', 'desktop': '0x250', 'mobile': '320x50'},
-      {'frame': '/ads/frame', 'desktop': '300x250'},
-      'not a map',
-      null,
-    ]) {
-      expect(
-        SiteInfo.fromJson({'googleAd': block}).googleAd,
-        isNull,
-        reason: '$block',
-      );
-    }
+    expect(site.zones.keys, unorderedEquals([AdZone.corner, AdZone.right]));
+    expect(site.zones[AdZone.corner]!.items.map((ad) => ad.title), ['kept']);
+    expect(site.zones[AdZone.right]!.isEmpty, isTrue);
+    expect(SiteInfo.fromJson({'zones': 'x'}).zones, isEmpty);
   });
 }

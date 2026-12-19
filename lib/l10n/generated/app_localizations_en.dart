@@ -205,6 +205,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String adShowSlide(int n) {
+    return 'Show ad $n';
+  }
+
+  @override
   String get dropZoneTitle =>
       'Drop PDF or Excel bills, or photos of bills, here';
 

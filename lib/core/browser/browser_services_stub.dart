@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 
@@ -13,7 +12,6 @@ BrowserServices createBrowserServices({required int maxFileBytes}) =>
       linkOpener: _NoLinkOpener(),
       languagePreference: _MemoryLanguagePreference(),
       sitePreferences: _MemorySitePreferences(),
-      adFrames: _NoAdFrames(),
     );
 
 class _NoFilePicker implements FilePicker {
@@ -75,21 +73,5 @@ class _MemorySitePreferences implements SitePreferences {
   void saveConsent(ConsentChoice choice) => _consent = choice;
 
   @override
-  void closeSponsor() {}
-
-  @override
-  void closeGoogleAd() {}
-}
-
-class _NoAdFrames implements AdFrames {
-  @override
-  Stream<AdFrameState> get states => const Stream.empty();
-
-  @override
-  Widget frame({
-    required Uri source,
-    required int width,
-    required int height,
-    required String title,
-  }) => SizedBox(width: width.toDouble(), height: height.toDouble());
+  void closeAd(String key) {}
 }

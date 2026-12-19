@@ -329,7 +329,7 @@ function inspectWorkbook(file) {
 function assertPrivacy(requests, numbers) {
   for (const request of requests) {
     if (request.main) {
-      assert(!/doubleclick|googlesyndication|gpt\.js|\/static\/ads\.js/.test(request.url), `ad request in the /track/ document: ${request.url}`);
+      assert(!/doubleclick|googlesyndication|adsbygoogle|gpt\.js|\/static\/ads\.js/.test(request.url), `ad request in the /track/ document: ${request.url}`);
     }
     for (const number of numbers) {
       assert(!request.url.toUpperCase().includes(number), `tracking number in URL: ${request.url}`);
@@ -363,24 +363,6 @@ function assertAppRequests(requests, base) {
       assert(appPaths.some((allowed) => allowed.test(url.pathname)), `the app called an unexpected path: ${url.pathname}`);
     } else {
       assert(url.origin === "https://fonts.gstatic.com", `the app called another site: ${url.origin}`);
-    }
-  }
-}
-
-const adFramePaths = [/^\/ads\/frame$/, /^\/static\/adframe\.(js|css)$/];
-
-function assertAdFrameRequests(requests, base, adOrigins) {
-  const origin = new URL(base).origin;
-  for (const request of requests) {
-    if (request.main) {
-      continue;
-    }
-    const url = new URL(request.url);
-    if (url.origin === origin) {
-      assert(adFramePaths.some((allowed) => allowed.test(url.pathname)), `the ad frame called an unexpected path: ${url.pathname}`);
-      assert(url.pathname !== "/ads/frame" || /^\?size=\d+x\d+$/.test(url.search), `the ad frame URL carries more than its size: ${url.search}`);
-    } else {
-      assert(adOrigins.includes(url.origin), `the ad frame called an unexpected site: ${url.origin}`);
     }
   }
 }
@@ -1043,7 +1025,7 @@ try {
       await home.goto(`${members.base}/`, { waitUntil: "networkidle0" });
       const footer = await home.$eval("footer", (node) => node.textContent.replace(/\s+/g, " "));
       assert(footer.includes("090-9966818") && footer.includes("09.00–17.00"), `footer support line: ${footer}`);
-      assert(await home.$(".sponsor-rail .sponsor-empty"), "empty sponsor space should invite advertisers");
+      assert(await home.$(".ad-zone-right .sponsor-empty"), "empty sponsor space should invite advertisers");
       await home.click("[data-chat-launcher]");
       await home.waitForSelector("[data-chat-panel]:not([hidden])");
       await home.type("[data-chat-form] textarea", "สอบถามการเติมเครดิตครับ");
@@ -1242,112 +1224,157 @@ try {
     }
   });
 
-  await scenario("Google ads on /track/ load in their own frame after consent, sit above the chat, close everywhere and never see bill data", async () => {
-    const adsEnv = { ADS_ENABLED: "true", ADS_GPT_SCRIPT_URL: `${mockBase}/gpt.js` };
-    const ads = await startServer("ads", { ...adsEnv, ADS_GAM_HOME_AD_UNIT: "/123/e2e-home" });
-    const unfilled = await startServer("ads-empty", { ...adsEnv, ADS_GAM_HOME_AD_UNIT: "/123/e2e-empty" });
-    const first = await browser.createBrowserContext();
-    const second = await browser.createBrowserContext();
-    const third = await browser.createBrowserContext();
-    const gptBefore = mock.calls.gpt.length;
-    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const adFrame = (page) => page.frames().find((frame) => frame !== page.mainFrame() && frame.url().includes("/ads/frame"));
-    async function waitForAd(page, size) {
-      const deadline = Date.now() + 20000;
-      while (Date.now() < deadline) {
-        const frame = adFrame(page);
-        const text = frame ? await frame.evaluate(() => document.body?.innerText ?? "").catch(() => "") : "";
-        if (text.includes(`E2E Google ad ${size}`)) {
-          return frame;
-        }
-        await sleep(200);
-      }
-      throw new Error(`the Google ad ${size} did not show in /track/`);
-    }
-    async function waitForNoAd(page, message) {
-      const deadline = Date.now() + 10000;
-      while ((adFrame(page) || (await semanticsText(page)).includes(th.adClose)) && Date.now() < deadline) {
-        await sleep(200);
-      }
-      assert(!adFrame(page) && !(await semanticsText(page)).includes(th.adClose), message);
-    }
+  await scenario("ad zones: staff drag banners and Google units onto the board; banners rotate on site pages and in the app; Google waits for consent and never reaches /track/", async () => {
+    const zones = await startServer("zones", {
+      ADS_ENABLED: "true",
+      ADS_PROVIDER: "adsense",
+      ADS_ADSENSE_CLIENT: "ca-pub-1234567890123456",
+      ADS_ADSENSE_SCRIPT_URL: `${mockBase}/adsbygoogle.js`,
+    });
+    const ownerPassword = "e2e zones owner password";
+    const staff = await browser.createBrowserContext();
+    const visitor = await browser.createBrowserContext();
+    const adsenseBefore = mock.calls.adsense.length;
+    const host = new URL(zones.base).hostname;
     try {
-      const { page, requests, errors } = await openTrack(browser, ads.base, { context: first, consent: null, cookies: { tb_ads_closed: "sponsor" } });
-      await waitForText(page, th.consentAccept);
-      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
-      await findText(page, "TH10001SYN0001");
-      assert(!adFrame(page), "the Google ad frame must wait for cookie consent");
-      assert(mock.calls.gpt.length === gptBefore, "GPT must not load before consent");
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-zones", "-role", "owner"], {
+        cwd: out,
+        input: `${ownerPassword}\n`,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: zones.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport({ width: 1440, height: 1800, deviceScaleFactor: 1 });
+      await admin.goto(`${zones.base}/trackbatch-admin/login`, { waitUntil: "networkidle0" });
+      await admin.type("input[name=username]", "e2e-zones");
+      await admin.type("input[name=password]", ownerPassword);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      const flash = () => admin.$eval(".flash", (node) => node.textContent);
+      const submit = (form) => Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(`${form} button[type=submit]`)]);
 
-      await click(page, th.consentAccept, { exact: true });
-      const frame = await waitForAd(page, "300x250");
-      await findText(page, th.adClose);
-      assert((await semanticsText(page)).includes(th.adLabel), "the ad box needs its label");
-      assert(await frame.evaluate(() => window.e2eNonPersonalized === true), "the frame should ask for non-personalised ads");
-      assert(!(await page.evaluate(() => "googletag" in window)), "GPT must not run in the /track/ document");
-      const iframe = await (await page.$("pierce/iframe")).boundingBox();
-      assert(Math.round(iframe.width) === 300 && Math.round(iframe.height) === 250, `ad frame size ${iframe.width}x${iframe.height}`);
-      assert(viewports.desktop.width - (iframe.x + iframe.width) <= 40, `the ad should sit at the right edge: ${JSON.stringify(iframe)}`);
-      assert(iframe.y + iframe.height < viewports.desktop.height - 48, `the ad should sit above the chat button: ${JSON.stringify(iframe)}`);
-      await page.screenshot({ path: path.join(out, "track-google-ad-desktop.png") });
+      for (const name of ["A", "B"]) {
+        const file = path.join(out, `zone-banner-${name}.png`);
+        solidPng(file, 728, 90);
+        await admin.goto(`${zones.base}/trackbatch-admin/ads`, { waitUntil: "networkidle0" });
+        await admin.type("form[action$='/ads'] input[name=title]", `E2E banner ${name}`);
+        await admin.type("form[action$='/ads'] input[name=link]", `https://sponsor.example.test/${name}`);
+        await (await admin.$("form[action$='/ads'] input[name=image]")).uploadFile(file);
+        await admin.select("form[action$='/ads'] select[name=zone]", "");
+        await submit("form[action$='/ads']");
+        assert((await flash()).includes(siteTh["admin.ok.ad_created"]), `banner ${name} was not saved`);
+      }
+      for (const [title, slot] of [["E2E corner unit", "1111111111"], ["E2E empty unit", "9999999999"]]) {
+        await admin.type("form[action$='/ads/google'] input[name=title]", title);
+        await admin.type("form[action$='/ads/google'] input[name=slot]", slot);
+        await submit("form[action$='/ads/google']");
+        assert((await flash()).includes(siteTh["admin.ok.google_created"]), `${title} was not saved`);
+      }
 
-      await click(page, th.chatOpen, { exact: true });
-      await waitForText(page, th.chatTitle);
-      await waitForNoAd(page, "the open chat should hide the Google ad");
-      await click(page, th.chatClose, { exact: true });
-      await waitForAd(page, "300x250");
+      async function drag(title, zone, { placed = false } = {}) {
+        await admin.$eval("#board", (node) => node.scrollIntoView());
+        const handle = await admin.evaluateHandle(
+          (text, fromBoard) => [...document.querySelectorAll(fromBoard ? "[data-placement]" : ".board-palette [data-drag]")].find((node) => node.textContent.includes(text)) ?? null,
+          title,
+          placed,
+        );
+        const item = handle.asElement();
+        assert(item, `no ${placed ? "placed" : "palette"} chip for ${title}`);
+        const from = await item.boundingBox();
+        const to = await (await admin.$(`[data-zone="${zone}"]`)).boundingBox();
+        const start = { x: from.x + 12, y: from.y + from.height / 2 };
+        await admin.mouse.move(start.x, start.y);
+        await admin.mouse.down();
+        await admin.mouse.move(start.x + 12, start.y + 12, { steps: 3 });
+        await admin.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+        await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.mouse.up()]);
+        return flash();
+      }
+      const zoneText = (zone) => admin.$eval(`[data-zone="${zone}"]`, (node) => node.textContent);
 
-      await click(page, th.adClose, { exact: true });
-      await waitForNoAd(page, "the Google ad should close in the app");
-      const cookies = Object.fromEntries((await first.cookies()).map((c) => [c.name, c]));
+      await admin.goto(`${zones.base}/trackbatch-admin/ads#board`, { waitUntil: "networkidle0" });
+      assert((await drag("E2E banner A", "left")).includes(siteTh["admin.ok.placed"]), "dropping a banner should place it");
+      assert((await zoneText("left")).includes("E2E banner A"), "the banner should sit in the left zone");
+      assert((await drag("E2E banner A", "top", { placed: true })).includes(siteTh["admin.ok.moved"]), "dragging a placed banner should move it");
+      assert(!(await zoneText("left")).includes("E2E banner A") && (await zoneText("top")).includes("E2E banner A"), "the banner should have moved to the top");
+      assert((await drag("E2E banner B", "top")).includes(siteTh["admin.ok.placed"]), "a second banner should join the top zone");
+      assert((await drag("E2E corner unit", "corner")).includes(siteTh["admin.ok.placed"]), "a Google unit should take the corner");
+      assert((await drag("E2E empty unit", "top")).includes(siteTh["admin.err.zone_google"]), "Google cannot share a zone with banners");
+      assert(!(await zoneText("top")).includes("E2E empty unit"), "the refused unit should stay off the board");
+
+      await admin.goto(`${zones.base}/trackbatch-admin/ads?page=track#board`, { waitUntil: "networkidle0" });
+      assert(!(await admin.$(".board-palette [data-ad^='google:']")), "Google units cannot be dragged onto /track/");
+      assert((await zoneText("corner")).includes(siteTh["admin.ads.not_here"]), "the corner unit should be marked as not shown on /track/");
+
+      await admin.goto(`${zones.base}/trackbatch-admin/ads?page=home#board`, { waitUntil: "networkidle0" });
+      assert((await drag("E2E empty unit", "middle")).includes(siteTh["admin.ok.placed"]), "a Google unit should fit the home middle zone");
+      assert(admin.url().includes("page=home"), `the board should stay on the home tab: ${admin.url()}`);
+      assert((await zoneText("top")).includes(siteTh["admin.ads.all_badge"]), "all-page banners should carry their badge on a page tab");
+      await (await admin.$("#board")).screenshot({ path: path.join(out, "admin-ad-board.png") });
+
+      const home = await visitor.newPage();
+      await home.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1 });
+      await home.setCookie({ name: "tb_lang", value: "th", domain: host, path: "/" });
+      let response = await home.goto(`${zones.base}/`, { waitUntil: "networkidle0" });
+      assert(response.headers()["content-security-policy"]?.includes("script-src 'self';"), "without consent the page keeps its strict CSP");
+      assert((await home.$$("[data-ad-zone=top] [data-ad-slide]")).length === 2, "both banners should share the top zone");
+      assert((await home.$$("[data-ad-zone=top] [data-ad-dot]")).length === 2, "the top zone should offer one dot per banner");
+      assert(!(await home.$("[data-ad-zone=corner]")) && !(await home.$("[data-ad-zone=middle]")) && !(await home.$("ins.adsbygoogle")), "Google zones should wait for consent");
+      assert(await home.$("[data-ad-zone=right] .sponsor-empty"), "the empty right side should invite advertisers");
+      const shown = () => home.$$eval("[data-ad-zone=top] [data-ad-slide]:not([hidden]) img", (nodes) => nodes.map((node) => node.alt));
+      const first = await shown();
+      assert(first.length === 1, `one banner at a time: ${first}`);
+      const second = first[0] === "E2E banner A" ? "E2E banner B" : "E2E banner A";
+      const secondDot = await home.$$eval("[data-ad-zone=top] [data-ad-slide]", (nodes, title) => nodes.findIndex((node) => node.querySelector("img").alt === title), second);
+      await (await home.$$("[data-ad-zone=top] [data-ad-dot]"))[secondDot].click();
+      assert((await shown()).join() === second, "a dot should show its banner");
+      await home.evaluate(() => document.activeElement?.blur());
+      await home.mouse.move(800, 880);
+      await home.waitForFunction((title) => document.querySelector("[data-ad-zone=top] [data-ad-slide]:not([hidden]) img")?.alt === title, { timeout: 12000 }, first[0]);
+      await home.screenshot({ path: path.join(out, "site-ad-zones-desktop.png") });
+      assert(mock.calls.adsense.length === adsenseBefore, "AdSense must not load before consent");
+
+      [response] = await Promise.all([home.waitForNavigation({ waitUntil: "networkidle0" }), home.click('[data-consent-bar] button[value="accepted"]')]);
+      await home.waitForFunction(() => document.querySelector("[data-ad-zone=corner] ins.adsbygoogle")?.textContent.includes("E2E Google ad 1111111111"), { timeout: 10000 });
+      assert(!response.headers()["content-security-policy"], "a page with Google ads drops the CSP that would block them");
+      assert(await home.evaluate(() => window.e2eNonPersonalized === true), "AdSense should be asked for non-personalised ads");
+      assert(await home.$eval("[data-ad-zone=corner]", (node) => node.textContent.includes("โฆษณา")), "the Google zone needs its label");
+      await home.waitForFunction(() => document.querySelector("[data-ad-zone=middle]")?.hidden === true, { timeout: 10000 });
+      assert(mock.calls.adsense.length > adsenseBefore, "AdSense should load after consent");
+      await home.screenshot({ path: path.join(out, "site-ad-zones-google-desktop.png") });
+
+      const app = await openTrack(browser, zones.base, { context: visitor, consent: "accepted" });
+      await findText(app.page, "E2E banner A");
+      await click(app.page, format(th.adShowSlide, { n: 2 }), { exact: true });
+      await waitForText(app.page, "E2E banner B", 10000);
+      assert(!(await semanticsText(app.page)).includes("E2E corner unit"), "Google units never reach the app");
+      await app.page.screenshot({ path: path.join(out, "track-ad-zones-desktop.png") });
+      assertPrivacy(app.requests, []);
+      assertAppRequests(app.requests, zones.base);
+      assert(app.errors.length === 0, `console errors: ${app.errors.join(" | ")}`);
+
+      await home.bringToFront();
+      await home.click("[data-ad-zone=corner] [data-dismiss]");
+      await home.click("[data-ad-zone=top] [data-dismiss]");
+      const cookies = Object.fromEntries((await visitor.cookies()).map((c) => [c.name, c]));
       const closed = cookies.tb_ads_closed?.value.split(".") ?? [];
-      assert(closed.includes("ad") && closed.includes("sponsor") && cookies.tb_ads_closed.session, `closing should last for the session: ${JSON.stringify(cookies.tb_ads_closed)}`);
-      assertPrivacy(requests, syntheticNumbers);
-      assertAppRequests(requests, ads.base);
-      assertAdFrameRequests(requests, ads.base, [mockBase]);
-      assert(requests.some((request) => !request.main && request.url.endsWith("/ads/frame?size=300x250")), "the ad should load in its own frame");
-      for (const call of mock.calls.gpt.slice(gptBefore)) {
-        for (const number of syntheticNumbers) {
-          assert(!call.url.toUpperCase().includes(number) && !call.referer.toUpperCase().includes(number), `tracking number reached the ad script: ${call.url} ${call.referer}`);
-        }
+      assert(closed.includes("ad") && closed.includes("top") && cookies.tb_ads_closed.session, `closing should last for the session: ${JSON.stringify(cookies.tb_ads_closed)}`);
+      const afterClose = mock.calls.adsense.length;
+      await home.goto(`${zones.base}/guide`, { waitUntil: "networkidle0" });
+      assert(!(await home.$("[data-ad-zone=top]")) && !(await home.$("ins.adsbygoogle")), "closed zones should stay closed on other pages");
+      assert(mock.calls.adsense.length === afterClose, "a page without open Google zones should not load AdSense");
+      const again = await openTrack(browser, zones.base, { context: visitor, consent: "accepted" });
+      await waitForText(again.page, th.navGuide);
+      await findText(again.page, th.footerCookies);
+      const seen = await semanticsText(again.page);
+      assert(!seen.includes("E2E banner A") && !seen.includes("E2E banner B"), "a zone closed on the site should stay closed in the app");
+      for (const call of mock.calls.adsense.slice(adsenseBefore)) {
+        assert(!call.referer.includes("/track/"), `AdSense was loaded from the app: ${call.referer}`);
       }
-      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
-      const site = await first.newPage();
-      await site.goto(`${ads.base}/`, { waitUntil: "networkidle0" });
-      assert(!(await site.$("[data-ad-slot]")), "a Google ad closed in the app should stay closed on site pages");
-
-      const home = await second.newPage();
-      await home.setViewport(viewports.mobile);
-      await home.goto(`${ads.base}/`, { waitUntil: "networkidle0" });
-      await Promise.all([home.waitForNavigation(), home.click('[data-consent-bar] button[value="accepted"]')]);
-      assert(await home.$("[data-ad-slot]"), "the site page should show its Google ad after consent");
-      const other = await openTrack(browser, ads.base, { context: second, consent: null, viewport: "mobile" });
-      await waitForAd(other.page, "320x50");
-      assert(!(await semanticsText(other.page)).includes(th.consentDecline), "consent given on the site should hide the app cookie bar");
-      await other.page.screenshot({ path: path.join(out, "track-google-ad-mobile.png") });
-      assertPrivacy(other.requests, []);
-      assertAppRequests(other.requests, ads.base);
-      assertAdFrameRequests(other.requests, ads.base, [mockBase]);
-      assert(other.errors.length === 0, `console errors: ${other.errors.join(" | ")}`);
-
-      const gptBeforeEmpty = mock.calls.gpt.length;
-      const empty = await openTrack(browser, unfilled.base, { context: third, consent: "accepted", cookies: { tb_ads_closed: "sponsor" } });
-      await waitForText(empty.page, th.navGuide);
-      const deadline = Date.now() + 10000;
-      while (mock.calls.gpt.length === gptBeforeEmpty && Date.now() < deadline) {
-        await sleep(200);
-      }
-      assert(mock.calls.gpt.length > gptBeforeEmpty, "the unfilled slot should still ask GPT");
-      await waitForNoAd(empty.page, "an unfilled Google ad should hide its box");
-      assertAppRequests(empty.requests, unfilled.base);
-      assertAdFrameRequests(empty.requests, unfilled.base, [mockBase]);
-      assert(empty.errors.length === 0, `console errors: ${empty.errors.join(" | ")}`);
+      const log = zones.log();
+      assert(!log.includes(ownerPassword), "password found in server log");
     } finally {
-      await first.close();
-      await second.close();
-      await third.close();
-      ads.stop();
-      unfilled.stop();
+      await staff.close();
+      await visitor.close();
+      zones.stop();
     }
   });
 

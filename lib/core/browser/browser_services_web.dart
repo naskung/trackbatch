@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:web/web.dart' as web;
@@ -14,9 +13,6 @@ const _consentAccepted = 'accepted';
 const _consentDeclined = 'declined';
 const _consentMaxAge = 180 * 24 * 3600;
 const _closedAdsCookie = 'tb_ads_closed';
-const _closedSponsor = 'sponsor';
-const _closedGoogleAd = 'ad';
-const _adMessageSource = 'trackbatch-ad';
 
 BrowserServices createBrowserServices({required int maxFileBytes}) =>
     BrowserServices(
@@ -26,7 +22,6 @@ BrowserServices createBrowserServices({required int maxFileBytes}) =>
       linkOpener: _WebLinkOpener(),
       languagePreference: _WebLanguagePreference(),
       sitePreferences: _WebSitePreferences(),
-      adFrames: _WebAdFrames(),
     );
 
 Future<List<PickedFile>> _readFiles(web.FileList files, int maxBytes) async {
@@ -257,77 +252,18 @@ class _WebSitePreferences implements SitePreferences {
   }
 
   @override
-  void closeSponsor() => _close(_closedSponsor);
-
-  @override
-  void closeGoogleAd() => _close(_closedGoogleAd);
-
-  void _close(String kind) {
+  void closeAd(String key) {
+    if (!RegExp(r'^[a-z]{1,16}$').hasMatch(key)) {
+      return;
+    }
     final closed = [
       for (final part in (_readCookie(_closedAdsCookie) ?? '').split('.'))
-        if (part.isNotEmpty && part != kind) part,
-      kind,
+        if (part.isNotEmpty && part != key) part,
+      key,
     ];
     web.document.cookie =
         '$_closedAdsCookie=${closed.join('.')}; path=/; SameSite=Lax';
   }
-}
-
-class _WebAdFrames implements AdFrames {
-  final _states = StreamController<AdFrameState>.broadcast();
-  bool _listening = false;
-
-  @override
-  Stream<AdFrameState> get states {
-    if (!_listening) {
-      _listening = true;
-      web.window.addEventListener('message', _onMessage.toJS);
-    }
-    return _states.stream;
-  }
-
-  void _onMessage(web.MessageEvent event) {
-    if (event.origin != web.window.location.origin) {
-      return;
-    }
-    final data = event.data.dartify();
-    if (data is! Map || data['source'] != _adMessageSource) {
-      return;
-    }
-    final state = switch (data['state']) {
-      'filled' => AdFrameState.filled,
-      'empty' => AdFrameState.empty,
-      _ => null,
-    };
-    if (state != null) {
-      _states.add(state);
-    }
-  }
-
-  @override
-  Widget frame({
-    required Uri source,
-    required int width,
-    required int height,
-    required String title,
-  }) => HtmlElementView.fromTagName(
-    key: ValueKey(source),
-    tagName: 'iframe',
-    onElementCreated: (element) {
-      final iframe = element as web.HTMLIFrameElement;
-      iframe
-        ..src = source.toString()
-        ..title = title
-        ..width = '$width'
-        ..height = '$height'
-        ..setAttribute('scrolling', 'no');
-      iframe.style
-        ..border = '0'
-        ..display = 'block'
-        ..width = '100%'
-        ..height = '100%';
-    },
-  );
 }
 
 class _WebLanguagePreference implements LanguagePreference {
