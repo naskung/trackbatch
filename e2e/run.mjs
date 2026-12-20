@@ -895,7 +895,7 @@ try {
 
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("form[action='/account/buy'] button")]);
       assert(account.url().endsWith("/account?payment=done"), `after payment: ${account.url()}`);
-      assert(mock.calls.stripeSessions.at(-1).method === "promptpay" && mock.calls.stripeSessions.at(-1).amount === 2000, `stripe session ${JSON.stringify(mock.calls.stripeSessions.at(-1))}`);
+      assert(mock.calls.stripeSessions.at(-1).method === "promptpay" && mock.calls.stripeSessions.at(-1).version === "2026-12-16.endive" && mock.calls.stripeSessions.at(-1).amount === 2000, `stripe session ${JSON.stringify(mock.calls.stripeSessions.at(-1))}`);
       assert(mock.calls.stripeWebhooks.at(-1) === 200, `webhook answered ${mock.calls.stripeWebhooks.at(-1)}`);
       const balance = await account.$eval("[data-balance]", (node) => node.textContent);
       assert(balance.includes("10"), `balance after paying: ${balance}`);

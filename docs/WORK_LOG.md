@@ -632,6 +632,11 @@ $ curl https://track-batch.com/track/
 
 - คู่กับข้อ 50 ของ `../api-trackbatch/docs/WORK_LOG.md` (Stripe PromptPay QR และหน้า `/terms`) `deploy/deploy.sh` build `build/web` ใหม่ (`✓ Built build/web`) และส่งขึ้น `/opt/trackbatch/web/` `/track/` ได้ 200 ลิงก์ footer ของแอปไปหน้า `/terms` ที่ได้ 200
 
+## 53. E2E: mock Stripe ตามรุ่น endive (2026-12-20 21:50)
+
+- คู่กับข้อ 52 ของ `../api-trackbatch/docs/WORK_LOG.md` (Stripe รุ่น `2026-12-16.endive` เลิกรับ `payment_method_types` เว็บจริงจึงเปิดหน้าชำระเงินไม่ได้) `e2e/mock_providers.mjs` ตอบ 400 เหมือน Stripe จริงเมื่อเจอ `payment_method_types[0]` อ่าน `allowed_payment_method_types[0]` และเก็บ header `Stripe-Version` `run.mjs` ตรวจว่า session เป็น `promptpay` และรุ่น `2026-12-16.endive`
+- ผล: `node --check` ผ่านทั้งสองไฟล์, `E2E_ONLY="members: Google sign-in" node run.mjs` 1/1 ผ่าน
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

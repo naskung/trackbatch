@@ -108,12 +108,16 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
         return send(response, 401, { error: { message: "bad key" } });
       }
       const form = new URLSearchParams(raw);
+      if (form.has("payment_method_types[0]")) {
+        return send(response, 400, { error: { type: "invalid_request_error", param: "payment_method_types", message: "The `payment_method_types` parameter is no longer supported when creating a Checkout Session." } });
+      }
       const id = `cs_e2e_${crypto.randomBytes(6).toString("hex")}`;
       const session = {
         ref: form.get("client_reference_id"),
         amount: Number(form.get("line_items[0][price_data][unit_amount]")),
         currency: form.get("line_items[0][price_data][currency]"),
-        method: form.get("payment_method_types[0]"),
+        method: form.get("allowed_payment_method_types[0]"),
+        version: request.headers["stripe-version"],
         success: form.get("success_url"),
       };
       stripeSessions.set(id, session);
