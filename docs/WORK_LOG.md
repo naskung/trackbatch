@@ -637,7 +637,7 @@ $ curl https://track-batch.com/track/
 - คู่กับข้อ 52 ของ `../api-trackbatch/docs/WORK_LOG.md` (Stripe รุ่น `2026-12-16.endive` เลิกรับ `payment_method_types` เว็บจริงจึงเปิดหน้าชำระเงินไม่ได้) `e2e/mock_providers.mjs` ตอบ 400 เหมือน Stripe จริงเมื่อเจอ `payment_method_types[0]` อ่าน `allowed_payment_method_types[0]` และเก็บ header `Stripe-Version` `run.mjs` ตรวจว่า session เป็น `promptpay` และรุ่น `2026-12-16.endive`
 - ผล: `node --check` ผ่านทั้งสองไฟล์, `E2E_ONLY="members: Google sign-in" node run.mjs` 1/1 ผ่าน
 
-## 54. ปุ่ม "เช็กในเว็บ" → "เช็กเลย" สีฟ้าเต็มและบอกจำนวนเครดิต (2026-12-20 22:30)
+## 54. ปุ่ม "เช็กในเว็บ" → "เช็กเลย" สีฟ้าเต็มและบอกจำนวนเครดิต (2026-12-20)
 
 - เจ้าของเว็บส่งภาพการ์ด "ยังไม่ได้เช็ก 27 เลข" กับปุ่มในรายละเอียด บอกว่าคำว่า "เช็กในเว็บ" ทำให้คนงง ขอให้ปุ่มเด่นและบอกว่าเสียกี่เครดิต เลือกคำว่า "เช็กเลย" จาก 3 แบบที่เสนอ
 - ARB 3 ภาษา: `checkMeteredButton` "เช็กเลย {count} เลข", ใหม่ `checkMeteredCreditsButton(count, credits)` "เช็กเลย {count} เลข · ไม่เกิน {credits} เครดิต" (plural ตาม credits เพื่อให้อังกฤษเป็น "1 credit"), `checkMeteredFreeButton(count)` "· ไม่หักเครดิต", `checkInSiteButton` "เช็กเลย", ใหม่ `checkInSiteCreditButton` "เช็กเลย · 1 เครดิต", `checkInSiteHint`/`checkInSiteCreditHint`/`checkInSiteRecheckHint` สั้นลงและไม่มีคำว่า "เช็กในเว็บ", `meteredAvailableToday`/`meteredUsedUp` พูดถึง "โควตาฟรี" แทน, `meteredSectionBodyPaid`/`detailNotCheckedMetered` อ้างชื่อปุ่มใหม่ en "Check now", zh "立即查询"
@@ -646,6 +646,24 @@ $ curl https://track-batch.com/track/
 - แก้เอกสาร: `CLAUDE.md`, README, ARCHITECTURE (ชื่อปุ่มและกติกาข้อความ)
 - ผล: `flutter gen-l10n` ผ่าน, `flutter analyze` No issues found!, `dart format lib test` 138 files (0 changed), `flutter test` +251 ~2 All tests passed! (รอบแรก 3 เทสต์ล้มเพราะยังหาข้อความเดิม แก้เทสต์แล้วผ่าน), build `✓ Built build/web`, E2E `node run.mjs` 23/23
 - ยังไม่ได้ขึ้นเว็บจริง
+
+## 55. "เครดิตไม่พอ" แทน "เกินโควตาวันนี้" เมื่อเครดิตหมด (2026-12-20)
+
+- เจ้าของเว็บเจอ "เช็กไม่สำเร็จ / เกินโควตาวันนี้" ทั้งที่สาเหตุคือเครดิต 0 (การซื้อก่อนแก้ Stripe ล้มเหลวทั้งหมด) เซิร์ฟเวอร์จึงเพิ่มรหัส `credits_required` (ข้อ 54 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- `TrackingErrorCode.creditsRequired`, `result_texts.dart` → `errorCreditsRequired`, `BlockingIssue.creditsRequired` → `blockingCreditsRequired` ใน `check_actions_bar.dart` `TrackingCheckBloc._refusalOf` เลือกแถบเตือนจากผลแต่ละชุด (มี `credits_required` ก่อน ไม่งั้น `quota_exceeded`) แทนตัวแปร `quotaRanOut` เดิม ยังหยุดหรือส่งต่อตาม `stopOnQuota` เหมือนเดิม
+- ARB 3 ภาษา: `errorCreditsRequired` "เครดิตไม่พอ เติมเครดิตแล้วเช็กอีกครั้ง" / "Not enough credits. Top up, then check again." / "点数不足，请充值后重新查询" และ `blockingCreditsRequired` (บอกว่ารายการที่เช็กแล้วยังอยู่ เติมเครดิตที่หน้าสมาชิกแล้วกด “เช็กเลย” อีกครั้ง หรือกด “เปิดเว็บขนส่ง”)
+- เทสต์: bloc "running out of credits says so instead of the daily quota" (ชุดที่มีทั้งสองรหัสได้ `creditsRequired` และหยุด) และ "keeps sending past refused numbers when re-checks may be free" (`stopOnQuota: false` ส่งครบ 3 ชุด) widget "a member with no credits left can still re-check numbers already paid for" ใช้ `credits_required` แล้วตรวจแถบ `blockingCreditsRequired`, ไม่มี `blockingQuotaExceeded`, รายละเอียดมี `errorCreditsRequired` (รอบแรกล้มเพราะข้อความขึ้นทั้งในแถวและรายละเอียด ใช้ `findsWidgets`) E2E ดูข้อ 54 ฝั่ง Go
+- แก้เอกสาร: `CLAUDE.md`, ARCHITECTURE (เช็กซ้ำฟรี)
+- ผล: `flutter gen-l10n` ผ่าน, `flutter analyze` No issues found!, `dart format lib test` 138 files (0 changed), `flutter test` +253 ~2 All tests passed!, build `✓ Built build/web`, E2E: `node run.mjs` 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
+- ยังไม่ได้ขึ้นเว็บจริง
+
+## 56. ขึ้นเว็บจริง: ปุ่ม "เช็กเลย" และ "เครดิตไม่พอ" (2026-12-20 22:25)
+
+- เจ้าของเว็บพิมพ์ "deploy" หลังเทสต์ครบ (Go 18 แพ็กเกจ, Flutter +253 ~2, E2E 23/23)
+- สำรองก่อน: `systemctl start trackbatch-backup.service` → `success`, ไฟล์ใหม่ `trackbatch-20261220-2225.db.gz` (เวลาเซิร์ฟเวอร์ 22:25)
+- `deploy/deploy.sh root@119.59.113.125` → build Flutter (`✓ Built build/web`) + Go, rsync, restart → `active`, `local health 200`
+- ตรวจหลังขึ้น: `/`, `/guide`, `/privacy`, `/terms`, `/account`, `/track/`, `/api/meta` ตอบ 200 ทุกหน้า, `/track/main.dart.js` มี `credits_required` (3 ที่), หน้าแรกภาษาไทยมี “เช็กเลย” และไม่มี "เช็กในเว็บ", `/account` แบบไม่ได้เข้าสู่ระบบไม่มี `data-buy-dialog` (ถูกต้อง หน้าต่างมีเฉพาะสมาชิก), journal หลัง restart มี `members enabled payments=true` และไม่มี ERROR
+- ยังต้องทำ: ให้เจ้าของเว็บลองซื้อจริงหนึ่งครั้ง แล้วดู journal กับ Event deliveries ของ Stripe (ต้องตอบ 200) และเครดิตเข้าบัญชี รายละเอียดฝั่งเซิร์ฟเวอร์อยู่ในข้อ 55 ของ `../api-trackbatch/docs/WORK_LOG.md`
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
