@@ -218,7 +218,9 @@ class _Summary extends StatelessWidget {
     final l10n = context.l10n;
     final warningText = switch (warning) {
       CreditWarning.empty =>
-        member.creditsOnly
+        member.paidOnly
+            ? l10n.accountWarnEmptyPaid
+            : member.creditsOnly
             ? l10n.accountWarnEmptyCredits
             : l10n.accountWarnEmpty,
       CreditWarning.low => l10n.accountWarnLow(credits),
@@ -259,7 +261,9 @@ class _Summary extends StatelessWidget {
           ),
           if (member.credits > 0)
             Text(
-              l10n.accountMenuCheckable(credits),
+              member.paidOnly
+                  ? l10n.accountMenuCheckablePaid(credits)
+                  : l10n.accountMenuCheckable(credits),
               style: const TextStyle(fontSize: 14.5, color: AppColors.muted),
             ),
           if (warningText != null) ...[

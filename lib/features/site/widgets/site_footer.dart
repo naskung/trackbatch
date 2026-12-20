@@ -21,12 +21,14 @@ class SiteFooter extends StatelessWidget {
     required this.onCall,
     this.support,
     this.stats,
+    this.paidOnly = false,
   });
 
   final ValueChanged<SitePage> onOpenPage;
   final ValueChanged<Uri> onCall;
   final SupportInfo? support;
   final ValueListenable<PresenceStats?>? stats;
+  final bool paidOnly;
 
   static const _text = TextStyle(
     fontSize: 16,
@@ -66,7 +68,7 @@ class SiteFooter extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(l10n.footerFree),
+                Text(paidOnly ? l10n.footerFreePaid : l10n.footerFree),
                 if (support != null) ...[
                   const SizedBox(height: 4),
                   _SupportLine(support: support, onCall: onCall),

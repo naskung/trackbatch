@@ -4,6 +4,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/site/domain/site_info.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
@@ -450,6 +451,147 @@ void main() {
       expect(find.text(l10n.checkInSiteButton), findsNothing);
     },
   );
+
+  testWidgets('when every carrier costs credits, Thailand Post waits for '
+      '"check here" too', (tester) async {
+    final browser = FakeBrowser();
+    final paid = memberInfo(
+      signedIn: false,
+      credits: 0,
+      available: 0,
+      monthlyLimit: 0,
+    );
+    final repository = FakeTrackingRepository(
+      info: ServiceInfo(
+        trackingConfigured: true,
+        maxItemsPerRequest: 50,
+        availableCarriers: Carrier.values.toSet(),
+        meteredCarriers: Carrier.values.toSet(),
+        quota: paid.quota,
+        site: const SiteInfo(
+          membersEnabled: true,
+          paidOnly: true,
+          freeRecheckDays: 30,
+        ),
+      ),
+      meteredAvailable: 0,
+    );
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repository,
+      size: mobileSize,
+    );
+    final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    await importFiles(tester, browser, [
+      'synthetic_bill.pdf',
+    ], l10n.pickFilesButton);
+
+    await reveal(tester, find.text(l10n.meteredCreditsOnlyPaid));
+    expect(find.text(l10n.meteredSectionBodyPaid(30)), findsOneWidget);
+    expect(find.text(l10n.meteredSectionBodyCredits), findsNothing);
+    expect(find.text(l10n.meteredRecheckOnly(30)), findsNothing);
+    expect(
+      find.textContaining(l10n.meteredSectionTitle(1).split(' ').first),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.data != null &&
+            List.generate(
+              20,
+              (i) => l10n.meteredSectionTitlePaid(i + 1),
+            ).contains(widget.data),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(l10n.checkAllButton(1).split(' (').first),
+      findsNothing,
+    );
+    expect(find.text(l10n.quotaInfo(0, 300)), findsNothing);
+    expect(repository.requests, isEmpty);
+    await reveal(tester, find.text(l10n.footerFreePaid));
+    expect(find.text(l10n.footerFree), findsNothing);
+
+    await tapVisible(tester, find.text('EF000000001TH'));
+    expect(find.text(l10n.meteredCreditsOnlyPaid), findsWidgets);
+    expect(find.text(l10n.detailNotCheckedYet), findsNothing);
+  });
+
+  testWidgets('a member with no credits left can still re-check numbers '
+      'already paid for', (tester) async {
+    final browser = FakeBrowser();
+    final member = memberInfo(
+      signedIn: true,
+      credits: 0,
+      available: 0,
+      monthlyLimit: 0,
+    );
+    final repository = FakeTrackingRepository(
+      info: ServiceInfo(
+        trackingConfigured: true,
+        maxItemsPerRequest: 2,
+        availableCarriers: Carrier.values.toSet(),
+        meteredCarriers: Carrier.values.toSet(),
+        quota: member.quota,
+        site: const SiteInfo(
+          membersEnabled: true,
+          paidOnly: true,
+          freeRecheckDays: 30,
+          signedIn: true,
+        ),
+      ),
+      respond:
+          (key) =>
+              key.trackingNumber == 'EF000000001TH'
+                  ? failedResult(key, TrackingErrorCode.quotaExceeded)
+                  : deliveredResult(key),
+    );
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repository,
+      size: mobileSize,
+    );
+    final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    await importFiles(tester, browser, [
+      'synthetic_bill.pdf',
+    ], l10n.pickFilesButton);
+
+    await reveal(tester, find.text(l10n.meteredRecheckOnly(30)));
+    expect(find.text(l10n.meteredCreditsOnlyPaid), findsNothing);
+    final title = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data)
+        .firstWhere(
+          (data) =>
+              data != null &&
+              List.generate(
+                20,
+                (i) => l10n.meteredSectionTitlePaid(i + 1),
+              ).contains(data),
+        );
+    final count = List.generate(
+      20,
+      (i) => i + 1,
+    ).firstWhere((i) => l10n.meteredSectionTitlePaid(i) == title);
+    expect(count, greaterThan(2));
+
+    await tapVisible(tester, find.text(l10n.checkMeteredButton(count)));
+    expect(
+      repository.requests.expand((batch) => batch).length,
+      count,
+      reason: 'every number goes to the server, which charges only new ones',
+    );
+    expect(repository.requests.length, greaterThan(1));
+    await reveal(tester, find.text(l10n.blockingQuotaExceeded));
+
+    await tapVisible(tester, find.text('EF000000001TH'));
+    expect(find.text(l10n.checkInSiteRecheckHint(0, 30)), findsOneWidget);
+  });
 
   testWidgets('dropped files are imported and filters narrow the list', (
     tester,

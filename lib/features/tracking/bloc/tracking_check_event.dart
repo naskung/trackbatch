@@ -10,13 +10,18 @@ sealed class TrackingCheckEvent extends Equatable {
 }
 
 class TrackingCheckRequested extends TrackingCheckEvent {
-  const TrackingCheckRequested({required this.keys, required this.batchSize});
+  const TrackingCheckRequested({
+    required this.keys,
+    required this.batchSize,
+    this.stopOnQuota = true,
+  });
 
   final List<TrackingKey> keys;
   final int batchSize;
+  final bool stopOnQuota;
 
   @override
-  List<Object?> get props => [keys, batchSize];
+  List<Object?> get props => [keys, batchSize, stopOnQuota];
 }
 
 class TrackingResultsCleared extends TrackingCheckEvent {

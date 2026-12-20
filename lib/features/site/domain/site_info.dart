@@ -135,9 +135,10 @@ class MemberSummary extends Equatable {
     this.pendingTransfers = 0,
     this.transferOpen = false,
     this.creditsOnly = false,
+    this.paidOnly = false,
   });
 
-  static MemberSummary? fromJson(Object? json) {
+  static MemberSummary? fromJson(Object? json, {bool paidOnly = false}) {
     if (json is! Map<String, Object?>) {
       return null;
     }
@@ -151,6 +152,7 @@ class MemberSummary extends Equatable {
       pendingTransfers: whole('pendingTransfers'),
       transferOpen: json['transferOpen'] == true,
       creditsOnly: json['creditsOnly'] == true,
+      paidOnly: paidOnly,
     );
   }
 
@@ -162,6 +164,7 @@ class MemberSummary extends Equatable {
   final int pendingTransfers;
   final bool transferOpen;
   final bool creditsOnly;
+  final bool paidOnly;
 
   MemberSummary withCredits(int? live) =>
       live == null || live == credits
@@ -175,6 +178,7 @@ class MemberSummary extends Equatable {
             pendingTransfers: pendingTransfers,
             transferOpen: transferOpen,
             creditsOnly: creditsOnly,
+            paidOnly: paidOnly,
           );
 
   List<CreditWarning> get warnings => [
@@ -196,6 +200,7 @@ class MemberSummary extends Equatable {
     pendingTransfers,
     transferOpen,
     creditsOnly,
+    paidOnly,
   ];
 }
 
@@ -203,6 +208,8 @@ class SiteInfo extends Equatable {
   const SiteInfo({
     this.adsEnabled = false,
     this.membersEnabled = false,
+    this.paidOnly = false,
+    this.freeRecheckDays = 0,
     this.signedIn = false,
     this.member,
     this.support,
@@ -218,13 +225,19 @@ class SiteInfo extends Equatable {
     final support = json['support'];
     final chat = json['chat'];
     final zones = json['zones'];
+    final paidOnly = json['paidOnly'] == true;
     return SiteInfo(
       adsEnabled: json['adsEnabled'] == true,
       membersEnabled: json['membersEnabled'] == true,
+      paidOnly: paidOnly,
+      freeRecheckDays: switch (json['freeRecheckDays']) {
+        final int days when paidOnly && days > 0 => days,
+        _ => 0,
+      },
       signedIn: json['signedIn'] == true,
       member:
           json['signedIn'] == true
-              ? MemberSummary.fromJson(json['member'])
+              ? MemberSummary.fromJson(json['member'], paidOnly: paidOnly)
               : null,
       support:
           support is Map<String, Object?>
@@ -244,6 +257,8 @@ class SiteInfo extends Equatable {
 
   final bool adsEnabled;
   final bool membersEnabled;
+  final bool paidOnly;
+  final int freeRecheckDays;
   final bool signedIn;
   final MemberSummary? member;
   final SupportInfo? support;
@@ -255,6 +270,8 @@ class SiteInfo extends Equatable {
   List<Object?> get props => [
     adsEnabled,
     membersEnabled,
+    paidOnly,
+    freeRecheckDays,
     signedIn,
     member,
     support,

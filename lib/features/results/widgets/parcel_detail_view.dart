@@ -34,6 +34,8 @@ class ParcelDetailView extends StatelessWidget {
     this.meteredAvailable = 0,
     this.usingCredits = false,
     this.freeMeteredOff = false,
+    this.paidOnly = false,
+    this.recheckDays = 0,
     this.onCheckInSite,
     this.onChooseCarrier,
   });
@@ -49,6 +51,8 @@ class ParcelDetailView extends StatelessWidget {
   final int meteredAvailable;
   final bool usingCredits;
   final bool freeMeteredOff;
+  final bool paidOnly;
+  final int recheckDays;
   final VoidCallback? onCheckInSite;
   final ValueChanged<Carrier>? onChooseCarrier;
 
@@ -152,6 +156,7 @@ class ParcelDetailView extends StatelessWidget {
           formats: formats,
           checkOption: checkOption,
           freeMeteredOff: freeMeteredOff,
+          paidOnly: paidOnly,
         ),
         if (row.pending && checkOption == CheckOption.inSite) ...[
           const SizedBox(height: AppSpacing.md),
@@ -166,7 +171,9 @@ class ParcelDetailView extends StatelessWidget {
                 onPressed: onCheckInSite,
               ),
               Text(
-                usingCredits
+                recheckDays > 0
+                    ? l10n.checkInSiteRecheckHint(meteredAvailable, recheckDays)
+                    : usingCredits
                     ? l10n.checkInSiteCreditHint(meteredAvailable)
                     : l10n.checkInSiteHint(meteredAvailable),
                 style: textTheme.bodySmall,
@@ -293,6 +300,7 @@ class _StatusCard extends StatelessWidget {
     required this.formats,
     required this.checkOption,
     required this.freeMeteredOff,
+    required this.paidOnly,
   });
 
   final ResultRow row;
@@ -301,6 +309,7 @@ class _StatusCard extends StatelessWidget {
   final AppFormats formats;
   final CheckOption checkOption;
   final bool freeMeteredOff;
+  final bool paidOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +329,11 @@ class _StatusCard extends StatelessWidget {
         CheckOption.checkAll => l10n.detailNotCheckedYet,
         CheckOption.inSite => l10n.detailNotCheckedMetered,
         CheckOption.inSiteUsedUp =>
-          freeMeteredOff ? l10n.meteredCreditsOnly : l10n.meteredUsedUp,
+          !freeMeteredOff
+              ? l10n.meteredUsedUp
+              : paidOnly
+              ? l10n.meteredCreditsOnlyPaid
+              : l10n.meteredCreditsOnly,
         CheckOption.carrierSiteOnly => l10n.detailNotCheckedLinkOnly,
       },
       _ => '',

@@ -1113,6 +1113,122 @@ try {
     }
   });
 
+  await scenario("every carrier costs credits: Thailand Post waits for check here, a number costs a credit once and re-checks are free", async () => {
+    const paid = await startServer("paid", (base) => ({
+      ...providerEnv,
+      METERED_MONTHLY_LOOKUP_LIMIT: "0",
+      CHARGE_ALL_CARRIERS: "true",
+      RECHECK_HASH_KEY: "e2e-recheck-key-0123456789abcdef0123",
+      CACHE_TTL: "0s",
+      CACHE_TTL_DELIVERED: "0s",
+      CACHE_TTL_NOT_FOUND: "0s",
+      PUBLIC_BASE_URL: base,
+      GOOGLE_CLIENT_ID: "e2e-client",
+      GOOGLE_CLIENT_SECRET: "e2e-secret",
+      GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
+      GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+    }));
+    const ownerPassword = "e2e paid owner password";
+    const staff = await browser.createBrowserContext();
+    const visitor = await browser.createBrowserContext();
+    try {
+      const anonymous = await (await fetch(`${paid.base}/api/meta`)).json();
+      const offered = anonymous.carriers.filter((item) => item.trackingAvailable);
+      assert(
+        anonymous.site.paidOnly && anonymous.site.freeRecheckDays === 30 && offered.length > 1 && offered.every((item) => item.metered) &&
+          offered.some((item) => item.code === "thailandpost") && anonymous.quota.metered.available === 0,
+        `every carrier should cost credits: ${JSON.stringify({ paidOnly: anonymous.site.paidOnly, offered, metered: anonymous.quota.metered })}`,
+      );
+
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-paid-owner", "-role", "owner"], {
+        cwd: out,
+        input: `${ownerPassword}\n`,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: paid.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${paid.base}/trackbatch-admin/login`, { waitUntil: "networkidle0" });
+      await admin.type("input[name=username]", "e2e-paid-owner");
+      await admin.type("input[name=password]", ownerPassword);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      await admin.goto(`${paid.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
+      await admin.$eval("input[name=credit_pool]", (input) => (input.value = "100"));
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "settings were not saved");
+
+      const account = await visitor.newPage();
+      await account.setViewport(viewports.mobile);
+      await account.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
+      await account.goto(`${paid.base}/account`, { waitUntil: "networkidle0" });
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
+      const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
+      const accountText = await account.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
+      for (const key of ["account.lead_paid", "account.how_use_paid", "account.how_charge_paid", "footer.free_paid"]) {
+        assert(accountText.includes(format(siteTh[key], { days: 30 })), `the account page should say ${key}`);
+      }
+      assert(!accountText.includes(siteTh["account.lead_credits"]) && !accountText.includes(siteTh["footer.free"]), "the account page still promises free Thailand Post checks");
+
+      await admin.goto(`${paid.base}/trackbatch-admin/credits?code=${code}`, { waitUntil: "networkidle0" });
+      await admin.select("select[name=package]", "custom");
+      await admin.type("form[action$='/credits/grant'] input[name=credits]", "10");
+      await admin.type("form[action$='/credits/grant'] input[name=amount]", "20");
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/credits/grant'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.granted"]), "granting credits failed");
+
+      const { page, requests, errors } = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
+      const postBefore = mock.calls.thailandpost.length;
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(page, "EF000000001TH");
+      await waitForText(page, format(th.meteredCreditsLeft, { count: 10 }));
+      await findText(page, format(th.meteredSectionBodyPaid, { days: 30 }));
+      const pending = (await semanticsText(page)).match(new RegExp(format(th.meteredSectionTitlePaid, { count: 999 }).replace("999", "(\\d+)")));
+      assert(pending, "the credit section should count every number");
+      const count = Number(pending[1]);
+      assert(mock.calls.thailandpost.length === postBefore, "Thailand Post must wait for the visitor to press check here");
+      assert(!(await semanticsText(page)).includes(format(th.checkAllButton, { count }).split(" (")[0]), "check all should not appear when every carrier costs credits");
+      await scroll(page, -560);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await page.screenshot({ path: path.join(out, "paid-mobile.png") });
+      await click(page, format(th.checkMeteredButton, { count }));
+      await waitForText(page, format(th.checkFinished, { done: count, total: count }));
+      assert(mock.calls.thailandpost.length > postBefore, "Thailand Post should be checked with credits");
+      const meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(meta.account.credits === 10 - count, `every number costs one credit, re-registered ones too: ${meta.account.credits} left after ${count}`);
+      await findText(page, th.footerFreePaid);
+
+      const again = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
+      const postAgain = mock.calls.thailandpost.length;
+      await upload(again.page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(again.page, "EF000000001TH");
+      await click(again.page, format(th.checkMeteredButton, { count }));
+      await waitForText(again.page, format(th.checkFinished, { done: count, total: count }));
+      assert(mock.calls.thailandpost.length > postAgain, "a re-check should ask Thailand Post again, not reuse a cached result");
+      const after = await again.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(after.account.credits === 10 - count, `re-checking the same numbers should be free: ${after.account.credits} left`);
+      requests.push(...again.requests);
+      errors.push(...again.errors);
+
+      const guide = await visitor.newPage();
+      await guide.goto(`${paid.base}/guide`, { waitUntil: "networkidle0" });
+      const guideText = await guide.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
+      assert(guideText.includes(format(siteTh["guide.step4_paid"], { days: 30 })) && !guideText.includes(siteTh["guide.carriers.service_note_credits"]), "the guide should describe credits for every carrier");
+      await guide.goto(`${paid.base}/privacy`, { waitUntil: "networkidle0" });
+      const privacyText = await guide.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
+      assert(privacyText.includes(format(siteTh["privacy.members.body_paid"], { days: 30 })), "the privacy page should say paid-number codes are kept for 30 days");
+
+      assertPrivacy(requests, syntheticNumbers);
+      assertAppRequests(requests, paid.base);
+      const log = paid.log();
+      assert(!syntheticNumbers.some((number) => log.includes(number)), "tracking numbers found in server log");
+      assert(!log.includes(ownerPassword), "the owner password found in server log");
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+    } finally {
+      await staff.close();
+      await visitor.close();
+      paid.stop();
+    }
+  });
+
   await scenario("the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor", async () => {
     const chrome = await startServer("chrome");
     const ownerPassword = "e2e chrome owner password";

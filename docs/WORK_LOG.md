@@ -571,6 +571,29 @@ $ curl https://track-batch.com/track/
 - เทสต์: `account_menu_test.dart` (เทสต์ใหม่ตอนเครดิตหมดแบบไม่มีโควตาฟรี และ `creditsOnly` ใน `fromJson`/`withCredits`), `track_page_test.dart` (ข้อความส่วนขนส่งเอกชนทั้งแบบมีและไม่มีโควตาฟรี), `e2e/run.mjs` เลื่อนปุ่มคัดลอกรหัสสมาชิกมากลางจอก่อนกด
 - ผล: `flutter analyze` No issues found, `flutter test` +242 ~2, `dart format` 137 files 0 changed, build `✓ Built build/web`, E2E 21/21
 
+## 44. ขึ้นเว็บจริง: ข้อความแบบใช้เครดิตอย่างเดียว (2026-12-20 02:33)
+
+- ขึ้นพร้อมข้อ 42 ของ `../api-trackbatch/docs/WORK_LOG.md` `deploy.sh` build ใหม่ด้วย `.fvm/flutter_sdk`: `✓ Built build/web`
+- หลังขึ้น: `https://track-batch.com/track/` ได้ 200 `/api/meta` ส่ง `quota.metered.monthlyLimit` = 0 แอปจึงแสดง `meteredSectionBodyCredits` และ `meteredCreditsOnly` ให้คนที่ไม่มีเครดิต
+
+## 45. ทุกขนส่งใช้เครดิต (2026-12-20 09:50)
+
+- คู่กับข้อ 43 ของ `../api-trackbatch/docs/WORK_LOG.md` (`CHARGE_ALL_CARRIERS=true`): เซิร์ฟเวอร์ส่งทุกขนส่งรวมไปรษณีย์ไทยเป็น `metered: true` และบล็อก `site` มี `paidOnly: true`
+- การทำงานของแอปไม่ต้องเปลี่ยน: ไม่มีขนส่งที่เช็กฟรี ปุ่ม "เช็กสถานะทั้งหมด" จึงไม่ขึ้นเมื่อมีรายการ ทุกเลขไปอยู่ในกล่องเช็กในเว็บ และส่งเฉพาะเมื่อกด "เช็กในเว็บ" ไม่เกินเครดิตที่มี
+- ข้อความ: `SiteInfo.paidOnly`, `MemberSummary.paidOnly` (รับจาก `SiteInfo.fromJson` และคงไว้ใน `withCredits`) แล้ว `CheckActionsBar`/`_MeteredSection` ใช้ `meteredSectionTitlePaid` ("ยังไม่ได้เช็ก N เลข" แทน "ขนส่งเอกชน N เลข"), `meteredSectionBodyPaid`, `meteredCreditsOnlyPaid` และซ่อน `quotaInfo` (โควตาฟรีรายคนไม่ถูกใช้แล้ว) `ParcelDetailView` ใช้ `meteredCreditsOnlyPaid` `SiteFooter` ใช้ `footerFreePaid` เมนูบัญชีใช้ `accountMenuCheckablePaid` และ `accountWarnEmptyPaid`
+- ARB 3 ภาษา (6 คีย์) + `fvm flutter gen-l10n`
+- เทสต์: `track_page_test.dart` (ทุกขนส่งใช้เครดิต: ไม่มีปุ่มเช็กทั้งหมด ไม่ส่งอะไรเอง ข้อความ `*Paid` ส่วนท้าย และรายละเอียดไปรษณีย์ไทย), `account_menu_test.dart` (สองเทสต์ใหม่ + `paidOnly` ใน `fromJson`/`withCredits`), `site_info_test.dart` (`paidOnly` ถึงแขกและสมาชิก), E2E ข้อใหม่ "every carrier costs credits" (เซิร์ฟเวอร์จริงกับ mock: meta บอกทุกเจ้า metered, หน้า `/account` และ `/guide` ใช้ข้อความ `_paid`, ไปรษณีย์ไทยไม่ถูกเรียกจนกด "เช็กในเว็บ 6 เลข", เครดิตจาก 10 เหลือ 4 รวมเลขที่ 17TRACK เคยลงทะเบียนแล้ว) รอบแรกของ E2E ข้อนี้ล้มที่การเติมเครดิตในหลังบ้าน เพราะโควตาเครดิตที่ขายได้เป็น 0 จึงตั้งโควตาก่อน ภาพ `e2e/output/paid-mobile.png` ตรวจแล้ว: กล่อง "ยังไม่ได้เช็ก 6 เลข" กับปุ่ม "เช็กในเว็บ 6 เลข" ไม่มีปุ่มเช็กทั้งหมด
+- ผล: `flutter analyze` No issues found, `flutter test` +246 ~2, `dart format` 137 files 0 changed, build `✓ Built build/web`, E2E 22/22 (ข้อใหม่ "every carrier costs credits" ผ่าน)
+
+## 46. เช็กเลขเดิมซ้ำฟรี 30 วัน (2026-12-20 14:40)
+
+- คู่กับข้อ 44 ของ `../api-trackbatch/docs/WORK_LOG.md`: สมาชิกจ่าย 1 เครดิตต่อเลขครั้งแรก แล้วเช็กเลขเดิมซ้ำฟรี 30 วัน เซิร์ฟเวอร์ส่ง `site.freeRecheckDays`
+- แอปไม่รู้ว่าเลขไหนจ่ายแล้ว (เซิร์ฟเวอร์จำเป็น HMAC) จึงให้สมาชิกที่เข้าสู่ระบบกด "เช็กในเว็บ" ได้ทุกเลขแม้เครดิตหมด: `SiteInfo.freeRecheckDays` (นับเฉพาะ `paidOnly`), `_recheckDaysFor` ใน `track_page.dart`, ปุ่มรวมส่งทุกเลขที่ยังไม่เช็กด้วย `TrackingCheckRequested(stopOnQuota: false)` ให้ BLoC ส่งชุดถัดไปต่อแม้เจอ `quota_exceeded` แล้วแสดง `blockingQuotaExceeded` ตอนจบ `_checkOptionOf` ให้ปุ่มรายแถวขึ้นแม้เครดิตเป็น 0
+- ข้อความ ARB 3 ภาษา: `meteredSectionBodyPaid` รับ `{days}`, ใหม่ `meteredRecheckOnly` (เครดิตหมดแต่เลขเดิมยังเช็กซ้ำได้) และ `checkInSiteRecheckHint` (รายละเอียดพัสดุ) + `fvm flutter gen-l10n`
+- เทสต์: `track_page_test.dart` ใหม่ "a member with no credits left can still re-check numbers already paid for" (เครดิต 0 ปุ่มยังขึ้น ส่งครบทุกเลขหลายชุดแม้ชุดแรกมี `quota_exceeded` แล้วขึ้นข้อความเครดิตหมด), ข้อเดิมของโหมดทุกขนส่งใช้เครดิตใช้ข้อความ `{days}`, `site_info_test.dart` ("free re-check days count only in paid-only mode"), E2E ข้อ "every carrier costs credits" เพิ่มรอบเช็กซ้ำในแท็บใหม่ (เซิร์ฟเวอร์ตั้ง `CACHE_TTL=0s` ให้ไม่ได้ผลจากแคช) ไปรษณีย์ไทยถูกถามอีกรอบและเครดิตยังเท่าเดิม และตรวจหน้า `/privacy`
+- ผล: `flutter analyze` No issues found, `flutter test` +248 ~2, `dart format` 137 files 0 changed, build `✓ Built build/web`, E2E 22/22
+- ยังไม่ได้ขึ้นเว็บจริง รอคำสั่ง deploy
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
@@ -578,7 +601,7 @@ $ fvm flutter analyze
 No issues found!
 
 $ fvm flutter test
-+241 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++248 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ fvm dart format --output=none --set-exit-if-changed lib test
 Formatted 137 files (0 changed)
@@ -605,11 +628,12 @@ PASS site menu opens pages in the same tab and asks before leaving loaded bills
 PASS cookie consent: decline keeps the language for the session only, accept remembers it
 PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
 PASS members: Google sign-in, PromptPay top-up, credits in /track/, back office grant and chat
+PASS every carrier costs credits: Thailand Post waits for check here, a number costs a credit once and re-checks are free
 PASS the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor
 PASS ad zones: staff drag banners and Google units onto the board; banners rotate on site pages and in the app; Google waits for consent and never reaches /track/
 PASS typed numbers are looked up without a bill; recipient names show, search and export, and never leave the browser
 SKIP real bill (set TRACKBATCH_REAL_BILL to the PDF path)
-21/21 scenarios passed
+22/22 scenarios passed
 ```
 
 Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`)

@@ -49,12 +49,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String accountMenuCheckablePaid(String credits) {
+    return 'Enough for $credits more numbers';
+  }
+
+  @override
   String get accountWarnEmpty =>
       'You have no credits left. Private carriers can only be checked within the free daily quota until you top up.';
 
   @override
   String get accountWarnEmptyCredits =>
       'You have no credits left. Top up to keep checking private carriers here, or use “Open carrier website” for free.';
+
+  @override
+  String get accountWarnEmptyPaid =>
+      'You have no credits left. Top up to keep checking here, or use “Open carrier website” for free.';
 
   @override
   String accountWarnLow(String credits) {
@@ -82,6 +91,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get footerFree => 'Free within the daily quota. No sign-up needed.';
+
+  @override
+  String get footerFreePaid =>
+      'Reading bills and Excel export are free. Checking statuses here uses member credits.';
 
   @override
   String get footerSupport => 'Support:';
@@ -502,12 +515,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String meteredSectionTitlePaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count numbers not checked yet',
+      one: '1 number not checked yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get meteredSectionBody =>
       'Use “Open carrier website” on any item: the carrier\'s page opens with the number filled in, free. Or check here, a limited number per day, because tracking private carriers costs money per number.';
 
   @override
   String get meteredSectionBodyCredits =>
       'Use “Open carrier website” on any item: the carrier\'s page opens with the number filled in, free. Or check here with member credits, 1 credit per number, because tracking private carriers costs money per number.';
+
+  @override
+  String meteredSectionBodyPaid(int days) {
+    return 'Use “Check here” to check statuses with member credits, 1 credit per number for every carrier including Thailand Post. Numbers you already checked can be re-checked free for $days days. Failed checks give the credit back. Or use “Open carrier website” on any item to see it on the carrier’s site for free.';
+  }
 
   @override
   String meteredAvailableToday(int count) {
@@ -1100,6 +1129,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get meteredCreditsOnly =>
       'Checking private carriers here uses member credits. “Open carrier website” is still free.';
+
+  @override
+  String get meteredCreditsOnlyPaid =>
+      'Checking statuses here uses member credits. “Open carrier website” is still free.';
+
+  @override
+  String meteredRecheckOnly(int days) {
+    return 'No credits left. Numbers you checked in the last $days days can still be re-checked for free; new numbers need a top-up.';
+  }
+
+  @override
+  String checkInSiteRecheckHint(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'A new number uses 1 credit ($count left). Numbers checked in the last $days days are free.',
+      one:
+          'A new number uses 1 credit (1 left). Numbers checked in the last $days days are free.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get meteredSignInButton => 'Sign in to use credits';

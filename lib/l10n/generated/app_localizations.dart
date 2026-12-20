@@ -172,6 +172,12 @@ abstract class AppLocalizations {
   /// **'เช็กขนส่งเอกชนได้อีก {credits} เลข'**
   String accountMenuCheckable(String credits);
 
+  /// How many numbers the balance covers when every carrier costs credits; same wording as the site's account.checkable_paid.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กพัสดุได้อีก {credits} เลข'**
+  String accountMenuCheckablePaid(String credits);
+
   /// Warning in the header account menu when the member has no credits; same as the site's account.warn_empty.
   ///
   /// In th, this message translates to:
@@ -183,6 +189,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กขนส่งเอกชนในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี'**
   String get accountWarnEmptyCredits;
+
+  /// Warning in the header account menu when the member has no credits and every carrier costs credits; same as the site's account.warn_empty_paid.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กสถานะในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี'**
+  String get accountWarnEmptyPaid;
 
   /// Warning when 20 or fewer credits are left; same as the site's account.warn_low.
   ///
@@ -225,6 +237,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก'**
   String get footerFree;
+
+  /// Footer line when every carrier costs credits; same as the site's footer.free_paid.
+  ///
+  /// In th, this message translates to:
+  /// **'อ่านบิลและส่งออก Excel ได้ฟรี เช็กสถานะในเว็บใช้เครดิตสมาชิก'**
+  String get footerFreePaid;
 
   /// No description provided for @footerSupport.
   ///
@@ -826,6 +844,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, other{ขนส่งเอกชน {count} เลข}}'**
   String meteredSectionTitle(int count);
 
+  /// Title of the credit check section when every carrier costs credits, so the rows are not only private carriers.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{ยังไม่ได้เช็ก {count} เลข}}'**
+  String meteredSectionTitlePaid(int count);
+
   /// No description provided for @meteredSectionBody.
   ///
   /// In th, this message translates to:
@@ -837,6 +861,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข'**
   String get meteredSectionBodyCredits;
+
+  /// Credit check section text when every carrier, Thailand Post included, costs member credits and a member re-checks a number free for some days after paying for it.
+  ///
+  /// In th, this message translates to:
+  /// **'กด “เช็กในเว็บ” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี {days} วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี'**
+  String meteredSectionBodyPaid(int days);
 
   /// No description provided for @meteredAvailableToday.
   ///
@@ -1737,6 +1767,24 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม'**
   String get meteredCreditsOnly;
+
+  /// Shown when every carrier costs member credits and the visitor has none.
+  ///
+  /// In th, this message translates to:
+  /// **'การเช็กสถานะในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม'**
+  String get meteredCreditsOnlyPaid;
+
+  /// Credit check section status when a signed-in member has no credits left but can still re-check numbers paid for in the last days.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตหมดแล้ว เลขที่คุณเคยเช็กภายใน {days} วันยังเช็กซ้ำได้ฟรี เลขใหม่ต้องเติมเครดิตก่อน'**
+  String meteredRecheckOnly(int days);
+
+  /// Next to the 'Check here' button in the detail view when every carrier costs credits and paid numbers re-check free.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เลขใหม่ใช้ 1 เครดิต (เหลือ {count}) เลขที่เคยเช็กภายใน {days} วันไม่หักเครดิต}}'**
+  String checkInSiteRecheckHint(int count, int days);
 
   /// Opens the member page (/account) in a new tab.
   ///

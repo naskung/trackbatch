@@ -76,6 +76,45 @@ void main() {
     expect(SiteInfo.fromJson('not a map'), const SiteInfo());
   });
 
+  test('paid-only mode reaches guests and the signed-in member', () {
+    final guest = SiteInfo.fromJson({'membersEnabled': true, 'paidOnly': true});
+    expect(guest.paidOnly, isTrue);
+    expect(guest.member, isNull);
+    final member = SiteInfo.fromJson({
+      'membersEnabled': true,
+      'paidOnly': true,
+      'signedIn': true,
+      'member': {'credits': 3, 'creditsOnly': true},
+    });
+    expect(member.member!.paidOnly, isTrue);
+    expect(SiteInfo.fromJson({'membersEnabled': true}).paidOnly, isFalse);
+  });
+
+  test('free re-check days count only in paid-only mode', () {
+    expect(
+      SiteInfo.fromJson({
+        'paidOnly': true,
+        'freeRecheckDays': 30,
+      }).freeRecheckDays,
+      30,
+    );
+    expect(SiteInfo.fromJson({'freeRecheckDays': 30}).freeRecheckDays, 0);
+    expect(
+      SiteInfo.fromJson({
+        'paidOnly': true,
+        'freeRecheckDays': -1,
+      }).freeRecheckDays,
+      0,
+    );
+    expect(
+      SiteInfo.fromJson({
+        'paidOnly': true,
+        'freeRecheckDays': '30',
+      }).freeRecheckDays,
+      0,
+    );
+  });
+
   test('an empty chat block enables chat without marking it active', () {
     final site = SiteInfo.fromJson({'chat': <String, Object?>{}});
     expect(site.chatEnabled, isTrue);

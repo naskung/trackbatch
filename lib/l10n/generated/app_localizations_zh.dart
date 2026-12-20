@@ -49,11 +49,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String accountMenuCheckablePaid(String credits) {
+    return '还可以查询 $credits 个单号';
+  }
+
+  @override
   String get accountWarnEmpty => '点数已用完。充值前只能在每日免费额度内查询私营快递。';
 
   @override
   String get accountWarnEmptyCredits =>
       '点数已用完。充值后可继续在本站查询民营快递，也可以免费点击“打开快递官网”。';
+
+  @override
+  String get accountWarnEmptyPaid => '点数已用完。充值后可继续在本站查询，也可以免费点击“打开快递官网”。';
 
   @override
   String accountWarnLow(String credits) {
@@ -81,6 +89,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get footerFree => '在每日额度内免费使用，无需注册。';
+
+  @override
+  String get footerFreePaid => '读取账单和导出 Excel 免费，在本站查询状态需使用会员点数。';
 
   @override
   String get footerSupport => '客服：';
@@ -485,12 +496,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String meteredSectionTitlePaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '尚未查询 $count 个单号',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get meteredSectionBody =>
       '在任一项目点击“打开快递官网”，会免费打开已填好单号的快递官网。也可以在本站查询，但每天数量有限，因为民营快递的查询服务按单号收费。';
 
   @override
   String get meteredSectionBodyCredits =>
       '在任一项目点击“打开快递官网”，会免费打开已填好单号的快递官网。也可以使用会员点数在本站查询，每个单号 1 点，因为民营快递的查询服务按单号收费。';
+
+  @override
+  String meteredSectionBodyPaid(int days) {
+    return '点击“在本站查询”即可用会员点数查询状态，每个单号 1 点，所有快递（包括泰国邮政）都一样。查询过的单号 $days 天内重复查询免费，查询失败会退回点数。也可以在任一项目点击“打开快递官网”免费在官网查看。';
+  }
 
   @override
   String meteredAvailableToday(int count) {
@@ -1055,6 +1081,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get meteredCreditsOnly => '在本站查询民营快递需使用会员点数，“打开快递官网”仍然免费。';
+
+  @override
+  String get meteredCreditsOnlyPaid => '在本站查询状态需使用会员点数，“打开快递官网”仍然免费。';
+
+  @override
+  String meteredRecheckOnly(int days) {
+    return '点数已用完。最近 $days 天内查询过的单号仍可免费重复查询，新单号需要先充值。';
+  }
+
+  @override
+  String checkInSiteRecheckHint(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '新单号使用 1 点（剩余 $count 点），$days 天内查询过的单号免费。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get meteredSignInButton => '登录以使用点数';

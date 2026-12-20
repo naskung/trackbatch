@@ -25,6 +25,9 @@ class CheckActionsBar extends StatelessWidget {
     required this.onClear,
     this.onSignIn,
     this.onTopUp,
+    this.paidOnly = false,
+    this.freeRecheckDays = 0,
+    this.recheckFree = false,
   });
 
   final int checkCount;
@@ -43,6 +46,9 @@ class CheckActionsBar extends StatelessWidget {
   final VoidCallback onClear;
   final VoidCallback? onSignIn;
   final VoidCallback? onTopUp;
+  final bool paidOnly;
+  final int freeRecheckDays;
+  final bool recheckFree;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +127,7 @@ class CheckActionsBar extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(l10n.nothingToCheck, style: textTheme.bodySmall),
             ],
-            if (quota != null && quota.clientLimit > 0) ...[
+            if (quota != null && quota.clientLimit > 0 && !paidOnly) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.quotaInfo(quota.clientUsedToday, quota.clientLimit),
@@ -137,6 +143,9 @@ class CheckActionsBar extends StatelessWidget {
                 onCheck: onCheckMetered,
                 onSignIn: onSignIn,
                 onTopUp: onTopUp,
+                paidOnly: paidOnly,
+                freeRecheckDays: freeRecheckDays,
+                recheckFree: recheckFree,
               ),
             ],
             if (blocking != null) ...[
@@ -166,6 +175,9 @@ class _MeteredSection extends StatelessWidget {
     required this.onCheck,
     this.onSignIn,
     this.onTopUp,
+    this.paidOnly = false,
+    this.freeRecheckDays = 0,
+    this.recheckFree = false,
   });
 
   final int count;
@@ -174,6 +186,9 @@ class _MeteredSection extends StatelessWidget {
   final VoidCallback onCheck;
   final VoidCallback? onSignIn;
   final VoidCallback? onTopUp;
+  final bool paidOnly;
+  final int freeRecheckDays;
+  final bool recheckFree;
 
   @override
   Widget build(BuildContext context) {
@@ -181,15 +196,17 @@ class _MeteredSection extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final quota = this.quota;
     final available = quota?.meteredAvailable ?? 0;
-    final toCheck = available < count ? available : count;
+    final toCheck = recheckFree || available >= count ? count : available;
     final account = quota?.account;
     final status =
         quota != null && quota.usingCredits
             ? l10n.meteredCreditsLeft(available)
             : available > 0
             ? l10n.meteredAvailableToday(available)
+            : recheckFree
+            ? l10n.meteredRecheckOnly(freeRecheckDays)
             : quota != null && quota.freeMeteredOff
-            ? l10n.meteredCreditsOnly
+            ? (paidOnly ? l10n.meteredCreditsOnlyPaid : l10n.meteredCreditsOnly)
             : l10n.meteredUsedUp;
     final accountAction =
         account == null
@@ -206,10 +223,17 @@ class _MeteredSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.meteredSectionTitle(count), style: textTheme.titleSmall),
+          Text(
+            paidOnly
+                ? l10n.meteredSectionTitlePaid(count)
+                : l10n.meteredSectionTitle(count),
+            style: textTheme.titleSmall,
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            quota != null && quota.noFreeMetered
+            paidOnly
+                ? l10n.meteredSectionBodyPaid(freeRecheckDays)
+                : quota != null && quota.noFreeMetered
                 ? l10n.meteredSectionBodyCredits
                 : l10n.meteredSectionBody,
             style: textTheme.bodySmall,

@@ -61,6 +61,7 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
 
     var done = 0;
     BlockingIssue? blocking;
+    var quotaRanOut = false;
     for (var start = 0; start < keys.length; start += batchSize) {
       final batch = keys.sublist(
         start,
@@ -86,7 +87,10 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
           if (response.results.any(
             (result) => result.errorCode == TrackingErrorCode.quotaExceeded,
           )) {
-            blocking = BlockingIssue.quotaExceeded;
+            quotaRanOut = true;
+            if (event.stopOnQuota) {
+              blocking = BlockingIssue.quotaExceeded;
+            }
           }
           if (response.quota != null) {
             emit(state.copyWith(quota: response.quota));
@@ -119,7 +123,9 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     emit(
       state.copyWith(
         progress: CheckProgress(total: keys.length, done: done, running: false),
-        blocking: () => blocking,
+        blocking:
+            () =>
+                blocking ?? (quotaRanOut ? BlockingIssue.quotaExceeded : null),
       ),
     );
   }

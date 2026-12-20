@@ -562,6 +562,7 @@ class _TrackPageState extends State<TrackPage> {
             ].nonNulls.toList(),
         footer: SiteFooter(
           support: site.support,
+          paidOnly: site.paidOnly,
           stats: widget.presence,
           onOpenPage: _openSitePage,
           onCall: _openOutside,
@@ -694,6 +695,7 @@ class _TrackBody extends StatelessWidget {
     final configured = info?.trackingConfigured ?? false;
     final quota = configured ? tracking.quota ?? info?.quota : null;
     final meteredAvailable = quota?.meteredAvailable ?? 0;
+    final recheckDays = _recheckDaysFor(info, quota);
     final checkKeys = uniqueKeys(rows, trackable: free);
     final meteredKeys = uniqueKeys(rows, trackable: metered, onlyPending: true);
     final checkableCount =
@@ -705,7 +707,8 @@ class _TrackBody extends StatelessWidget {
       final key = row.key;
       if (key == null ||
           tracking.isRunning ||
-          _checkOptionOf(row, info, meteredAvailable) != CheckOption.inSite ||
+          _checkOptionOf(row, info, meteredAvailable, recheckDays) !=
+              CheckOption.inSite ||
           !row.pending) {
         return null;
       }
@@ -833,8 +836,12 @@ class _TrackBody extends StatelessWidget {
               onCheckMetered:
                   () => context.read<TrackingCheckBloc>().add(
                     TrackingCheckRequested(
-                      keys: meteredKeys.take(meteredAvailable).toList(),
+                      keys:
+                          recheckDays > 0
+                              ? meteredKeys
+                              : meteredKeys.take(meteredAvailable).toList(),
                       batchSize: batchSize,
+                      stopOnQuota: recheckDays == 0,
                     ),
                   ),
               onRetry:
@@ -853,6 +860,9 @@ class _TrackBody extends StatelessWidget {
               onClear: onClear,
               onSignIn: () => onOpenAccount(topUp: false),
               onTopUp: () => onOpenAccount(topUp: true),
+              paidOnly: info?.site.paidOnly ?? false,
+              freeRecheckDays: info?.site.freeRecheckDays ?? 0,
+              recheckFree: recheckDays > 0,
             ),
           ],
           if (rows.isNotEmpty) ...[
@@ -1109,12 +1119,28 @@ CheckOption _checkOptionOf(
   ResultRow row,
   ServiceInfo? info,
   int meteredAvailable,
+  int recheckDays,
 ) {
   final key = row.key;
   if (info == null || key == null) {
     return CheckOption.checkAll;
   }
-  return info.optionFor(key.carrier, meteredAvailable: meteredAvailable);
+  final option = info.optionFor(
+    key.carrier,
+    meteredAvailable: meteredAvailable,
+  );
+  return recheckDays > 0 && option == CheckOption.inSiteUsedUp
+      ? CheckOption.inSite
+      : option;
+}
+
+int _recheckDaysFor(ServiceInfo? info, QuotaInfo? quota) {
+  final site = info?.site;
+  if (site == null || site.freeRecheckDays <= 0) {
+    return 0;
+  }
+  final signedIn = quota?.account?.signedIn ?? site.signedIn;
+  return signedIn ? site.freeRecheckDays : 0;
 }
 
 class _LiveDetail extends StatelessWidget {
@@ -1157,14 +1183,17 @@ class _LiveDetail extends StatelessWidget {
             ? tracking.quota ?? info?.quota
             : null;
     final meteredAvailable = quota?.meteredAvailable ?? 0;
+    final recheckDays = _recheckDaysFor(info, quota);
     final key = row.key;
     return ParcelDetailView(
       row: row,
       formats: AppFormats(language),
-      checkOption: _checkOptionOf(row, info, meteredAvailable),
+      checkOption: _checkOptionOf(row, info, meteredAvailable, recheckDays),
       meteredAvailable: meteredAvailable,
       usingCredits: quota?.usingCredits ?? false,
       freeMeteredOff: quota?.freeMeteredOff ?? false,
+      paidOnly: info?.site.paidOnly ?? false,
+      recheckDays: recheckDays,
       onCheckInSite:
           key == null || tracking.isRunning ? null : () => onCheckInSite(key),
       onClose: onClose,

@@ -49,12 +49,21 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String accountMenuCheckablePaid(String credits) {
+    return 'เช็กพัสดุได้อีก $credits เลข';
+  }
+
+  @override
   String get accountWarnEmpty =>
       'เครดิตหมดแล้ว ตอนนี้เช็กขนส่งเอกชนในเว็บได้เฉพาะโควตาฟรีรายวัน เติมเครดิตเพื่อเช็กต่อ';
 
   @override
   String get accountWarnEmptyCredits =>
       'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กขนส่งเอกชนในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี';
+
+  @override
+  String get accountWarnEmptyPaid =>
+      'เครดิตหมดแล้ว เติมเครดิตเพื่อเช็กสถานะในเว็บต่อ หรือกด “เปิดเว็บขนส่ง” ได้ฟรี';
 
   @override
   String accountWarnLow(String credits) {
@@ -82,6 +91,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get footerFree => 'ใช้ฟรีตามโควตารายวัน ไม่ต้องสมัครสมาชิก';
+
+  @override
+  String get footerFreePaid =>
+      'อ่านบิลและส่งออก Excel ได้ฟรี เช็กสถานะในเว็บใช้เครดิตสมาชิก';
 
   @override
   String get footerSupport => 'ติดต่อ support';
@@ -494,12 +507,27 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String meteredSectionTitlePaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ยังไม่ได้เช็ก $count เลข',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get meteredSectionBody =>
       'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ได้วันละจำนวนจำกัด เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข';
 
   @override
   String get meteredSectionBodyCredits =>
       'กด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้ฟรี หรือเช็กในเว็บนี้ด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข เพราะบริการติดตามของขนส่งเอกชนคิดค่าใช้จ่ายต่อเลข';
+
+  @override
+  String meteredSectionBodyPaid(int days) {
+    return 'กด “เช็กในเว็บ” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี $days วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี';
+  }
 
   @override
   String meteredAvailableToday(int count) {
@@ -1082,6 +1110,26 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get meteredCreditsOnly =>
       'การเช็กขนส่งเอกชนในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม';
+
+  @override
+  String get meteredCreditsOnlyPaid =>
+      'การเช็กสถานะในเว็บนี้ใช้เครดิตสมาชิก ยังกด “เปิดเว็บขนส่ง” ได้ฟรีเหมือนเดิม';
+
+  @override
+  String meteredRecheckOnly(int days) {
+    return 'เครดิตหมดแล้ว เลขที่คุณเคยเช็กภายใน $days วันยังเช็กซ้ำได้ฟรี เลขใหม่ต้องเติมเครดิตก่อน';
+  }
+
+  @override
+  String checkInSiteRecheckHint(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'เลขใหม่ใช้ 1 เครดิต (เหลือ $count) เลขที่เคยเช็กภายใน $days วันไม่หักเครดิต',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get meteredSignInButton => 'เข้าสู่ระบบเพื่อใช้เครดิต';

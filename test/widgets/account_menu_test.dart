@@ -135,6 +135,43 @@ void main() {
     expect(find.text(l10n.accountWarnEmpty), findsNothing);
   });
 
+  testWidgets('when every carrier costs credits the menu speaks of every '
+      'number', (tester) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        const MemberSummary(credits: 12, creditsOnly: true, paidOnly: true),
+      ),
+      size: desktopSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.accountMenuCheckablePaid('12')), findsOneWidget);
+    expect(find.text(l10n.accountMenuCheckable('12')), findsNothing);
+    expect(
+      const MemberSummary(credits: 12, paidOnly: true).withCredits(0).warnings,
+      [CreditWarning.empty],
+    );
+  });
+
+  testWidgets('an empty account in paid-only mode never promises free checks', (
+    tester,
+  ) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        const MemberSummary(credits: 0, creditsOnly: true, paidOnly: true),
+      ),
+      size: desktopSize,
+    );
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.accountWarnEmptyPaid), findsOneWidget);
+    expect(find.text(l10n.accountWarnEmptyCredits), findsNothing);
+  });
+
   testWidgets('credits about to expire are named with their date', (
     tester,
   ) async {
@@ -204,6 +241,13 @@ void main() {
     expect(member.creditsOnly, isTrue);
     expect(member.withCredits(0).creditsOnly, isTrue);
     expect(MemberSummary.fromJson({'credits': 1})!.creditsOnly, isFalse);
+    expect(member.paidOnly, isFalse);
+    expect(
+      MemberSummary.fromJson({
+        'credits': 1,
+      }, paidOnly: true)!.withCredits(3).paidOnly,
+      isTrue,
+    );
     expect(member.warnings, [CreditWarning.low, CreditWarning.expiring]);
     expect(member.withCredits(0).warnings, [
       CreditWarning.empty,
