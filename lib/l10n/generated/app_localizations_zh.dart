@@ -21,6 +21,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navPrivacy => '隐私';
 
   @override
+  String get navTerms => '条款与退款';
+
+  @override
   String get languageLabel => '语言';
 
   @override

@@ -126,6 +126,7 @@ class SiteFooter extends StatelessWidget {
                   (SitePage.track, l10n.navStart),
                   (SitePage.guide, l10n.navGuide),
                   (SitePage.privacy, l10n.navPrivacy),
+                  (SitePage.terms, l10n.navTerms),
                   (SitePage.cookies, l10n.footerCookies),
                 ])
                   _FooterLink(label: label, onTap: () => onOpenPage(page)),

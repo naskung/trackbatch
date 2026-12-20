@@ -164,6 +164,7 @@ class _TrackPageState extends State<TrackPage> {
       SitePage.home => '/',
       SitePage.guide => '/guide',
       SitePage.privacy => '/privacy',
+      SitePage.terms => '/terms',
       SitePage.account => '/account',
       SitePage.cookies => '/privacy#cookies',
       SitePage.track => null,

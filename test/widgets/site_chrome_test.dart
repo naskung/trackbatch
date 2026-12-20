@@ -265,8 +265,11 @@ void main() {
     await tapVisible(tester, within(SiteFooter, find.text(l10n.footerCookies)));
     expect(browser.links.navigated, [Uri.base.resolve('/privacy#cookies')]);
 
+    await tapVisible(tester, within(SiteFooter, find.text(l10n.navTerms)));
+    expect(browser.links.navigated.last, Uri.base.resolve('/terms'));
+
     await tapVisible(tester, within(SiteFooter, find.text(l10n.navStart)));
-    expect(browser.links.navigated, hasLength(1));
+    expect(browser.links.navigated, hasLength(2));
     expect(tester.takeException(), isNull);
   });
 

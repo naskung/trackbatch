@@ -21,6 +21,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPrivacy => 'Privacy';
 
   @override
+  String get navTerms => 'Terms & refunds';
+
+  @override
   String get languageLabel => 'Language';
 
   @override

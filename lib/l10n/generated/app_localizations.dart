@@ -124,6 +124,12 @@ abstract class AppLocalizations {
   /// **'ความเป็นส่วนตัว'**
   String get navPrivacy;
 
+  /// No description provided for @navTerms.
+  ///
+  /// In th, this message translates to:
+  /// **'ข้อตกลงและการคืนเงิน'**
+  String get navTerms;
+
   /// No description provided for @languageLabel.
   ///
   /// In th, this message translates to:

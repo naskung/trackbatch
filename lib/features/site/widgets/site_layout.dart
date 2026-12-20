@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 
-enum SitePage { home, guide, privacy, account, cookies, track }
+enum SitePage { home, guide, privacy, terms, account, cookies, track }
 
 abstract final class SiteLayout {
   static const containerWidth = 1120.0;

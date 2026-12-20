@@ -619,6 +619,15 @@ $ curl https://track-batch.com/track/
 
 - คู่กับข้อ 48 ของ `../api-trackbatch/docs/WORK_LOG.md` `deploy/deploy.sh` build `build/web` ใหม่และส่งขึ้น `/opt/trackbatch/web/` ไฟล์ `/track/assets/assets/carriers/*.png` ทั้ง 9 ไฟล์ได้ 200 `image/png` และ `/track/` ได้ 200
 
+## 51. ลิงก์ "ข้อตกลงและการคืนเงิน" ใน footer ของแอป (2026-12-20 17:50)
+
+- คู่กับข้อ 49 ของ `../api-trackbatch/docs/WORK_LOG.md` (หน้า `/terms` ที่ Stripe ต้องใช้) footer ของแอปต้องตรงกับเว็บ จึงเพิ่ม `SitePage.terms` (`/terms`) และ `navTerms` ใน ARB 3 ภาษา ต่อจากลิงก์ความเป็นส่วนตัว
+- `test/widgets/site_chrome_test.dart`: กดลิงก์ใน footer แล้วไป `/terms`
+- ปัญหาที่เจอ: "a bill photo is read on the device and shown in the details" ล้ม เพราะ footer มือถือสูงขึ้นหนึ่งบรรทัด ตำแหน่งเลื่อนเปลี่ยน ป้าย "รูปภาพ" ของแถวจึงไม่ถูกสร้าง (อยู่นอกช่วงที่ list สร้างไว้) ลองถอยการแก้ footer ออกแล้วเทสต์ผ่าน จึงแก้เทสต์ให้เลื่อนไปหาป้ายก่อนตรวจ ไม่ใช่บั๊กของแอป
+- E2E รอบแรก 22/23: "rows without a carrier are detected by the tracking service" หมดเวลารอข้อความ รันข้อนั้นเดี่ยว 2 ครั้งผ่านทั้งคู่ (ช้าเพราะโหลดเครื่องตอนรันทั้งชุด)
+- ผล: `flutter analyze` No issues found!, `dart format` 138 files (0 changed), `flutter test` +251 ~2 All tests passed!, build `✓ Built build/web`, E2E รอบแรก 22/23 (ข้อ "rows without a carrier" หมดเวลารอ รันเดี่ยว 2 ครั้งผ่าน) รอบสอง `node run.mjs` 23/23
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

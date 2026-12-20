@@ -644,8 +644,9 @@ void main() {
     expect(browser.picker.lastCamera, isTrue);
     expect(browser.picker.lastAccept, BillFileReader.imageTypes);
 
-    await reveal(tester, find.text('EF000000014TH'));
+    await reveal(tester, find.textContaining(l10n.sourceImageLabel));
     expect(find.textContaining(l10n.sourceImageLabel), findsWidgets);
+    await reveal(tester, find.text('EF000000014TH'));
     expect(find.text(l10n.issuePhotoUncertain), findsNWidgets(2));
 
     final uncertain = find.textContaining('TH10011SYN');

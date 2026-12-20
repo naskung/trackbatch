@@ -21,6 +21,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get navPrivacy => 'ความเป็นส่วนตัว';
 
   @override
+  String get navTerms => 'ข้อตกลงและการคืนเงิน';
+
+  @override
   String get languageLabel => 'ภาษา';
 
   @override
