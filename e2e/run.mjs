@@ -1260,8 +1260,33 @@ try {
       assert(mock.calls.thailandpost.length > postAgain, "a re-check should ask Thailand Post again, not reuse a cached result");
       const after = await again.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
       assert(after.account.credits === 10 - count, `re-checking the same numbers should be free: ${after.account.credits} left`);
+      const spare = after.account.credits;
+      const extraNumbers = [...Array.from({ length: spare }, (_, i) => `EF${String(100 + i).padStart(8, "0")}1TH`), "EF000000981TH", "EF000000991TH"];
+      const spent = await again.page.evaluate(async (numbers) => {
+        const response = await fetch("/api/tracking/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: numbers.map((trackingNumber) => ({ carrier: "thailandpost", trackingNumber })) }),
+        });
+        return (await response.json()).results.map((result) => (result.ok ? "ok" : result.errorCode));
+      }, extraNumbers.slice(0, spare + 1));
+      assert(
+        spent.filter((code) => code === "ok").length === spare && spent.filter((code) => code === "credits_required").length === 1,
+        `a member out of credits gets credits_required, not quota_exceeded: ${spent}`,
+      );
       requests.push(...again.requests);
       errors.push(...again.errors);
+
+      const broke = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
+      await typeInto(broke.page, th.typedNumberTitle, extraNumbers.at(-1));
+      await click(broke.page, th.typedNumberButton, { exact: true });
+      await waitForText(broke.page, th.detailNotCheckedMetered);
+      await click(broke.page, th.checkInSiteButton, { exact: true });
+      await waitForText(broke.page, th.errorCreditsRequired);
+      assert(!(await semanticsText(broke.page)).includes(th.errorQuotaExceeded), "running out of credits must not read as the daily quota");
+      await broke.page.screenshot({ path: path.join(out, "credits-required-mobile.png") });
+      requests.push(...broke.requests);
+      errors.push(...broke.errors);
 
       const guide = await visitor.newPage();
       await guide.goto(`${paid.base}/guide`, { waitUntil: "networkidle0" });
@@ -1271,10 +1296,10 @@ try {
       const privacyText = await guide.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
       assert(privacyText.includes(format(siteTh["privacy.members.body_paid"], { days: 30 })), "the privacy page should say paid-number codes are kept for 30 days");
 
-      assertPrivacy(requests, syntheticNumbers);
+      assertPrivacy(requests, [...syntheticNumbers, ...extraNumbers]);
       assertAppRequests(requests, paid.base);
       const log = paid.log();
-      assert(!syntheticNumbers.some((number) => log.includes(number)), "tracking numbers found in server log");
+      assert(![...syntheticNumbers, ...extraNumbers].some((number) => log.includes(number)), "tracking numbers found in server log");
       assert(!log.includes(ownerPassword), "the owner password found in server log");
       assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     } finally {
