@@ -1038,6 +1038,65 @@ try {
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("[data-transfer] form[action$='/transfers/approve'] button")]);
       assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.transfer_approved"]), "the transfer approval failed");
 
+      await admin.goto(`${members.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
+      await admin.$eval("input[name=credit_pool]", (input) => (input.value = "1"));
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "the smaller pool was not saved");
+      await admin.goto(`${members.base}/trackbatch-admin/credits`, { waitUntil: "networkidle0" });
+      const pool = await admin.$eval("[data-for-sale]", (node) => ({
+        forSale: Number(node.dataset.forSale),
+        figure: node.querySelector("strong").textContent.trim(),
+        alert: node.querySelector("[data-pool-over]")?.textContent.trim(),
+        flagged: node.classList.contains("needs-action"),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        pool.forSale < 0 && pool.figure === String(pool.forSale) && pool.flagged && pool.overflow <= 0 &&
+          pool.alert === format(siteTh["admin.dash.pool_over"], { n: String(-pool.forSale) }),
+        `sales past the pool should show a negative figure and how much to buy: ${JSON.stringify(pool)}`,
+      );
+      await admin.screenshot({ path: path.join(out, "backoffice-pool-over.png") });
+
+      await admin.goto(`${members.base}/trackbatch-admin/sales`, { waitUntil: "networkidle0" });
+      const sales = await admin.evaluate(() => ({
+        rows: document.querySelectorAll("[data-sale]").length,
+        summary: document.querySelector("[data-sales-summary]")?.textContent.replace(/\s+/g, " "),
+        newest: document.querySelector("[data-sale] a")?.getAttribute("href"),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      const salesSummary = format(siteTh["admin.sales.summary"], { n: "3", amount: format(siteTh["price.baht"], { n: "50" }) });
+      assert(
+        sales.rows === 3 && sales.summary.includes(salesSummary) && sales.newest && sales.overflow <= 0,
+        `purchases should list the QR, transfer and staff top-ups: ${JSON.stringify(sales)}`,
+      );
+      await admin.screenshot({ path: path.join(out, "backoffice-sales.png") });
+      await admin.goto(new URL(sales.newest, members.base).href, { waitUntil: "networkidle0" });
+      const receipt = await admin.evaluate(() => ({
+        number: document.querySelector("[data-receipt-no]")?.textContent.trim(),
+        title: document.title,
+        print: document.querySelector("[data-print]")?.hidden === false,
+        member: document.querySelector(".receipt-party p")?.textContent.trim(),
+        total: document.querySelector("[data-receipt-total]")?.textContent.trim(),
+      }));
+      assert(
+        receipt.number === "RC-000003" && receipt.title.startsWith("RC-000003") && receipt.print && receipt.member.includes(code) && /^\d+\.\d\d$/.test(receipt.total),
+        `the newest receipt: ${JSON.stringify(receipt)}`,
+      );
+      await admin.screenshot({ path: path.join(out, "backoffice-receipt.png"), fullPage: true });
+      await admin.emulateMediaType("print");
+      const printed = await admin.evaluate(() => ({
+        sidebar: getComputedStyle(document.querySelector(".sidebar")).display,
+        tools: getComputedStyle(document.querySelector(".receipt-tools")).display,
+        dock: getComputedStyle(document.querySelector(".chat-dock")).display,
+        receipt: getComputedStyle(document.querySelector(".receipt")).display,
+      }));
+      assert(
+        printed.sidebar === "none" && printed.tools === "none" && printed.dock === "none" && printed.receipt !== "none",
+        `printing should leave only the receipt: ${JSON.stringify(printed)}`,
+      );
+      await admin.pdf({ path: path.join(out, "receipt.pdf"), format: "A4" });
+      await admin.emulateMediaType(null);
+
       await account.setViewport(viewports.desktop);
       await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
       const approved = await account.evaluate(() => ({
@@ -1091,13 +1150,14 @@ try {
         days: document.querySelectorAll("[data-chart=visitors] .bar-day").length,
         revenueBars: document.querySelectorAll("[data-chart=revenue] .bar-mark").length,
         sources: document.querySelector("[data-chart=sources] .legend")?.textContent.replace(/\s+/g, " "),
+        poolAlert: document.querySelector("[data-chart=pool] [data-chart-alert]")?.textContent.trim(),
         styles: document.querySelectorAll("[style]").length,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
         dashboard.charts === "visitors,split,checks,pool,revenue,sources" && dashboard.days === 30 && dashboard.revenueBars === 1 &&
           dashboard.sources.includes(siteTh["account.source.transfer"]) && dashboard.sources.includes(format(siteTh["admin.dash.n_credits"], { n: "10" })) &&
-          dashboard.styles === 0 && dashboard.overflow <= 0,
+          dashboard.poolAlert === pool.alert && dashboard.styles === 0 && dashboard.overflow <= 0,
         `the dashboard charts: ${JSON.stringify(dashboard)}`,
       );
       await admin.hover("[data-chart=revenue] .bar-mark");

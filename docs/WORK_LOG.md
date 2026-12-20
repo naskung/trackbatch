@@ -665,6 +665,20 @@ $ curl https://track-batch.com/track/
 - ตรวจหลังขึ้น: `/`, `/guide`, `/privacy`, `/terms`, `/account`, `/track/`, `/api/meta` ตอบ 200 ทุกหน้า, `/track/main.dart.js` มี `credits_required` (3 ที่), หน้าแรกภาษาไทยมี “เช็กเลย” และไม่มี "เช็กในเว็บ", `/account` แบบไม่ได้เข้าสู่ระบบไม่มี `data-buy-dialog` (ถูกต้อง หน้าต่างมีเฉพาะสมาชิก), journal หลัง restart มี `members enabled payments=true` และไม่มี ERROR
 - ยังต้องทำ: ให้เจ้าของเว็บลองซื้อจริงหนึ่งครั้ง แล้วดู journal กับ Event deliveries ของ Stripe (ต้องตอบ 200) และเครดิตเข้าบัญชี รายละเอียดฝั่งเซิร์ฟเวอร์อยู่ในข้อ 55 ของ `../api-trackbatch/docs/WORK_LOG.md`
 
+## 57. E2E: โควตาเครดิตไม่บล็อกการขายแล้ว (2026-12-21)
+
+- ฝั่งเซิร์ฟเวอร์เลิกบล็อกการขายเมื่อเกินโควตา และการ์ด "เครดิตที่ยังขายได้" ในหลังบ้านแสดงยอดจริงที่ติดลบได้ (ข้อ 56 ของ `../api-trackbatch/docs/WORK_LOG.md`) แอป Flutter ไม่ต้องแก้
+- `e2e/run.mjs`: ข้อ members หลังอนุมัติแจ้งโอน ตั้งโควตาเป็น 1 แล้วตรวจการ์ด `[data-for-sale]` ว่าติดลบ ตัวเลขตรงกับ `data-for-sale` มี `needs-action` คำเตือน `admin.dash.pool_over` ถูกจำนวน และไม่ล้นจอ ภาพ `e2e/output/backoffice-pool-over.png` ภาพรวมต้องมี `[data-chart=pool] [data-chart-alert]` ข้อความเดียวกัน ข้อ custom pack: ช่วงที่คาดเปลี่ยนจาก 50–2,000 (โควตา) เป็น 50–1,000,000
+- ผล: `node --check e2e/run.mjs` ผ่าน, `E2E_ONLY="members: Google sign-in" node run.mjs` 1/1, `E2E_ONLY="custom pack"` 1/1, `E2E_ONLY="every carrier costs credits"` 1/1, แล้ว `node run.mjs` ครบ 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
+- ยังไม่ได้ขึ้นเว็บจริง
+
+## 58. E2E: ประวัติการซื้อและใบเสร็จในหลังบ้าน (2026-12-21)
+
+- ฝั่งเซิร์ฟเวอร์เพิ่มหน้า "ประวัติการซื้อ" `/sales` และใบเสร็จ `/sales/{id}` ที่พิมพ์ได้ (ข้อ 57 ของ `../api-trackbatch/docs/WORK_LOG.md`) แอป Flutter ไม่ต้องแก้
+- `e2e/run.mjs`: ข้อ members หลังตรวจโควตาติดลบ เปิด `/sales` ต้องมี 3 แถว `[data-sale]` และสรุป "3 รายการ · รวม 50 บาท" กดเปิดใบเสร็จล่าสุด ต้องเป็น RC-000003 ชื่อแท็บขึ้นต้นด้วยเลขเดียวกัน ปุ่มพิมพ์แสดง มีรหัสสมาชิกและยอดเงินรูปแบบ `0.00` จำลอง media print แล้วตรวจว่าเมนูข้าง ปุ่ม และแชทเป็น `display:none` ส่วนใบเสร็จยังแสดง บันทึก `e2e/output/backoffice-sales.png`, `e2e/output/backoffice-receipt.png`, `e2e/output/receipt.pdf`
+- ผล: `E2E_ONLY="members: Google sign-in" node run.mjs` 1/1 แล้ว `node run.mjs` ครบ 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
