@@ -605,7 +605,7 @@ $ curl https://track-batch.com/track/
 - คู่กับข้อ 46 ของ `../api-trackbatch/docs/WORK_LOG.md` ก่อนขึ้น `flutter analyze` ไม่มีปัญหา `flutter test` +248 ~2 `deploy/deploy.sh` build `build/web` ใหม่และส่งขึ้น `/opt/trackbatch/web/`
 - ตรวจ: `https://track-batch.com/track/` ได้ 200, `/api/meta` ส่ง `freeRecheckDays: 30` ให้แอปเปิดปุ่มเช็กซ้ำฟรีสำหรับสมาชิก
 
-## 49. โลโก้จริงของขนส่งในแอป (2026-12-20 17:10)
+## 49. โลโก้จริงของขนส่งในแอป (2026-12-20 16:55)
 
 - คู่กับข้อ 47 ของ `../api-trackbatch/docs/WORK_LOG.md` เจ้าของเว็บขอใช้โลโก้จริงแทนป้ายตัวอักษร
 - `assets/carriers/<code>.png` 9 ไฟล์ (192×192 พื้นขาว รวม 96 KB) ประกาศใน `pubspec.yaml` ที่มาและวิธีปรับอยู่ใน `docs/ARCHITECTURE.md` หัวข้อ "โลโก้ขนส่ง"
@@ -613,7 +613,11 @@ $ curl https://track-batch.com/track/
 - เทสต์ใหม่ `test/widgets/carrier_logo_test.dart`: ทุกขนส่งมีไฟล์ใน bundle และเป็น PNG, `other` ไม่มี, ขนส่งแสดงรูปตามขนาดที่ขอและไม่มีตัวอักษรเดิม, `other` แสดง ?
 - แก้เอกสาร: ARCHITECTURE (หัวข้อโลโก้ขนส่งเขียนใหม่ พร้อมตารางที่มา), SHARED_WIDGETS (`CarrierLogo`), `CLAUDE.md`
 - ผล: `flutter analyze` No issues found!, `dart format --output=none --set-exit-if-changed lib test` 138 files (0 changed), `flutter test` +251 ~2 All tests passed!, build `✓ Built build/web` (มี `assets/assets/carriers/` ครบ 9 ไฟล์), `node run.mjs` 23/23 ภาพ `e2e/output/carrier-choice-mobile.png` และ `checked-desktop.png` ตรวจแล้ว โลโก้ขึ้นในตัวเลือกขนส่งและตาราง
-- ยังไม่ได้ขึ้นเว็บจริง รอคำสั่ง deploy
+- ขึ้นเว็บจริงแล้ว ดูข้อถัดไป
+
+## 50. ขึ้นเว็บจริง: โลโก้ขนส่งในแอป (2026-12-20 17:00)
+
+- คู่กับข้อ 48 ของ `../api-trackbatch/docs/WORK_LOG.md` `deploy/deploy.sh` build `build/web` ใหม่และส่งขึ้น `/opt/trackbatch/web/` ไฟล์ `/track/assets/assets/carriers/*.png` ทั้ง 9 ไฟล์ได้ 200 `image/png` และ `/track/` ได้ 200
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
