@@ -1347,7 +1347,7 @@ try {
       await account.goto(`${shop.base}/account`, { waitUntil: "networkidle0" });
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
-      const range = format(siteTh["account.custom_range"], { min: "50", max: "2,000" });
+      const range = format(siteTh["account.custom_range"], { min: "50", max: "1,000,000" });
       assert((await account.$eval("[data-custom-price]", (node) => node.textContent.trim())) === range, "the custom card should show its range before typing");
 
       await account.type("[data-custom-input]", "700");
