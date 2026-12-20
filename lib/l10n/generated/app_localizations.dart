@@ -826,6 +826,12 @@ abstract class AppLocalizations {
   /// **'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ รายการที่เหลือกด “เปิดเว็บขนส่ง” หรือเช็กอีกครั้งวันถัดไป'**
   String get blockingQuotaExceeded;
 
+  /// No description provided for @blockingCreditsRequired.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตไม่พอ รายการที่เช็กแล้วยังแสดงอยู่ เลขที่เหลือให้เติมเครดิตที่หน้าสมาชิกแล้วกด “เช็กเลย” อีกครั้ง หรือกด “เปิดเว็บขนส่ง”'**
+  String get blockingCreditsRequired;
+
   /// No description provided for @blockingRateLimited.
   ///
   /// In th, this message translates to:
@@ -1233,6 +1239,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'เกินโควตาวันนี้'**
   String get errorQuotaExceeded;
+
+  /// No description provided for @errorCreditsRequired.
+  ///
+  /// In th, this message translates to:
+  /// **'เครดิตไม่พอ เติมเครดิตแล้วเช็กอีกครั้ง'**
+  String get errorCreditsRequired;
 
   /// No description provided for @errorProviderUnavailable.
   ///

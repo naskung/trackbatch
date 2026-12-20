@@ -489,6 +489,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'เกินโควตาการเช็กของวันนี้ รายการที่เช็กแล้วยังแสดงอยู่ รายการที่เหลือกด “เปิดเว็บขนส่ง” หรือเช็กอีกครั้งวันถัดไป';
 
   @override
+  String get blockingCreditsRequired =>
+      'เครดิตไม่พอ รายการที่เช็กแล้วยังแสดงอยู่ เลขที่เหลือให้เติมเครดิตที่หน้าสมาชิกแล้วกด “เช็กเลย” อีกครั้ง หรือกด “เปิดเว็บขนส่ง”';
+
+  @override
   String get blockingRateLimited => 'ส่งคำขอถี่เกินไป รอสักครู่แล้วกดเช็กซ้ำ';
 
   @override
@@ -761,6 +765,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get errorQuotaExceeded => 'เกินโควตาวันนี้';
+
+  @override
+  String get errorCreditsRequired => 'เครดิตไม่พอ เติมเครดิตแล้วเช็กอีกครั้ง';
 
   @override
   String get errorProviderUnavailable => 'บริการติดตามขัดข้อง';

@@ -480,6 +480,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '今日查询额度已用完。已查询的项目会继续显示，其余项目可打开快递官网查看，或明天再试。';
 
   @override
+  String get blockingCreditsRequired =>
+      '点数不足。已查询的项目会继续显示，其余单号请在会员页面充值后再次点击“立即查询”，或点击“打开快递官网”。';
+
+  @override
   String get blockingRateLimited => '请求过于频繁，请稍后重试。';
 
   @override
@@ -746,6 +750,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorQuotaExceeded => '超出今日额度';
+
+  @override
+  String get errorCreditsRequired => '点数不足，请充值后重新查询';
 
   @override
   String get errorProviderUnavailable => '物流查询服务不可用';

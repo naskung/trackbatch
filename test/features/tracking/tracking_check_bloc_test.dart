@@ -131,6 +131,58 @@ void main() {
   );
 
   blocTest<TrackingCheckBloc, TrackingCheckState>(
+    'running out of credits says so instead of the daily quota',
+    build: () {
+      repository.respond =
+          (key) =>
+              key == flashKeys(25)[3]
+                  ? failedResult(key, TrackingErrorCode.quotaExceeded)
+                  : failedResult(key, TrackingErrorCode.creditsRequired);
+      return TrackingCheckBloc(repository: repository);
+    },
+    act:
+        (bloc) => bloc.add(
+          TrackingCheckRequested(keys: flashKeys(25), batchSize: 10),
+        ),
+    verify: (bloc) {
+      expect(repository.requests, hasLength(1));
+      expect(bloc.state.blocking, BlockingIssue.creditsRequired);
+      expect(
+        bloc.state.records[flashKeys(25)[20]]!.errorCode,
+        TrackingErrorCode.creditsRequired,
+      );
+    },
+  );
+
+  blocTest<TrackingCheckBloc, TrackingCheckState>(
+    'keeps sending past refused numbers when re-checks may be free',
+    build: () {
+      repository.respond =
+          (key) =>
+              key == flashKeys(25)[0]
+                  ? failedResult(key, TrackingErrorCode.creditsRequired)
+                  : deliveredResult(key);
+      return TrackingCheckBloc(repository: repository);
+    },
+    act:
+        (bloc) => bloc.add(
+          TrackingCheckRequested(
+            keys: flashKeys(25),
+            batchSize: 10,
+            stopOnQuota: false,
+          ),
+        ),
+    verify: (bloc) {
+      expect(repository.requests, hasLength(3));
+      expect(bloc.state.blocking, BlockingIssue.creditsRequired);
+      expect(
+        bloc.state.records.values.where((r) => r.phase == TrackingPhase.done),
+        hasLength(24),
+      );
+    },
+  );
+
+  blocTest<TrackingCheckBloc, TrackingCheckState>(
     'network and rate-limit errors become blocking issues and failed items',
     build: () {
       repository.failNextWith = const TrackingApiException(

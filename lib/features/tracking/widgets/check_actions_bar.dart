@@ -153,6 +153,7 @@ class CheckActionsBar extends StatelessWidget {
               ErrorBox(
                 message: switch (blocking) {
                   BlockingIssue.quotaExceeded => l10n.blockingQuotaExceeded,
+                  BlockingIssue.creditsRequired => l10n.blockingCreditsRequired,
                   BlockingIssue.rateLimited => l10n.blockingRateLimited,
                   BlockingIssue.serviceUnavailable =>
                     l10n.blockingServiceUnavailable,

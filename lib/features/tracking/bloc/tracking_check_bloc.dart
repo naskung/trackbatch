@@ -61,7 +61,7 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
 
     var done = 0;
     BlockingIssue? blocking;
-    var quotaRanOut = false;
+    BlockingIssue? ranOut;
     for (var start = 0; start < keys.length; start += batchSize) {
       final batch = keys.sublist(
         start,
@@ -84,12 +84,11 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
             final result = byKey[key];
             records[key] = _recordFor(result, records[key]?.result);
           }
-          if (response.results.any(
-            (result) => result.errorCode == TrackingErrorCode.quotaExceeded,
-          )) {
-            quotaRanOut = true;
+          final refused = _refusalOf(response.results);
+          if (refused != null) {
+            ranOut = refused;
             if (event.stopOnQuota) {
-              blocking = BlockingIssue.quotaExceeded;
+              blocking = refused;
             }
           }
           if (response.quota != null) {
@@ -123,9 +122,7 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     emit(
       state.copyWith(
         progress: CheckProgress(total: keys.length, done: done, running: false),
-        blocking:
-            () =>
-                blocking ?? (quotaRanOut ? BlockingIssue.quotaExceeded : null),
+        blocking: () => blocking ?? ranOut,
       ),
     );
   }
@@ -185,8 +182,20 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     }
   }
 
+  BlockingIssue? _refusalOf(List<TrackingResult> results) {
+    final codes = {for (final result in results) result.errorCode};
+    if (codes.contains(TrackingErrorCode.creditsRequired)) {
+      return BlockingIssue.creditsRequired;
+    }
+    if (codes.contains(TrackingErrorCode.quotaExceeded)) {
+      return BlockingIssue.quotaExceeded;
+    }
+    return null;
+  }
+
   String _codeFor(BlockingIssue issue) => switch (issue) {
     BlockingIssue.quotaExceeded => TrackingErrorCode.quotaExceeded,
+    BlockingIssue.creditsRequired => TrackingErrorCode.creditsRequired,
     BlockingIssue.rateLimited => TrackingErrorCode.rateLimited,
     BlockingIssue.serviceUnavailable => TrackingErrorCode.providerUnavailable,
     BlockingIssue.network => TrackingErrorCode.network,

@@ -25,6 +25,7 @@ extension ResultTexts on AppLocalizations {
     TrackingErrorCode.carrierNotDetected => errorCarrierNotDetected,
     TrackingErrorCode.notConfigured => errorNotConfigured,
     TrackingErrorCode.quotaExceeded => errorQuotaExceeded,
+    TrackingErrorCode.creditsRequired => errorCreditsRequired,
     TrackingErrorCode.providerUnavailable => errorProviderUnavailable,
     TrackingErrorCode.providerRejected => errorProviderRejected,
     TrackingErrorCode.providerRateLimited => errorProviderRateLimited,

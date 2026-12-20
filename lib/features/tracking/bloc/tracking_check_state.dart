@@ -5,7 +5,13 @@ import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
 enum TrackingPhase { checking, done, failed }
 
-enum BlockingIssue { quotaExceeded, rateLimited, serviceUnavailable, network }
+enum BlockingIssue {
+  quotaExceeded,
+  creditsRequired,
+  rateLimited,
+  serviceUnavailable,
+  network,
+}
 
 class TrackingRecord extends Equatable {
   const TrackingRecord({required this.phase, this.result, this.errorCode});

@@ -557,7 +557,7 @@ void main() {
       respond:
           (key) =>
               key.trackingNumber == 'EF000000001TH'
-                  ? failedResult(key, TrackingErrorCode.quotaExceeded)
+                  ? failedResult(key, TrackingErrorCode.creditsRequired)
                   : deliveredResult(key),
     );
     await pumpTrackApp(
@@ -598,9 +598,12 @@ void main() {
       reason: 'every number goes to the server, which charges only new ones',
     );
     expect(repository.requests.length, greaterThan(1));
-    await reveal(tester, find.text(l10n.blockingQuotaExceeded));
+    await reveal(tester, find.text(l10n.blockingCreditsRequired));
+    expect(find.text(l10n.blockingQuotaExceeded), findsNothing);
 
     await tapVisible(tester, find.text('EF000000001TH'));
+    expect(find.text(l10n.errorCreditsRequired), findsWidgets);
+    expect(find.text(l10n.errorQuotaExceeded), findsNothing);
     expect(find.text(l10n.checkInSiteRecheckHint(0, 30)), findsOneWidget);
   });
 

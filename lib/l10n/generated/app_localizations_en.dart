@@ -495,6 +495,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Today\'s check quota is used up. Checked items stay on screen. Open the carrier website for the rest, or try again tomorrow.';
 
   @override
+  String get blockingCreditsRequired =>
+      'Not enough credits. Checked items stay on screen. For the rest, top up on the member page and press “Check now” again, or use “Open carrier website”.';
+
+  @override
   String get blockingRateLimited =>
       'Too many requests. Wait a moment and retry.';
 
@@ -774,6 +778,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorQuotaExceeded => 'Daily quota exceeded';
+
+  @override
+  String get errorCreditsRequired =>
+      'Not enough credits. Top up, then check again.';
 
   @override
   String get errorProviderUnavailable => 'Tracking service unavailable';

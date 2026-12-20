@@ -36,6 +36,7 @@ abstract final class TrackingErrorCode {
   static const carrierNotDetected = 'carrier_not_detected';
   static const notConfigured = 'not_configured';
   static const quotaExceeded = 'quota_exceeded';
+  static const creditsRequired = 'credits_required';
   static const providerUnavailable = 'provider_unavailable';
   static const providerRejected = 'provider_rejected';
   static const providerRateLimited = 'provider_rate_limited';
