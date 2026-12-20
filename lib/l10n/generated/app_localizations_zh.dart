@@ -518,7 +518,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String meteredSectionBodyPaid(int days) {
-    return '点击“在本站查询”即可用会员点数查询状态，每个单号 1 点，所有快递（包括泰国邮政）都一样。查询过的单号 $days 天内重复查询免费，查询失败会退回点数。也可以在任一项目点击“打开快递官网”免费在官网查看。';
+    return '点击“立即查询”即可用会员点数查询状态，每个单号 1 点，所有快递（包括泰国邮政）都一样。查询过的单号 $days 天内重复查询免费，查询失败会退回点数。也可以在任一项目点击“打开快递官网”免费在官网查看。';
   }
 
   @override
@@ -526,39 +526,62 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '今天还可在本站查询 $count 个单号',
+      other: '今天还可免费查询 $count 个单号',
     );
     return '$_temp0';
   }
 
   @override
-  String get meteredUsedUp => '今天的本站查询额度已用完，仍可点击“打开快递官网”。';
+  String get meteredUsedUp => '今天的免费查询额度已用完，仍可点击“打开快递官网”。';
 
   @override
   String checkMeteredButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '在本站查询 $count 个',
+      other: '立即查询 $count 个',
     );
     return '$_temp0';
   }
 
   @override
-  String get checkInSiteButton => '在本站查询';
+  String checkMeteredCreditsButton(int count, int credits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      credits,
+      locale: localeName,
+      other: '立即查询 $count 个 · 最多 $credits 点',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkMeteredFreeButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '立即查询 $count 个 · 不扣点',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => '立即查询';
+
+  @override
+  String get checkInSiteCreditButton => '立即查询 · 1 点';
 
   @override
   String checkInSiteHint(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '使用 1 次本站查询额度，今天剩余 $count 次。',
+      other: '使用 1 次免费查询额度，今天剩余 $count 次。',
     );
     return '$_temp0';
   }
 
   @override
-  String get detailNotCheckedMetered => '尚未查询。点击“打开快递官网”或“在本站查询”。';
+  String get detailNotCheckedMetered => '尚未查询。点击“打开快递官网”或“立即查询”。';
 
   @override
   String get detailNotCheckedLinkOnly => '本站暂时无法查询该快递，请点击“打开快递官网”查看状态。';
@@ -1098,7 +1121,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '新单号使用 1 点（剩余 $count 点），$days 天内查询过的单号免费。',
+      other: '剩余 $count 点。若 $days 天内查询过此单号，不重复扣点。',
     );
     return '$_temp0';
   }
@@ -1117,7 +1140,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '使用 1 点，剩余 $count 点。',
+      other: '剩余 $count 点。',
     );
     return '$_temp0';
   }

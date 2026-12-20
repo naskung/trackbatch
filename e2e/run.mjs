@@ -926,6 +926,21 @@ try {
       await account.click("[data-buy-dialog] .buy-actions [data-buy-cancel]");
       await account.waitForSelector("[data-buy-dialog]:not([open])", { timeout: 5000 });
       assert(mock.calls.stripeSessions.length === sessionsBefore, "cancelling must not open a payment");
+      await account.setViewport(viewports.desktop);
+      await openBuyDialog();
+      const desktopBox = await account.$eval("[data-buy-dialog]", (node) => {
+        const box = node.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: window.innerWidth, height: window.innerHeight };
+      });
+      assert(
+        Math.abs(desktopBox.left + desktopBox.right - desktopBox.width) <= 2 && desktopBox.right - desktopBox.left <= 440 && desktopBox.top > 0 && desktopBox.bottom < desktopBox.height,
+        `on desktop the confirmation should sit in the middle of the screen: ${JSON.stringify(desktopBox)}`,
+      );
+      await account.screenshot({ path: path.join(out, "buy-confirm-desktop.png") });
+      await account.keyboard.press("Escape");
+      await account.waitForSelector("[data-buy-dialog]:not([open])", { timeout: 5000 });
+      assert(mock.calls.stripeSessions.length === sessionsBefore, "closing with Escape must not open a payment");
+      await account.setViewport(viewports.mobile);
       await openBuyDialog();
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-buy-go]")]);
       assert(account.url().endsWith("/account?payment=done"), `after payment: ${account.url()}`);
@@ -943,7 +958,7 @@ try {
       await page.screenshot({ path: path.join(out, "credits-mobile.png") });
       mock.registered.clear();
       const before = mock.calls.seventeenRefs.length;
-      await click(page, format(th.checkMeteredButton, { count: 4 }));
+      await click(page, format(th.checkMeteredCreditsButton, { count: 4, credits: 4 }));
       await waitForText(page, format(th.checkFinished, { done: 4, total: 4 }));
       const sent = new Set(mock.calls.seventeenRefs.slice(before).map((ref) => ref.number));
       assert(sent.size === 4, `credit checks sent ${[...sent]}`);
@@ -1224,7 +1239,7 @@ try {
       await scroll(page, -560);
       await new Promise((resolve) => setTimeout(resolve, 300));
       await page.screenshot({ path: path.join(out, "paid-mobile.png") });
-      await click(page, format(th.checkMeteredButton, { count }));
+      await click(page, format(th.checkMeteredCreditsButton, { count, credits: Math.min(count, 10) }));
       await waitForText(page, format(th.checkFinished, { done: count, total: count }));
       assert(mock.calls.thailandpost.length > postBefore, "Thailand Post should be checked with credits");
       const meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
@@ -1235,7 +1250,12 @@ try {
       const postAgain = mock.calls.thailandpost.length;
       await upload(again.page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
       await findText(again.page, "EF000000001TH");
-      await click(again.page, format(th.checkMeteredButton, { count }));
+      await click(
+        again.page,
+        10 - count > 0
+          ? format(th.checkMeteredCreditsButton, { count, credits: Math.min(count, 10 - count) })
+          : format(th.checkMeteredFreeButton, { count }),
+      );
       await waitForText(again.page, format(th.checkFinished, { done: count, total: count }));
       assert(mock.calls.thailandpost.length > postAgain, "a re-check should ask Thailand Post again, not reuse a cached result");
       const after = await again.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));

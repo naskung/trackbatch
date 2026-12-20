@@ -10,6 +10,7 @@ import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/shipment_status.dart';
 import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
+import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/composites/carrier_dropdown.dart';
 import 'package:trackbatch/shared/widgets/composites/carrier_picker.dart';
 import 'package:trackbatch/shared/widgets/composites/photo_snippet.dart';
@@ -391,7 +392,8 @@ void main() {
 
       await tapVisible(tester, find.text('KEXSYN000000001'));
       expect(find.text(l10n.checkInSiteCreditHint(5)), findsOneWidget);
-      await tester.tap(find.text(l10n.checkInSiteButton));
+      expect(find.text(l10n.checkInSiteButton), findsNothing);
+      await tester.tap(find.text(l10n.checkInSiteCreditButton));
       await tester.pumpAndSettle();
       expect(repository.requests.last, const [
         TrackingKey(Carrier.kex, 'KEXSYN000000001'),
@@ -408,7 +410,15 @@ void main() {
       );
       await resumeTab(tester);
       await reveal(tester, find.text(l10n.meteredCreditsLeft(104)));
-      expect(find.text(l10n.checkMeteredButton(3)), findsOneWidget);
+      expect(find.text(l10n.checkMeteredCreditsButton(3, 3)), findsOneWidget);
+      expect(find.text(l10n.checkMeteredButton(3)), findsNothing);
+      final checkButton = tester.widget<AppButton>(
+        find.ancestor(
+          of: find.text(l10n.checkMeteredCreditsButton(3, 3)),
+          matching: find.byType(AppButton),
+        ),
+      );
+      expect(checkButton.variant, AppButtonVariant.primary);
     });
   }
 
@@ -580,7 +590,8 @@ void main() {
     ).firstWhere((i) => l10n.meteredSectionTitlePaid(i) == title);
     expect(count, greaterThan(2));
 
-    await tapVisible(tester, find.text(l10n.checkMeteredButton(count)));
+    expect(find.text(l10n.checkMeteredButton(count)), findsNothing);
+    await tapVisible(tester, find.text(l10n.checkMeteredFreeButton(count)));
     expect(
       repository.requests.expand((batch) => batch).length,
       count,

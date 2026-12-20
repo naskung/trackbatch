@@ -637,6 +637,16 @@ $ curl https://track-batch.com/track/
 - คู่กับข้อ 52 ของ `../api-trackbatch/docs/WORK_LOG.md` (Stripe รุ่น `2026-12-16.endive` เลิกรับ `payment_method_types` เว็บจริงจึงเปิดหน้าชำระเงินไม่ได้) `e2e/mock_providers.mjs` ตอบ 400 เหมือน Stripe จริงเมื่อเจอ `payment_method_types[0]` อ่าน `allowed_payment_method_types[0]` และเก็บ header `Stripe-Version` `run.mjs` ตรวจว่า session เป็น `promptpay` และรุ่น `2026-12-16.endive`
 - ผล: `node --check` ผ่านทั้งสองไฟล์, `E2E_ONLY="members: Google sign-in" node run.mjs` 1/1 ผ่าน
 
+## 54. ปุ่ม "เช็กในเว็บ" → "เช็กเลย" สีฟ้าเต็มและบอกจำนวนเครดิต (2026-12-20 22:30)
+
+- เจ้าของเว็บส่งภาพการ์ด "ยังไม่ได้เช็ก 27 เลข" กับปุ่มในรายละเอียด บอกว่าคำว่า "เช็กในเว็บ" ทำให้คนงง ขอให้ปุ่มเด่นและบอกว่าเสียกี่เครดิต เลือกคำว่า "เช็กเลย" จาก 3 แบบที่เสนอ
+- ARB 3 ภาษา: `checkMeteredButton` "เช็กเลย {count} เลข", ใหม่ `checkMeteredCreditsButton(count, credits)` "เช็กเลย {count} เลข · ไม่เกิน {credits} เครดิต" (plural ตาม credits เพื่อให้อังกฤษเป็น "1 credit"), `checkMeteredFreeButton(count)` "· ไม่หักเครดิต", `checkInSiteButton` "เช็กเลย", ใหม่ `checkInSiteCreditButton` "เช็กเลย · 1 เครดิต", `checkInSiteHint`/`checkInSiteCreditHint`/`checkInSiteRecheckHint` สั้นลงและไม่มีคำว่า "เช็กในเว็บ", `meteredAvailableToday`/`meteredUsedUp` พูดถึง "โควตาฟรี" แทน, `meteredSectionBodyPaid`/`detailNotCheckedMetered` อ้างชื่อปุ่มใหม่ en "Check now", zh "立即查询"
+- `check_actions_bar.dart` (`_MeteredSection`): ปุ่มรวมเป็น `AppButtonVariant.primary` (เดิม secondary) ข้อความ: ใช้เครดิต → `checkMeteredCreditsButton(toCheck, min(toCheck, available))` เครดิตหมดแต่เช็กซ้ำฟรีได้ → `checkMeteredFreeButton` โควตาฟรี → `checkMeteredButton` บอกได้แค่ "ไม่เกิน" เพราะแอปไม่รู้ว่าเลขไหนเช็กซ้ำฟรี `parcel_detail_view.dart`: `checkInSiteCreditButton` เมื่อ `usingCredits` และยังมีเครดิต
+- เทสต์: "members spend credits..." ตรวจว่าปุ่มในรายละเอียดเป็น "เช็กเลย · 1 เครดิต" และปุ่มรวม "เช็กเลย 3 เลข · ไม่เกิน 3 เครดิต" เป็น `AppButtonVariant.primary`, "a member with no credits left..." กดปุ่ม `checkMeteredFreeButton` E2E กดปุ่มตามข้อความใหม่ (สมาชิกเครดิต 10: `checkMeteredCreditsButton`, เช็กรอบสองใช้ `min(count, 10 - count)` หรือปุ่มไม่หักเครดิตถ้าเหลือ 0) ภาพ `e2e/output/paid-mobile.png` แสดงปุ่มสีฟ้า "เช็กเลย 6 เลข · ไม่เกิน 6 เครดิต"
+- แก้เอกสาร: `CLAUDE.md`, README, ARCHITECTURE (ชื่อปุ่มและกติกาข้อความ)
+- ผล: `flutter gen-l10n` ผ่าน, `flutter analyze` No issues found!, `dart format lib test` 138 files (0 changed), `flutter test` +251 ~2 All tests passed! (รอบแรก 3 เทสต์ล้มเพราะยังหาข้อความเดิม แก้เทสต์แล้วผ่าน), build `✓ Built build/web`, E2E `node run.mjs` 23/23
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

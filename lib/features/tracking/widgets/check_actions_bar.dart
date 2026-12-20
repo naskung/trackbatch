@@ -197,6 +197,15 @@ class _MeteredSection extends StatelessWidget {
     final quota = this.quota;
     final available = quota?.meteredAvailable ?? 0;
     final toCheck = recheckFree || available >= count ? count : available;
+    final checkLabel =
+        quota != null && quota.usingCredits
+            ? l10n.checkMeteredCreditsButton(
+              toCheck,
+              toCheck < available ? toCheck : available,
+            )
+            : recheckFree && available == 0
+            ? l10n.checkMeteredFreeButton(toCheck)
+            : l10n.checkMeteredButton(toCheck);
     final account = quota?.account;
     final status =
         quota != null && quota.usingCredits
@@ -246,9 +255,8 @@ class _MeteredSection extends StatelessWidget {
             children: [
               if (toCheck > 0)
                 AppButton(
-                  label: l10n.checkMeteredButton(toCheck),
+                  label: checkLabel,
                   icon: Icons.travel_explore,
-                  variant: AppButtonVariant.secondary,
                   onPressed: running ? null : onCheck,
                 ),
               Text(status, style: textTheme.bodySmall),

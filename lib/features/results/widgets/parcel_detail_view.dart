@@ -166,7 +166,10 @@ class ParcelDetailView extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               AppButton(
-                label: l10n.checkInSiteButton,
+                label:
+                    usingCredits && meteredAvailable > 0
+                        ? l10n.checkInSiteCreditButton
+                        : l10n.checkInSiteButton,
                 icon: Icons.travel_explore,
                 onPressed: onCheckInSite,
               ),

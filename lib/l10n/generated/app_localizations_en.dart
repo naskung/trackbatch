@@ -538,7 +538,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String meteredSectionBodyPaid(int days) {
-    return 'Use “Check here” to check statuses with member credits, 1 credit per number for every carrier including Thailand Post. Numbers you already checked can be re-checked free for $days days. Failed checks give the credit back. Or use “Open carrier website” on any item to see it on the carrier’s site for free.';
+    return 'Use “Check now” to check statuses with member credits, 1 credit per number for every carrier including Thailand Post. Numbers you already checked can be re-checked free for $days days. Failed checks give the credit back. Or use “Open carrier website” on any item to see it on the carrier’s site for free.';
   }
 
   @override
@@ -546,44 +546,67 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You can check $count more numbers here today',
-      one: 'You can check 1 more number here today',
+      other: 'You can check $count more numbers free today',
+      one: 'You can check 1 more number free today',
     );
     return '$_temp0';
   }
 
   @override
   String get meteredUsedUp =>
-      'Today\'s in-site checks are used up. “Open carrier website” still works.';
+      'Today\'s free checks are used up. “Open carrier website” still works.';
 
   @override
   String checkMeteredButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Check $count here',
-      one: 'Check 1 here',
+      other: 'Check $count now',
     );
     return '$_temp0';
   }
 
   @override
-  String get checkInSiteButton => 'Check here';
+  String checkMeteredCreditsButton(int count, int credits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      credits,
+      locale: localeName,
+      other: 'Check $count now · up to $credits credits',
+      one: 'Check $count now · up to 1 credit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkMeteredFreeButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check $count now · no credits used',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => 'Check now';
+
+  @override
+  String get checkInSiteCreditButton => 'Check now · 1 credit';
 
   @override
   String checkInSiteHint(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Uses 1 in-site check. $count left today.',
-      one: 'Uses 1 in-site check. 1 left today.',
+      other: 'Uses 1 free check. $count left today.',
+      one: 'Uses 1 free check. 1 left today.',
     );
     return '$_temp0';
   }
 
   @override
   String get detailNotCheckedMetered =>
-      'Not checked yet. Use “Open carrier website” or “Check here”.';
+      'Not checked yet. Use “Open carrier website” or “Check now”.';
 
   @override
   String get detailNotCheckedLinkOnly =>
@@ -1148,9 +1171,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'A new number uses 1 credit ($count left). Numbers checked in the last $days days are free.',
+          '$count credits left. Free if you checked this number in the last $days days.',
       one:
-          'A new number uses 1 credit (1 left). Numbers checked in the last $days days are free.',
+          '1 credit left. Free if you checked this number in the last $days days.',
     );
     return '$_temp0';
   }
@@ -1170,8 +1193,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Uses 1 credit. $count left.',
-      one: 'Uses 1 credit. 1 left.',
+      other: '$count credits left.',
+      one: '1 credit left.',
     );
     return '$_temp0';
   }

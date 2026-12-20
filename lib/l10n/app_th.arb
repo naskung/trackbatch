@@ -453,7 +453,7 @@
   "@meteredSectionBodyCredits": {
     "description": "Private-carrier section text when the site has no free private-carrier quota and in-site checks need member credits."
   },
-  "meteredSectionBodyPaid": "กด “เช็กในเว็บ” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี {days} วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี",
+  "meteredSectionBodyPaid": "กด “เช็กเลย” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี {days} วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี",
   "@meteredSectionBodyPaid": {
     "description": "Credit check section text when every carrier, Thailand Post included, costs member credits and a member re-checks a number free for some days after paying for it.",
     "placeholders": {
@@ -462,7 +462,7 @@
       }
     }
   },
-  "meteredAvailableToday": "{count, plural, other{วันนี้เช็กในเว็บได้อีก {count} เลข}}",
+  "meteredAvailableToday": "{count, plural, other{วันนี้เช็กฟรีได้อีก {count} เลข}}",
   "@meteredAvailableToday": {
     "placeholders": {
       "count": {
@@ -470,8 +470,8 @@
       }
     }
   },
-  "meteredUsedUp": "วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ",
-  "checkMeteredButton": "{count, plural, other{เช็กในเว็บ {count} เลข}}",
+  "meteredUsedUp": "วันนี้ใช้โควตาเช็กฟรีครบแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ",
+  "checkMeteredButton": "{count, plural, other{เช็กเลย {count} เลข}}",
   "@checkMeteredButton": {
     "placeholders": {
       "count": {
@@ -479,8 +479,33 @@
       }
     }
   },
-  "checkInSiteButton": "เช็กในเว็บ",
-  "checkInSiteHint": "{count, plural, other{ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ {count} เลข}}",
+  "checkMeteredCreditsButton": "{credits, plural, other{เช็กเลย {count} เลข · ไม่เกิน {credits} เครดิต}}",
+  "@checkMeteredCreditsButton": {
+    "description": "Bulk check button when the member pays with credits; credits is the most it can cost (numbers re-checked free cost nothing).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "checkMeteredFreeButton": "{count, plural, other{เช็กเลย {count} เลข · ไม่หักเครดิต}}",
+  "@checkMeteredFreeButton": {
+    "description": "Bulk check button when the member has no credits left but numbers paid for recently re-check free.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInSiteButton": "เช็กเลย",
+  "checkInSiteCreditButton": "เช็กเลย · 1 เครดิต",
+  "@checkInSiteCreditButton": {
+    "description": "Check button in the detail view when the member pays with credits."
+  },
+  "checkInSiteHint": "{count, plural, other{ใช้โควตาฟรี 1 เลข วันนี้เหลือ {count} เลข}}",
   "@checkInSiteHint": {
     "placeholders": {
       "count": {
@@ -488,7 +513,7 @@
       }
     }
   },
-  "detailNotCheckedMetered": "ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”",
+  "detailNotCheckedMetered": "ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กเลย”",
   "detailNotCheckedLinkOnly": "เว็บนี้ยังเช็กขนส่งนี้ไม่ได้ กด “เปิดเว็บขนส่ง” เพื่อดูสถานะบนเว็บขนส่ง",
   "quotaInfo": "ใช้โควตาวันนี้ {used}/{limit}",
   "@quotaInfo": {
@@ -880,9 +905,9 @@
       }
     }
   },
-  "checkInSiteRecheckHint": "{count, plural, other{เลขใหม่ใช้ 1 เครดิต (เหลือ {count}) เลขที่เคยเช็กภายใน {days} วันไม่หักเครดิต}}",
+  "checkInSiteRecheckHint": "{count, plural, other{เหลือ {count} เครดิต ถ้าเคยเช็กเลขนี้ภายใน {days} วัน ไม่หักซ้ำ}}",
   "@checkInSiteRecheckHint": {
-    "description": "Next to the 'Check here' button in the detail view when every carrier costs credits and paid numbers re-check free.",
+    "description": "Next to the 'Check now' button in the detail view when every carrier costs credits and paid numbers re-check free.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -904,9 +929,9 @@
   "@meteredAccountNewTab": {
     "description": "Small note next to the sign-in or top-up button."
   },
-  "checkInSiteCreditHint": "{count, plural, other{ใช้ 1 เครดิต เหลือ {count} เครดิต}}",
+  "checkInSiteCreditHint": "{count, plural, other{เหลือ {count} เครดิต}}",
   "@checkInSiteCreditHint": {
-    "description": "Next to the 'Check here' button in the detail view when a member spends credits.",
+    "description": "Next to the 'Check now' button in the detail view when a member spends credits.",
     "placeholders": {
       "count": {
         "type": "int"

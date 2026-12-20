@@ -871,43 +871,61 @@ abstract class AppLocalizations {
   /// Credit check section text when every carrier, Thailand Post included, costs member credits and a member re-checks a number free for some days after paying for it.
   ///
   /// In th, this message translates to:
-  /// **'กด “เช็กในเว็บ” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี {days} วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี'**
+  /// **'กด “เช็กเลย” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี {days} วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี'**
   String meteredSectionBodyPaid(int days);
 
   /// No description provided for @meteredAvailableToday.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{วันนี้เช็กในเว็บได้อีก {count} เลข}}'**
+  /// **'{count, plural, other{วันนี้เช็กฟรีได้อีก {count} เลข}}'**
   String meteredAvailableToday(int count);
 
   /// No description provided for @meteredUsedUp.
   ///
   /// In th, this message translates to:
-  /// **'วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ'**
+  /// **'วันนี้ใช้โควตาเช็กฟรีครบแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ'**
   String get meteredUsedUp;
 
   /// No description provided for @checkMeteredButton.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{เช็กในเว็บ {count} เลข}}'**
+  /// **'{count, plural, other{เช็กเลย {count} เลข}}'**
   String checkMeteredButton(int count);
+
+  /// Bulk check button when the member pays with credits; credits is the most it can cost (numbers re-checked free cost nothing).
+  ///
+  /// In th, this message translates to:
+  /// **'{credits, plural, other{เช็กเลย {count} เลข · ไม่เกิน {credits} เครดิต}}'**
+  String checkMeteredCreditsButton(int count, int credits);
+
+  /// Bulk check button when the member has no credits left but numbers paid for recently re-check free.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{เช็กเลย {count} เลข · ไม่หักเครดิต}}'**
+  String checkMeteredFreeButton(int count);
 
   /// No description provided for @checkInSiteButton.
   ///
   /// In th, this message translates to:
-  /// **'เช็กในเว็บ'**
+  /// **'เช็กเลย'**
   String get checkInSiteButton;
+
+  /// Check button in the detail view when the member pays with credits.
+  ///
+  /// In th, this message translates to:
+  /// **'เช็กเลย · 1 เครดิต'**
+  String get checkInSiteCreditButton;
 
   /// No description provided for @checkInSiteHint.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ {count} เลข}}'**
+  /// **'{count, plural, other{ใช้โควตาฟรี 1 เลข วันนี้เหลือ {count} เลข}}'**
   String checkInSiteHint(int count);
 
   /// No description provided for @detailNotCheckedMetered.
   ///
   /// In th, this message translates to:
-  /// **'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”'**
+  /// **'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กเลย”'**
   String get detailNotCheckedMetered;
 
   /// No description provided for @detailNotCheckedLinkOnly.
@@ -1786,10 +1804,10 @@ abstract class AppLocalizations {
   /// **'เครดิตหมดแล้ว เลขที่คุณเคยเช็กภายใน {days} วันยังเช็กซ้ำได้ฟรี เลขใหม่ต้องเติมเครดิตก่อน'**
   String meteredRecheckOnly(int days);
 
-  /// Next to the 'Check here' button in the detail view when every carrier costs credits and paid numbers re-check free.
+  /// Next to the 'Check now' button in the detail view when every carrier costs credits and paid numbers re-check free.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{เลขใหม่ใช้ 1 เครดิต (เหลือ {count}) เลขที่เคยเช็กภายใน {days} วันไม่หักเครดิต}}'**
+  /// **'{count, plural, other{เหลือ {count} เครดิต ถ้าเคยเช็กเลขนี้ภายใน {days} วัน ไม่หักซ้ำ}}'**
   String checkInSiteRecheckHint(int count, int days);
 
   /// Opens the member page (/account) in a new tab.
@@ -1810,10 +1828,10 @@ abstract class AppLocalizations {
   /// **'เปิดในแท็บใหม่ รายการในหน้านี้ยังอยู่ครบ'**
   String get meteredAccountNewTab;
 
-  /// Next to the 'Check here' button in the detail view when a member spends credits.
+  /// Next to the 'Check now' button in the detail view when a member spends credits.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{ใช้ 1 เครดิต เหลือ {count} เครดิต}}'**
+  /// **'{count, plural, other{เหลือ {count} เครดิต}}'**
   String checkInSiteCreditHint(int count);
 }
 

@@ -529,7 +529,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String meteredSectionBodyPaid(int days) {
-    return 'กด “เช็กในเว็บ” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี $days วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี';
+    return 'กด “เช็กเลย” เพื่อเช็กสถานะด้วยเครดิตสมาชิก 1 เครดิตต่อ 1 เลข ทุกขนส่งรวมไปรษณีย์ไทย เลขที่คุณเคยเช็กแล้วเช็กซ้ำฟรี $days วัน เลขที่เช็กไม่สำเร็จได้เครดิตคืน หรือกด “เปิดเว็บขนส่ง” ที่รายการไหนก็ได้เพื่อดูบนเว็บขนส่งฟรี';
   }
 
   @override
@@ -537,41 +537,64 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'วันนี้เช็กในเว็บได้อีก $count เลข',
+      other: 'วันนี้เช็กฟรีได้อีก $count เลข',
     );
     return '$_temp0';
   }
 
   @override
   String get meteredUsedUp =>
-      'วันนี้เช็กในเว็บครบโควตาแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ';
+      'วันนี้ใช้โควตาเช็กฟรีครบแล้ว ยังกด “เปิดเว็บขนส่ง” ได้ตามปกติ';
 
   @override
   String checkMeteredButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'เช็กในเว็บ $count เลข',
+      other: 'เช็กเลย $count เลข',
     );
     return '$_temp0';
   }
 
   @override
-  String get checkInSiteButton => 'เช็กในเว็บ';
+  String checkMeteredCreditsButton(int count, int credits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      credits,
+      locale: localeName,
+      other: 'เช็กเลย $count เลข · ไม่เกิน $credits เครดิต',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkMeteredFreeButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เช็กเลย $count เลข · ไม่หักเครดิต',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkInSiteButton => 'เช็กเลย';
+
+  @override
+  String get checkInSiteCreditButton => 'เช็กเลย · 1 เครดิต';
 
   @override
   String checkInSiteHint(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ใช้โควตาเช็กในเว็บ 1 เลข วันนี้เหลือ $count เลข',
+      other: 'ใช้โควตาฟรี 1 เลข วันนี้เหลือ $count เลข',
     );
     return '$_temp0';
   }
 
   @override
   String get detailNotCheckedMetered =>
-      'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กในเว็บ”';
+      'ยังไม่ได้เช็กสถานะ กด “เปิดเว็บขนส่ง” หรือ “เช็กเลย”';
 
   @override
   String get detailNotCheckedLinkOnly =>
@@ -1128,8 +1151,7 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'เลขใหม่ใช้ 1 เครดิต (เหลือ $count) เลขที่เคยเช็กภายใน $days วันไม่หักเครดิต',
+      other: 'เหลือ $count เครดิต ถ้าเคยเช็กเลขนี้ภายใน $days วัน ไม่หักซ้ำ',
     );
     return '$_temp0';
   }
@@ -1148,7 +1170,7 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'ใช้ 1 เครดิต เหลือ $count เครดิต',
+      other: 'เหลือ $count เครดิต',
     );
     return '$_temp0';
   }
