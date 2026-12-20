@@ -600,6 +600,21 @@ $ curl https://track-batch.com/track/
 - `e2e/run.mjs` ข้อใหม่ "custom pack: a member types an amount, sees the tier price, chooses it and reports the transfer": หลังบ้านตั้งแพ็ก 100:199, 500:890, 1000:1590 โควตา 2,000 บัญชีรับโอน สมาชิกพิมพ์ 700 เห็นราคา 1,246 บาททันที 999 เห็น 1,590 บาท เลือกแล้วกล่องยอดโอนและฟอร์มแจ้งโอนเป็น 700 หน้าไม่ล้นจอมือถือ แจ้งโอนแล้วหลังบ้านเห็น 700 เครดิต 1,246 บาท ภาพ `e2e/output/account-custom-mobile.png`
 - ผล: E2E 23/23 (ไม่ได้แก้โค้ด Dart จึงไม่ได้รัน `flutter test` ใหม่ ผลล่าสุดยังเป็น +248 ~2 จากข้อ 46 และใช้ `build/web` จากข้อ 46)
 
+## 48. ขึ้นเว็บจริงพร้อมข้อ 46–47 (2026-12-20 16:42)
+
+- คู่กับข้อ 46 ของ `../api-trackbatch/docs/WORK_LOG.md` ก่อนขึ้น `flutter analyze` ไม่มีปัญหา `flutter test` +248 ~2 `deploy/deploy.sh` build `build/web` ใหม่และส่งขึ้น `/opt/trackbatch/web/`
+- ตรวจ: `https://track-batch.com/track/` ได้ 200, `/api/meta` ส่ง `freeRecheckDays: 30` ให้แอปเปิดปุ่มเช็กซ้ำฟรีสำหรับสมาชิก
+
+## 49. โลโก้จริงของขนส่งในแอป (2026-12-20 17:10)
+
+- คู่กับข้อ 47 ของ `../api-trackbatch/docs/WORK_LOG.md` เจ้าของเว็บขอใช้โลโก้จริงแทนป้ายตัวอักษร
+- `assets/carriers/<code>.png` 9 ไฟล์ (192×192 พื้นขาว รวม 96 KB) ประกาศใน `pubspec.yaml` ที่มาและวิธีปรับอยู่ใน `docs/ARCHITECTURE.md` หัวข้อ "โลโก้ขนส่ง"
+- `CarrierBadges.logoAsset(carrier)` (null สำหรับ `other`) `CarrierLogo` แสดง `Image.asset` บนพื้นขาว ตัดมุมโค้ง เส้นขอบบางวาดทับ ขนาดเท่าเดิมทุกจุดที่ใช้ (20–48 px) โหลดไม่ได้กลับไปใช้ป้ายตัวอักษรเดิม (`_TextMark`) `other` ยังเป็น ? สีเทา ไฟล์มาจาก `/track/assets/...` ของเราเอง ไม่โหลดจากเว็บอื่น (`assertAppRequests` ยังผ่าน)
+- เทสต์ใหม่ `test/widgets/carrier_logo_test.dart`: ทุกขนส่งมีไฟล์ใน bundle และเป็น PNG, `other` ไม่มี, ขนส่งแสดงรูปตามขนาดที่ขอและไม่มีตัวอักษรเดิม, `other` แสดง ?
+- แก้เอกสาร: ARCHITECTURE (หัวข้อโลโก้ขนส่งเขียนใหม่ พร้อมตารางที่มา), SHARED_WIDGETS (`CarrierLogo`), `CLAUDE.md`
+- ผล: `flutter analyze` No issues found!, `dart format --output=none --set-exit-if-changed lib test` 138 files (0 changed), `flutter test` +251 ~2 All tests passed!, build `✓ Built build/web` (มี `assets/assets/carriers/` ครบ 9 ไฟล์), `node run.mjs` 23/23 ภาพ `e2e/output/carrier-choice-mobile.png` และ `checked-desktop.png` ตรวจแล้ว โลโก้ขึ้นในตัวเลือกขนส่งและตาราง
+- ยังไม่ได้ขึ้นเว็บจริง รอคำสั่ง deploy
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
@@ -607,10 +622,10 @@ $ fvm flutter analyze
 No issues found!
 
 $ fvm flutter test
-+248 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
++251 ~2: All tests passed!          (~2 = สองเทสต์ใน real_bill_test ถูกข้ามเมื่อไม่ตั้ง TRACKBATCH_REAL_BILL_JSON)
 
 $ fvm dart format --output=none --set-exit-if-changed lib test
-Formatted 137 files (0 changed)
+Formatted 138 files (0 changed)
 
 $ fvm flutter build web --release --base-href /track/ --no-web-resources-cdn --csp --pwa-strategy=none
 ✓ Built build/web

@@ -85,6 +85,9 @@ abstract final class CarrierBadges {
 
   static CarrierBadgeStyle of(Carrier carrier) => styles[carrier]!;
 
+  static String? logoAsset(Carrier carrier) =>
+      carrier == Carrier.other ? null : 'assets/carriers/${carrier.code}.png';
+
   static List<Carrier> acceptingNumber(String number) => [
     for (final carrier in order)
       if (CarrierCatalog.of(carrier).accepts(number)) carrier,

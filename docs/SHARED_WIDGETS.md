@@ -22,7 +22,7 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `monospace` (เลขพัสดุ), `textCapitalization` |
 | `StatusBadge` | ป้ายสถานะสั้น ๆ | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
-| `CarrierLogo` | ป้ายตัวอักษรสีของขนส่ง (จาก `CarrierBadges`) `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
+| `CarrierLogo` | โลโก้จริงของขนส่งจาก `assets/carriers/<code>.png` (`CarrierBadges.logoAsset`) มุมโค้ง โหลดไม่ได้ใช้ป้ายตัวอักษรสีจาก `CarrierBadges` แทน `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
 
 ```dart
 AppButton(
