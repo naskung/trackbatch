@@ -628,6 +628,10 @@ $ curl https://track-batch.com/track/
 - ผล: `flutter analyze` No issues found!, `dart format` 138 files (0 changed), `flutter test` +251 ~2 All tests passed!, build `✓ Built build/web`, E2E รอบแรก 22/23 (ข้อ "rows without a carrier" หมดเวลารอ รันเดี่ยว 2 ครั้งผ่าน) รอบสอง `node run.mjs` 23/23
 - ยังไม่ได้ขึ้นเว็บจริง
 
+## 52. ขึ้นเว็บจริง: ลิงก์ "ข้อตกลงและการคืนเงิน" ในแอป (2026-12-20 21:27)
+
+- คู่กับข้อ 50 ของ `../api-trackbatch/docs/WORK_LOG.md` (Stripe PromptPay QR และหน้า `/terms`) `deploy/deploy.sh` build `build/web` ใหม่ (`✓ Built build/web`) และส่งขึ้น `/opt/trackbatch/web/` `/track/` ได้ 200 ลิงก์ footer ของแอปไปหน้า `/terms` ที่ได้ 200
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
@@ -679,7 +683,7 @@ Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได�
 
 - ดูหน้าตา `/track/` เทียบกับหน้าแรกบน Safari และ Firefox (ภาพหน้าจอรอบนี้ใช้ Chrome)
 - `/track/` ไม่มีโฆษณา Google แล้ว (ข้อ 40) ถ้าจะลองหมุนป้ายจริง ให้อัปโหลดป้ายอย่างน้อย 2 ป้ายแล้วลากไปช่องเดียวกันในแท็บ "เช็กพัสดุ" หรือ "ทุกหน้า"
-- ทดสอบเข้าสู่ระบบด้วย Google จริงและ Stripe test mode จริง (E2E ใช้ mock) เมื่อเจ้าของเว็บตั้งค่า `GOOGLE_*` และ `STRIPE_*`
+- ทดสอบซื้อเครดิตด้วย Stripe PromptPay จริงแล้วดูว่าเครดิตใน `/track/` เพิ่มขึ้น (คีย์ live ใส่แล้ว ข้อ 52, E2E ใช้ mock)
 
 - ทดสอบกับบริการติดตามจริงเมื่อได้คีย์ (ตอนนี้ทดสอบกับ mock เท่านั้น) และตรวจว่าข้อความเหตุการณ์จริงแสดงผลดีทั้งสามภาษา
 - ทดสอบบน Windows จริง (ขั้นตอนใน README เขียนตามเครื่องมือมาตรฐานแต่ยังไม่ได้รันบน Windows) และบน Safari/Firefox (E2E ใช้ Chrome)
