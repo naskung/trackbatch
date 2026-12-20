@@ -893,8 +893,43 @@ try {
       assert(copied === code, `the copy button should copy the member code: ${copied}`);
       await account.screenshot({ path: path.join(out, "account-mobile.png"), fullPage: true });
 
-      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("form[action='/account/buy'] button")]);
+      const sessionsBefore = mock.calls.stripeSessions.length;
+      const openBuyDialog = async () => {
+        await account.$eval("form[action='/account/buy'] button", (node) => node.scrollIntoView({ block: "center" }));
+        await account.click("form[action='/account/buy'] button");
+        await account.waitForSelector("[data-buy-dialog][open]", { visible: true, timeout: 5000 });
+        await account.waitForFunction(() => document.querySelector("[data-buy-dialog]").getAnimations().every((a) => a.playState === "finished"), { timeout: 5000 });
+      };
+      await openBuyDialog();
+      const confirmBox = await account.$eval("[data-buy-dialog]", (node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          credits: node.querySelector("[data-buy-credits]").textContent,
+          price: node.querySelector("[data-buy-price]").textContent,
+          per: node.querySelector("[data-buy-per]").textContent,
+          expires: node.querySelector("[data-buy-expires]").textContent.trim(),
+          left: box.left, right: box.right, bottom: box.bottom, width: window.innerWidth, height: window.innerHeight,
+        };
+      });
+      assert(
+        confirmBox.credits === siteTh["account.credits"].replace("{n}", "10") &&
+          confirmBox.price === siteTh["price.baht"].replace("{n}", "20") &&
+          confirmBox.per === siteTh["account.per_number"].replace("{n}", "2.00") &&
+          /\d{4}$/.test(confirmBox.expires),
+        `the confirmation should show the pack, price and expiry: ${JSON.stringify(confirmBox)}`,
+      );
+      assert(
+        confirmBox.left >= 0 && confirmBox.right <= confirmBox.width && Math.abs(confirmBox.bottom - confirmBox.height) <= 1,
+        `on mobile the confirmation should sit at the bottom edge inside the screen: ${JSON.stringify(confirmBox)}`,
+      );
+      await account.screenshot({ path: path.join(out, "buy-confirm-mobile.png") });
+      await account.click("[data-buy-dialog] .buy-actions [data-buy-cancel]");
+      await account.waitForSelector("[data-buy-dialog]:not([open])", { timeout: 5000 });
+      assert(mock.calls.stripeSessions.length === sessionsBefore, "cancelling must not open a payment");
+      await openBuyDialog();
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-buy-go]")]);
       assert(account.url().endsWith("/account?payment=done"), `after payment: ${account.url()}`);
+      assert(mock.calls.stripeSessions.length === sessionsBefore + 1, `one confirmation opens one payment: ${mock.calls.stripeSessions.length - sessionsBefore}`);
       assert(mock.calls.stripeSessions.at(-1).method === "promptpay" && mock.calls.stripeSessions.at(-1).version === "2026-12-16.endive" && mock.calls.stripeSessions.at(-1).amount === 2000, `stripe session ${JSON.stringify(mock.calls.stripeSessions.at(-1))}`);
       assert(mock.calls.stripeWebhooks.at(-1) === 200, `webhook answered ${mock.calls.stripeWebhooks.at(-1)}`);
       const balance = await account.$eval("[data-balance]", (node) => node.textContent);
