@@ -1229,6 +1229,85 @@ try {
     }
   });
 
+  await scenario("custom pack: a member types an amount, sees the tier price, chooses it and reports the transfer", async () => {
+    const shop = await startServer("custom", (base) => ({
+      ...providerEnv,
+      PUBLIC_BASE_URL: base,
+      GOOGLE_CLIENT_ID: "e2e-client",
+      GOOGLE_CLIENT_SECRET: "e2e-secret",
+      GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
+      GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+    }));
+    const ownerPassword = "e2e custom owner password";
+    const staff = await browser.createBrowserContext();
+    const visitor = await browser.createBrowserContext();
+    try {
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-custom-owner", "-role", "owner"], {
+        cwd: out,
+        input: `${ownerPassword}\n`,
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: shop.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${shop.base}/trackbatch-admin/login`, { waitUntil: "networkidle0" });
+      await admin.type("input[name=username]", "e2e-custom-owner");
+      await admin.type("input[name=password]", ownerPassword);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      await admin.goto(`${shop.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
+      assert((await admin.$eval("input[name=custom_min]", (input) => input.value)) === "50", "the custom pack minimum should start at 50");
+      await admin.$eval("input[name=packages]", (input) => (input.value = "100:199, 500:890, 1000:1590"));
+      await admin.$eval("input[name=credit_pool]", (input) => (input.value = "2000"));
+      await admin.$eval("input[name=promptpay_account]", (input) => (input.value = "000-0-00000-0"));
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "settings were not saved");
+
+      const account = await visitor.newPage();
+      await account.setViewport(viewports.mobile);
+      await account.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
+      await account.goto(`${shop.base}/account`, { waitUntil: "networkidle0" });
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
+      const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
+      const range = format(siteTh["account.custom_range"], { min: "50", max: "2,000" });
+      assert((await account.$eval("[data-custom-price]", (node) => node.textContent.trim())) === range, "the custom card should show its range before typing");
+
+      await account.type("[data-custom-input]", "700");
+      const live = await account.$eval("[data-custom-price]", (node) => node.textContent.trim());
+      assert(live === format(siteTh["account.custom_price"], { price: "1,246", per: "1.78" }), `typing 700 should show the 500-pack rate: ${live}`);
+      await account.$eval("[data-custom-input]", (input) => (input.value = "999"));
+      await account.$eval("[data-custom-input]", (input) => input.dispatchEvent(new Event("input")));
+      const capped = await account.$eval("[data-custom-price]", (node) => node.textContent.trim());
+      assert(capped === format(siteTh["account.custom_price"], { price: "1,590", per: "1.59" }), `999 credits must not cost more than the 1,000 pack: ${capped}`);
+      await account.$eval("[data-custom-input]", (input) => (input.value = "700"));
+      await account.$eval("[data-custom-input]", (input) => input.dispatchEvent(new Event("input")));
+      await account.$eval("[data-offer-custom]", (node) => node.scrollIntoView({ block: "center" }));
+      await account.screenshot({ path: path.join(out, "account-custom-mobile.png") });
+
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-offer-custom] button[type=submit]")]);
+      assert(new URL(account.url()).search === "?package=700", `choosing a custom amount: ${account.url()}`);
+      const chosen = await account.evaluate(() => ({
+        amount: document.querySelector("[data-pay-amount]")?.dataset.payAmount,
+        price: document.querySelector("[data-pay-amount] strong")?.textContent,
+        checked: document.querySelector("[data-transfer-form] input[name=package]:checked")?.value,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        chosen.amount === "700" && chosen.price === format(siteTh["price.baht"], { n: "1,246" }) && chosen.checked === "700" && chosen.overflow <= 0,
+        `the pay box and transfer form should follow the custom amount: ${JSON.stringify(chosen)}`,
+      );
+      await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-transfer-form] button[type=submit]")]);
+      assert(account.url().endsWith("/account?notice=transfer_sent#transfer"), `after reporting a custom transfer: ${account.url()}`);
+
+      await admin.goto(`${shop.base}/trackbatch-admin/credits`, { waitUntil: "networkidle0" });
+      const row = await admin.$eval("[data-transfer]", (node) => node.textContent.replace(/\s+/g, " "));
+      assert(row.includes(code) && row.includes("700") && row.includes(format(siteTh["price.baht"], { n: "1,246" })), `staff should see 700 credits for 1,246 baht: ${row}`);
+      assert(!shop.log().includes(ownerPassword), "the owner password found in server log");
+    } finally {
+      await staff.close();
+      await visitor.close();
+      shop.stop();
+    }
+  });
+
   await scenario("the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor", async () => {
     const chrome = await startServer("chrome");
     const ownerPassword = "e2e chrome owner password";

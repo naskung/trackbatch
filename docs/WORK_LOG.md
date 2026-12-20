@@ -594,6 +594,12 @@ $ curl https://track-batch.com/track/
 - ผล: `flutter analyze` No issues found, `flutter test` +248 ~2, `dart format` 137 files 0 changed, build `✓ Built build/web`, E2E 22/22
 - ยังไม่ได้ขึ้นเว็บจริง รอคำสั่ง deploy
 
+## 47. E2E แพ็กกำหนดเอง (2026-12-20 16:40)
+
+- คู่กับข้อ 45 ของ `../api-trackbatch/docs/WORK_LOG.md` (ลูกค้าพิมพ์จำนวนเครดิตเองที่ `/account` ราคาตามขั้นแพ็ก ขั้นต่ำ 50) แอปไม่ต้องเปลี่ยน เพราะปุ่มเติมเครดิตเปิดหน้า `/account` อยู่แล้ว
+- `e2e/run.mjs` ข้อใหม่ "custom pack: a member types an amount, sees the tier price, chooses it and reports the transfer": หลังบ้านตั้งแพ็ก 100:199, 500:890, 1000:1590 โควตา 2,000 บัญชีรับโอน สมาชิกพิมพ์ 700 เห็นราคา 1,246 บาททันที 999 เห็น 1,590 บาท เลือกแล้วกล่องยอดโอนและฟอร์มแจ้งโอนเป็น 700 หน้าไม่ล้นจอมือถือ แจ้งโอนแล้วหลังบ้านเห็น 700 เครดิต 1,246 บาท ภาพ `e2e/output/account-custom-mobile.png`
+- ผล: E2E 23/23 (ไม่ได้แก้โค้ด Dart จึงไม่ได้รัน `flutter test` ใหม่ ผลล่าสุดยังเป็น +248 ~2 จากข้อ 46 และใช้ `build/web` จากข้อ 46)
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
@@ -629,11 +635,12 @@ PASS cookie consent: decline keeps the language for the session only, accept rem
 PASS visitor counter: site pages and the app send empty heartbeats and the footer shows the counts
 PASS members: Google sign-in, PromptPay top-up, credits in /track/, back office grant and chat
 PASS every carrier costs credits: Thailand Post waits for check here, a number costs a credit once and re-checks are free
+PASS custom pack: a member types an amount, sees the tier price, chooses it and reports the transfer
 PASS the app has the site header, footer, chat, cookie bar and sponsor box, and choices follow the visitor
 PASS ad zones: staff drag banners and Google units onto the board; banners rotate on site pages and in the app; Google waits for consent and never reaches /track/
 PASS typed numbers are looked up without a bill; recipient names show, search and export, and never leave the browser
 SKIP real bill (set TRACKBATCH_REAL_BILL to the PDF path)
-22/22 scenarios passed
+23/23 scenarios passed
 ```
 
 Flutter 3.35.4 (Dart 3.9.2) ผ่าน fvm รอบนี้ไม่ได้รันบิลจริงหรือรูปบิลจริง (ไม่ได้ตั้ง `TRACKBATCH_REAL_BILL`, `TRACKBATCH_REAL_BILL_JSON`)
