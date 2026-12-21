@@ -688,6 +688,12 @@ $ curl https://track-batch.com/track/
 - ผล: `node --check` ผ่านทั้งสองไฟล์, `E2E_ONLY="every carrier costs credits"` 1/1, `E2E_ONLY="members: Google sign-in"` 1/1, `E2E_ONLY="check all uses only free carriers"` 1/1, แล้ว `node run.mjs` ครบ 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
 - ยังไม่ได้ขึ้นเว็บจริง
 
+## 60. ขึ้นเว็บจริงพร้อมเซิร์ฟเวอร์ (2026-12-21 09:36)
+
+- `../api-trackbatch/deploy/deploy.sh` build แอปนี้ใหม่ (`✓ Built build/web`) และส่งขึ้นพร้อมเซิร์ฟเวอร์ (ข้อ 59 ของ `../api-trackbatch/docs/WORK_LOG.md`) โค้ด Flutter ไม่เปลี่ยนตั้งแต่ข้อ 56 รอบนี้เปลี่ยนเฉพาะ E2E (ข้อ 57–59)
+- ตรวจหลังขึ้น: `/track/` และ `/track/main.dart.js` ตอบ 200
+- ยังไม่ได้ commit
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
