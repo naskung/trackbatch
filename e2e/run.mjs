@@ -957,13 +957,18 @@ try {
       await waitForText(page, format(th.meteredCreditsLeft, { count: 10 }));
       await page.screenshot({ path: path.join(out, "credits-mobile.png") });
       mock.registered.clear();
+      mock.rejectedOnce.clear();
       const before = mock.calls.seventeenRefs.length;
       await click(page, format(th.checkMeteredCreditsButton, { count: 4, credits: 4 }));
       await waitForText(page, format(th.checkFinished, { done: 4, total: 4 }));
       const sent = new Set(mock.calls.seventeenRefs.slice(before).map((ref) => ref.number));
-      assert(sent.size === 4, `credit checks sent ${[...sent]}`);
+      assert(sent.size === 4 && sent.has("TH10004SYN0004"), `credit checks sent ${[...sent]}`);
+      assert(mock.rejectedOnce.has("TH10004SYN0004"), "the mock provider should reject TH10004SYN0004 in this check");
       let meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
-      assert(meta.account.signedIn && meta.account.credits === 6 && meta.quota.metered.source === "credits", `after spending ${JSON.stringify(meta.account)} ${JSON.stringify(meta.quota.metered)}`);
+      assert(
+        meta.account.signedIn && meta.account.credits === 7 && meta.quota.metered.source === "credits",
+        `three numbers cost a credit each and the rejected one gives its credit back: ${JSON.stringify(meta.account)} ${JSON.stringify(meta.quota.metered)}`,
+      );
       const anonymous = await (await fetch(`${members.base}/api/meta`)).json();
       assert(!anonymous.account.signedIn && anonymous.quota.metered.available === 0, `visitors without credits get no free checks: ${JSON.stringify(anonymous.quota.metered)}`);
 
@@ -974,7 +979,7 @@ try {
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/credits/grant'] button[type=submit]")]);
       assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.granted"]), "manual top-up failed");
       meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
-      assert(meta.account.credits === 11, `after the manual top-up: ${meta.account.credits}`);
+      assert(meta.account.credits === 12, `after the manual top-up: ${meta.account.credits}`);
 
       await account.bringToFront();
       await account.goto(`${members.base}/account`, { waitUntil: "networkidle0" });
@@ -983,7 +988,7 @@ try {
         return { tag: node.tagName, text: node.textContent.replace(/\s+/g, " ").trim(), left: box.left, right: box.right, top: box.top, width: window.innerWidth };
       });
       assert(
-        menuButton.tag === "SUMMARY" && menuButton.text.includes(siteTh["nav.account"]) && menuButton.text.includes("11") &&
+        menuButton.tag === "SUMMARY" && menuButton.text.includes(siteTh["nav.account"]) && menuButton.text.includes("12") &&
           menuButton.left >= 0 && menuButton.right <= menuButton.width && menuButton.top < 40,
         `the header account menu on mobile: ${JSON.stringify(menuButton)}`,
       );
@@ -1001,7 +1006,7 @@ try {
       });
       assert(
         menuPanel.height > 0 && menuPanel.left >= 0 && menuPanel.right <= menuPanel.width &&
-          menuPanel.text.includes(format(siteTh["account.warn_low"], { n: "11" })) && menuPanel.links === "/account,/account#topup,/account#transfer",
+          menuPanel.text.includes(format(siteTh["account.warn_low"], { n: "12" })) && menuPanel.links === "/account,/account#topup,/account#transfer",
         `the header account menu panel: ${JSON.stringify(menuPanel)}`,
       );
       await account.screenshot({ path: path.join(out, "account-menu-mobile.png") });
@@ -1118,14 +1123,14 @@ try {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
-        approved.balance.includes("21") && approved.checkable === format(siteTh["account.checkable"], { n: "21" }) && approved.rows === "approved" &&
-          approved.days === 30 && approved.today === "4" && approved.bars === 1 && approved.warnings === "" && approved.overflow <= 0 &&
-          approved.lots === "active,active,active" && approved.used === format(siteTh["account.credits"], { n: "4" }) && approved.pendingStat === "0" && approved.side,
+        approved.balance.includes("22") && approved.checkable === format(siteTh["account.checkable"], { n: "22" }) && approved.rows === "approved" &&
+          approved.days === 30 && approved.today === "3" && approved.bars === 1 && approved.warnings === "" && approved.overflow <= 0 &&
+          approved.lots === "active,active,active" && approved.used === format(siteTh["account.credits"], { n: "3" }) && approved.pendingStat === "0" && approved.side,
         `the account page after approval: ${JSON.stringify(approved)}`,
       );
       await account.hover(".usage-bar");
       const readout = await account.$eval("[data-usage-readout]", (node) => node.textContent);
-      assert(readout.endsWith(format(siteTh["account.chart_day"], { date: "", n: "4" }).slice(1)), `hovering a bar should name its day: ${readout}`);
+      assert(readout.endsWith(format(siteTh["account.chart_day"], { date: "", n: "3" }).slice(1)), `hovering a bar should name its day: ${readout}`);
       await (await account.$("#usage")).screenshot({ path: path.join(out, "account-usage-desktop.png") });
       await account.mouse.move(0, 0);
       await account.screenshot({ path: path.join(out, "account-desktop.png"), fullPage: true });
@@ -1200,8 +1205,8 @@ try {
 
       const menuApp = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
       await click(menuApp.page, th.navAccount);
-      await waitForText(menuApp.page, format(th.accountMenuCredits, { credits: "21" }));
-      await waitForText(menuApp.page, format(th.accountMenuCheckable, { credits: "21" }));
+      await waitForText(menuApp.page, format(th.accountMenuCredits, { credits: "22" }));
+      await waitForText(menuApp.page, format(th.accountMenuCheckable, { credits: "22" }));
       await waitForText(menuApp.page, th.accountMenuTransfer);
       await new Promise((resolve) => setTimeout(resolve, 500));
       await menuApp.page.screenshot({ path: path.join(out, "track-account-menu-mobile.png") });
@@ -1299,11 +1304,14 @@ try {
       await scroll(page, -560);
       await new Promise((resolve) => setTimeout(resolve, 300));
       await page.screenshot({ path: path.join(out, "paid-mobile.png") });
+      mock.rejectedOnce.clear();
       await click(page, format(th.checkMeteredCreditsButton, { count, credits: Math.min(count, 10) }));
       await waitForText(page, format(th.checkFinished, { done: count, total: count }));
       assert(mock.calls.thailandpost.length > postBefore, "Thailand Post should be checked with credits");
+      assert(mock.rejectedOnce.has("TH10004SYN0004"), "the mock provider should reject TH10004SYN0004 in this check");
       const meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
-      assert(meta.account.credits === 10 - count, `every number costs one credit, re-registered ones too: ${meta.account.credits} left after ${count}`);
+      const refunded = 10 - count + 1;
+      assert(meta.account.credits === refunded, `every number costs one credit, re-registered ones too, and the rejected one gives it back: ${meta.account.credits} left after ${count}`);
       await findText(page, th.footerFreePaid);
 
       const again = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
@@ -1312,14 +1320,12 @@ try {
       await findText(again.page, "EF000000001TH");
       await click(
         again.page,
-        10 - count > 0
-          ? format(th.checkMeteredCreditsButton, { count, credits: Math.min(count, 10 - count) })
-          : format(th.checkMeteredFreeButton, { count }),
+        format(th.checkMeteredCreditsButton, { count, credits: Math.min(count, refunded) }),
       );
       await waitForText(again.page, format(th.checkFinished, { done: count, total: count }));
       assert(mock.calls.thailandpost.length > postAgain, "a re-check should ask Thailand Post again, not reuse a cached result");
       const after = await again.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
-      assert(after.account.credits === 10 - count, `re-checking the same numbers should be free: ${after.account.credits} left`);
+      assert(after.account.credits === 10 - count, `re-checking paid numbers is free and the refunded one costs a credit: ${after.account.credits} left`);
       const spare = after.account.credits;
       const extraNumbers = [...Array.from({ length: spare }, (_, i) => `EF${String(100 + i).padStart(8, "0")}1TH`), "EF000000981TH", "EF000000991TH"];
       const spent = await again.page.evaluate(async (numbers) => {

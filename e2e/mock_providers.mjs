@@ -223,7 +223,7 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
 
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () => {
-      resolve({ port: server.address().port, calls, registered, close: () => new Promise((done) => server.close(done)) });
+      resolve({ port: server.address().port, calls, registered, rejectedOnce, close: () => new Promise((done) => server.close(done)) });
     });
   });
 }
