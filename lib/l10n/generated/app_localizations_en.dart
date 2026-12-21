@@ -582,14 +582,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String checkMeteredFreeButton(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Check $count now · no credits used',
-    );
-    return '$_temp0';
-  }
+  String get checkMeteredFreeButton => 'Re-check past numbers free';
 
   @override
   String get checkInSiteButton => 'Check now';

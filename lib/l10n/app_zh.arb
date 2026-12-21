@@ -134,7 +134,7 @@
   "meteredUsedUp": "今天的免费查询额度已用完，仍可点击“打开快递官网”。",
   "checkMeteredButton": "{count, plural, other{立即查询 {count} 个}}",
   "checkMeteredCreditsButton": "{credits, plural, other{立即查询 {count} 个 · 最多 {credits} 点}}",
-  "checkMeteredFreeButton": "{count, plural, other{立即查询 {count} 个 · 不扣点}}",
+  "checkMeteredFreeButton": "免费重查已查过的单号",
   "checkInSiteButton": "立即查询",
   "checkInSiteCreditButton": "立即查询 · 1 点",
   "checkInSiteHint": "{count, plural, other{使用 1 次免费查询额度，今天剩余 {count} 次。}}",

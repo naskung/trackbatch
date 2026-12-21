@@ -242,7 +242,11 @@ void main() {
       'carriers': [
         {'code': 'flash', 'trackingAvailable': true, 'metered': true},
       ],
-      'account': {'signedIn': signedIn, 'credits': credits},
+      'account': {
+        'signedIn': signedIn,
+        'credits': credits,
+        'freeRechecks': signedIn ? 4 : 0,
+      },
       'quota': {
         'dailyLimit': 1000,
         'usedToday': 0,
@@ -270,7 +274,7 @@ void main() {
     final info = await repository.fetchServiceInfo();
     expect(
       info.quota!.account,
-      const AccountInfo(signedIn: true, credits: 120),
+      const AccountInfo(signedIn: true, credits: 120, freeRechecks: 4),
     );
     expect(info.quota!.metered!.source, MeteredSource.credits);
     expect(info.quota!.usingCredits, isTrue);

@@ -317,6 +317,7 @@ void main() {
     required int available,
     int monthlyLimit = 200,
     bool usingCredits = false,
+    int freeRechecks = 0,
   }) => ServiceInfo(
     trackingConfigured: true,
     maxItemsPerRequest: 50,
@@ -337,7 +338,11 @@ void main() {
         available: available,
         source: usingCredits ? MeteredSource.credits : MeteredSource.free,
       ),
-      account: AccountInfo(signedIn: signedIn, credits: credits),
+      account: AccountInfo(
+        signedIn: signedIn,
+        credits: credits,
+        freeRechecks: freeRechecks,
+      ),
     ),
   );
 
@@ -531,6 +536,53 @@ void main() {
     expect(find.text(l10n.detailNotCheckedYet), findsNothing);
   });
 
+  testWidgets('a member with no credits who never checked a number is '
+      'offered a top-up, not a free check', (tester) async {
+    final browser = FakeBrowser();
+    final member = memberInfo(
+      signedIn: true,
+      credits: 0,
+      available: 0,
+      monthlyLimit: 0,
+    );
+    final repository = FakeTrackingRepository(
+      info: ServiceInfo(
+        trackingConfigured: true,
+        maxItemsPerRequest: 50,
+        availableCarriers: Carrier.values.toSet(),
+        meteredCarriers: Carrier.values.toSet(),
+        quota: member.quota,
+        site: const SiteInfo(
+          membersEnabled: true,
+          paidOnly: true,
+          freeRecheckDays: 30,
+          signedIn: true,
+        ),
+      ),
+      meteredAvailable: 0,
+    );
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repository,
+      size: mobileSize,
+    );
+    final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    await importFiles(tester, browser, [
+      'synthetic_bill.pdf',
+    ], l10n.pickFilesButton);
+
+    await reveal(tester, find.text(l10n.meteredCreditsOnlyPaid));
+    expect(find.text(l10n.checkMeteredFreeButton), findsNothing);
+    expect(find.text(l10n.meteredRecheckOnly(30)), findsNothing);
+    expect(find.text(l10n.meteredTopUpButton), findsOneWidget);
+    expect(repository.requests, isEmpty);
+
+    await tapVisible(tester, find.text('EF000000001TH'));
+    expect(find.text(l10n.checkInSiteButton), findsNothing);
+    expect(find.text(l10n.checkInSiteRecheckHint(0, 30)), findsNothing);
+  });
+
   testWidgets('a member with no credits left can still re-check numbers '
       'already paid for', (tester) async {
     final browser = FakeBrowser();
@@ -539,6 +591,7 @@ void main() {
       credits: 0,
       available: 0,
       monthlyLimit: 0,
+      freeRechecks: 3,
     );
     final repository = FakeTrackingRepository(
       info: ServiceInfo(
@@ -591,7 +644,7 @@ void main() {
     expect(count, greaterThan(2));
 
     expect(find.text(l10n.checkMeteredButton(count)), findsNothing);
-    await tapVisible(tester, find.text(l10n.checkMeteredFreeButton(count)));
+    await tapVisible(tester, find.text(l10n.checkMeteredFreeButton));
     expect(
       repository.requests.expand((batch) => batch).length,
       count,

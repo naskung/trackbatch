@@ -904,11 +904,11 @@ abstract class AppLocalizations {
   /// **'{credits, plural, other{เช็กเลย {count} เลข · ไม่เกิน {credits} เครดิต}}'**
   String checkMeteredCreditsButton(int count, int credits);
 
-  /// Bulk check button when the member has no credits left but numbers paid for recently re-check free.
+  /// Bulk check button when the member has no credits left but numbers paid for recently re-check free. The app cannot tell which numbers were paid for, so it shows no count and never promises that new numbers are free.
   ///
   /// In th, this message translates to:
-  /// **'{count, plural, other{เช็กเลย {count} เลข · ไม่หักเครดิต}}'**
-  String checkMeteredFreeButton(int count);
+  /// **'เช็กซ้ำเลขเดิมฟรี'**
+  String get checkMeteredFreeButton;
 
   /// No description provided for @checkInSiteButton.
   ///

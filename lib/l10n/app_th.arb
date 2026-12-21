@@ -492,14 +492,9 @@
       }
     }
   },
-  "checkMeteredFreeButton": "{count, plural, other{เช็กเลย {count} เลข · ไม่หักเครดิต}}",
+  "checkMeteredFreeButton": "เช็กซ้ำเลขเดิมฟรี",
   "@checkMeteredFreeButton": {
-    "description": "Bulk check button when the member has no credits left but numbers paid for recently re-check free.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+    "description": "Bulk check button when the member has no credits left but numbers paid for recently re-check free. The app cannot tell which numbers were paid for, so it shows no count and never promises that new numbers are free."
   },
   "checkInSiteButton": "เช็กเลย",
   "checkInSiteCreditButton": "เช็กเลย · 1 เครดิต",

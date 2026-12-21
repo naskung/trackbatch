@@ -1283,6 +1283,24 @@ try {
       }
       assert(!accountText.includes(siteTh["account.lead_credits"]) && !accountText.includes(siteTh["footer.free"]), "the account page still promises free Thailand Post checks");
 
+      const fresh = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
+      await upload(fresh.page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(fresh.page, "EF000000001TH");
+      await findText(fresh.page, th.meteredCreditsOnlyPaid);
+      await findText(fresh.page, th.meteredTopUpButton);
+      const freshText = await semanticsText(fresh.page);
+      assert(
+        !freshText.includes(th.checkMeteredFreeButton) && !freshText.includes(format(th.meteredRecheckOnly, { days: 30 })),
+        "a member with no credits who never checked a number must not be offered a free check",
+      );
+      const freshMeta = await fresh.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(freshMeta.account.signedIn && freshMeta.account.credits === 0 && freshMeta.account.freeRechecks === 0, `a new member: ${JSON.stringify(freshMeta.account)}`);
+      await scroll(fresh.page, -560);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await fresh.page.screenshot({ path: path.join(out, "no-credits-new-member-mobile.png") });
+      assertAppRequests(fresh.requests, paid.base);
+      assert(fresh.errors.length === 0, `console errors for a new member: ${fresh.errors.join(" | ")}`);
+
       await admin.goto(`${paid.base}/trackbatch-admin/credits?code=${code}`, { waitUntil: "networkidle0" });
       await admin.select("select[name=package]", "custom");
       await admin.type("form[action$='/credits/grant'] input[name=credits]", "10");
@@ -1312,6 +1330,7 @@ try {
       const meta = await page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
       const refunded = 10 - count + 1;
       assert(meta.account.credits === refunded, `every number costs one credit, re-registered ones too, and the rejected one gives it back: ${meta.account.credits} left after ${count}`);
+      assert(meta.account.freeRechecks === count - 1, `the refunded number is not a free re-check: ${meta.account.freeRechecks} after ${count}`);
       await findText(page, th.footerFreePaid);
 
       const again = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
@@ -1326,6 +1345,7 @@ try {
       assert(mock.calls.thailandpost.length > postAgain, "a re-check should ask Thailand Post again, not reuse a cached result");
       const after = await again.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
       assert(after.account.credits === 10 - count, `re-checking paid numbers is free and the refunded one costs a credit: ${after.account.credits} left`);
+      assert(after.account.freeRechecks === count, `every number is a free re-check now: ${after.account.freeRechecks}`);
       const spare = after.account.credits;
       const extraNumbers = [...Array.from({ length: spare }, (_, i) => `EF${String(100 + i).padStart(8, "0")}1TH`), "EF000000981TH", "EF000000991TH"];
       const spent = await again.page.evaluate(async (numbers) => {
@@ -1342,6 +1362,23 @@ try {
       );
       requests.push(...again.requests);
       errors.push(...again.errors);
+
+      const empty = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
+      await upload(empty.page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(empty.page, "EF000000001TH");
+      await findText(empty.page, format(th.meteredRecheckOnly, { days: 30 }));
+      assert(!(await semanticsText(empty.page)).includes(format(th.checkMeteredCreditsButton, { count, credits: 0 }).split(" · ")[0]), "with no credits the button must not offer to check every number");
+      await scroll(empty.page, -560);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await empty.page.screenshot({ path: path.join(out, "no-credits-mobile.png") });
+      const postEmpty = mock.calls.thailandpost.length;
+      await click(empty.page, th.checkMeteredFreeButton, { exact: true });
+      await waitForText(empty.page, format(th.checkFinished, { done: count, total: count }));
+      assert(mock.calls.thailandpost.length > postEmpty, "numbers paid for earlier should be re-checked with no credits left");
+      const emptyMeta = await empty.page.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(emptyMeta.account.credits === 0, `free re-checks must not need credits: ${emptyMeta.account.credits}`);
+      requests.push(...empty.requests);
+      errors.push(...empty.errors);
 
       const broke = await openTrack(browser, paid.base, { viewport: "mobile", context: visitor });
       await typeInto(broke.page, th.typedNumberTitle, extraNumbers.at(-1));

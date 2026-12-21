@@ -1137,11 +1137,13 @@ CheckOption _checkOptionOf(
 
 int _recheckDaysFor(ServiceInfo? info, QuotaInfo? quota) {
   final site = info?.site;
-  if (site == null || site.freeRecheckDays <= 0) {
+  final account = quota?.account;
+  if (site == null || site.freeRecheckDays <= 0 || account == null) {
     return 0;
   }
-  final signedIn = quota?.account?.signedIn ?? site.signedIn;
-  return signedIn ? site.freeRecheckDays : 0;
+  return account.signedIn && account.freeRechecks > 0
+      ? site.freeRecheckDays
+      : 0;
 }
 
 class _LiveDetail extends StatelessWidget {

@@ -8,18 +8,24 @@ int _int(Map<String, Object?> json, String key) =>
 enum MeteredSource { free, credits }
 
 class AccountInfo extends Equatable {
-  const AccountInfo({required this.signedIn, required this.credits});
+  const AccountInfo({
+    required this.signedIn,
+    required this.credits,
+    this.freeRechecks = 0,
+  });
 
   factory AccountInfo.fromJson(Map<String, Object?> json) => AccountInfo(
     signedIn: json['signedIn'] == true,
     credits: _int(json, 'credits'),
+    freeRechecks: _int(json, 'freeRechecks'),
   );
 
   final bool signedIn;
   final int credits;
+  final int freeRechecks;
 
   @override
-  List<Object?> get props => [signedIn, credits];
+  List<Object?> get props => [signedIn, credits, freeRechecks];
 }
 
 class MeteredQuota extends Equatable {

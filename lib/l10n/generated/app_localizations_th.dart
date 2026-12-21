@@ -571,14 +571,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String checkMeteredFreeButton(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'เช็กเลย $count เลข · ไม่หักเครดิต',
-    );
-    return '$_temp0';
-  }
+  String get checkMeteredFreeButton => 'เช็กซ้ำเลขเดิมฟรี';
 
   @override
   String get checkInSiteButton => 'เช็กเลย';

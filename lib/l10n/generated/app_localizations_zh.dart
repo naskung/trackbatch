@@ -559,14 +559,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String checkMeteredFreeButton(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '立即查询 $count 个 · 不扣点',
-    );
-    return '$_temp0';
-  }
+  String get checkMeteredFreeButton => '免费重查已查过的单号';
 
   @override
   String get checkInSiteButton => '立即查询';

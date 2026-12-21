@@ -205,7 +205,7 @@ class _MeteredSection extends StatelessWidget {
               toCheck < available ? toCheck : available,
             )
             : recheckFree && available == 0
-            ? l10n.checkMeteredFreeButton(toCheck)
+            ? l10n.checkMeteredFreeButton
             : l10n.checkMeteredButton(toCheck);
     final account = quota?.account;
     final status =

@@ -694,6 +694,16 @@ $ curl https://track-batch.com/track/
 - ตรวจหลังขึ้น: `/track/` และ `/track/main.dart.js` ตอบ 200
 - ยังไม่ได้ commit
 
+## 61. สมาชิกที่เครดิตหมด: ปุ่ม "เช็กซ้ำเลขเดิมฟรี" ขึ้นเฉพาะเมื่อมีเลขให้เช็กซ้ำจริง (2026-12-21)
+
+- เจ้าของเว็บส่งภาพปุ่ม "เช็กเลย 27 เลข · ไม่หักเครดิต" แล้วถามว่าทำไมไม่หัก ทั้งที่ยังไม่เคยเช็ก สาเหตุ: ปุ่มนี้ขึ้นเมื่อสมาชิกมีเครดิต 0 และเว็บเปิดเช็กซ้ำฟรี (`recheckFree`) แอปไม่รู้ว่าเลขไหนเคยจ่าย (เซิร์ฟเวอร์จำเป็น HMAC และแอปไม่ส่งเลขก่อนผู้ใช้กด) จึงใส่จำนวนทุกเลข กดแล้วเลขใหม่ได้ `credits_required` ไม่ได้เช็กฟรีจริง ข้อความจึงทำให้เข้าใจผิด ขั้นแรกเปลี่ยนชื่อปุ่ม แล้วเจ้าของเว็บแย้งว่า "แต่ยังไม่เคยเช็คนะ" จึงซ่อนปุ่มเมื่อไม่มีเลขให้เช็กซ้ำ
+- ARB 3 ภาษา: `checkMeteredFreeButton` ไม่มี placeholder แล้ว th "เช็กซ้ำเลขเดิมฟรี", en "Re-check past numbers free", zh "免费重查已查过的单号" `check_actions_bar.dart` ใช้ getter ใหม่
+- `AccountInfo.freeRechecks` อ่าน `account.freeRechecks` จากเซิร์ฟเวอร์ (ข้อ 60 ของ `../api-trackbatch/docs/WORK_LOG.md`) `_recheckDaysFor` คืนจำนวนวันเฉพาะเมื่อเข้าสู่ระบบและ `freeRechecks > 0` ไม่อย่างนั้นแอปทำเหมือนไม่มีเช็กซ้ำฟรี: ส่งไม่เกินเครดิตและหยุดเมื่อเครดิตหมด เครดิต 0 จึงไม่มีปุ่มเช็ก มีแค่ `meteredCreditsOnlyPaid` และปุ่ม "เติมเครดิต" ในรายละเอียดพัสดุก็ไม่มีปุ่ม "เช็กเลย"
+- เทสต์: widget test ใหม่ "a member with no credits who never checked a number is offered a top-up, not a free check" (ไม่มีปุ่มเช็กฟรี ไม่มี `meteredRecheckOnly` มีปุ่มเติมเครดิต ไม่ส่งคำขอ) "a member with no credits left can still re-check..." ตั้ง `freeRechecks: 3` แล้วกดปุ่มตามชื่อใหม่ `http_tracking_repository_test` อ่าน `freeRechecks` E2E ข้อ every carrier: ก่อนเติมเครดิต สมาชิกใหม่อัปโหลดบิลแล้วต้องไม่เห็นปุ่มเช็กฟรี เห็นปุ่มเติมเครดิต และ `/api/meta` ได้ `freeRechecks: 0` (ภาพ `e2e/output/no-credits-new-member-mobile.png`) หลังเช็กครั้งแรก `freeRechecks` = จำนวนเลข − 1 (เลขที่ถูกปฏิเสธได้เครดิตคืนจึงไม่นับ) หลังเช็กซ้ำ = จำนวนเลข ก่อนขั้น "broke" สมาชิกเครดิต 0 ที่มีเลขจ่ายแล้วเห็นปุ่ม "เช็กซ้ำเลขเดิมฟรี" กดแล้วเช็กครบทุกเลข เครดิตยังเป็น 0 (ภาพ `e2e/output/no-credits-mobile.png`) ดูภาพทั้งสองแล้ว ปุ่มอยู่บรรทัดเดียวบนจอ 390 px (ดูด้วยตาเฉพาะภาษาไทยบนมือถือ ยังไม่ได้ดูภาษาอังกฤษ จีน และจอ desktop)
+- แก้เอกสาร: `CLAUDE.md` (กฎส่งทุกเลขเมื่อ `freeRechecks > 0`), `docs/ARCHITECTURE.md` (ชื่อปุ่ม เงื่อนไข `_recheckDaysFor`)
+- ผล: `fvm flutter gen-l10n` ผ่าน, `dart format` ไม่มีไฟล์ค้าง, `fvm flutter analyze` No issues found, `fvm flutter test` +254 ~2 All tests passed, `fvm flutter build web ...` ✓ Built build/web, `E2E_ONLY="every carrier costs credits"` 1/1, แล้ว `node run.mjs` ครบ 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

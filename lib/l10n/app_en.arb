@@ -134,7 +134,7 @@
   "meteredUsedUp": "Today's free checks are used up. “Open carrier website” still works.",
   "checkMeteredButton": "{count, plural, other{Check {count} now}}",
   "checkMeteredCreditsButton": "{credits, plural, =1{Check {count} now · up to 1 credit} other{Check {count} now · up to {credits} credits}}",
-  "checkMeteredFreeButton": "{count, plural, other{Check {count} now · no credits used}}",
+  "checkMeteredFreeButton": "Re-check past numbers free",
   "checkInSiteButton": "Check now",
   "checkInSiteCreditButton": "Check now · 1 credit",
   "checkInSiteHint": "{count, plural, =1{Uses 1 free check. 1 left today.} other{Uses 1 free check. {count} left today.}}",
