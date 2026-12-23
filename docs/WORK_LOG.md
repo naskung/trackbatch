@@ -704,6 +704,12 @@ $ curl https://track-batch.com/track/
 - ผล: `fvm flutter gen-l10n` ผ่าน, `dart format` ไม่มีไฟล์ค้าง, `fvm flutter analyze` No issues found, `fvm flutter test` +254 ~2 All tests passed, `fvm flutter build web ...` ✓ Built build/web, `E2E_ONLY="every carrier costs credits"` 1/1, แล้ว `node run.mjs` ครบ 23/23 scenarios passed (ข้อ real bill ข้ามเพราะไม่ได้ตั้ง TRACKBATCH_REAL_BILL)
 - ยังไม่ได้ขึ้นเว็บจริง
 
+## 62. ขึ้นเว็บจริงพร้อมเซิร์ฟเวอร์ (2026-12-21 11:14)
+
+- `../api-trackbatch/deploy/deploy.sh` build แอปนี้ใหม่ (`✓ Built build/web`) พร้อมข้อ 61 แล้วส่งขึ้นพร้อมเซิร์ฟเวอร์ (ข้อ 61 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- ตรวจหลังขึ้น: `/track/` ตอบ 200 และ `/track/main.dart.js` มี `freeRechecks`
+- ยังไม่ได้ commit
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
