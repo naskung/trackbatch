@@ -788,6 +788,15 @@ $ curl https://track-batch.com/track/
 - `e2e/run.mjs`: build เซิร์ฟเวอร์ด้วยเวอร์ชันทดสอบและตรวจ footer ทั้งหน้าเว็บและแอป ตั้ง `APP_VERSION` ตอนรันเพื่อเทียบเลขของแอปให้ตรง ไม่ตั้งจะตรวจแค่คำว่า "เวอร์ชัน"
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 264 ข้าม 2, `fvm flutter build web ... --dart-define=APP_VERSION=2026.12.26-0930` ✓ Built build/web, E2E ผ่าน 24/24 (แบ่งรันพร้อมกัน 4 ส่วนด้วยสำเนาชั่วคราวของ `run.mjs` ใช้เวลาราว 2 นาที ลบสำเนาแล้ว ข้อ real bill ข้าม)
 - ดูภาพ footer ของหน้าเว็บและแอปที่ 1280 และ 390 px แล้ว
+- ขึ้นเว็บจริง 2026-12-26 00:31 เวอร์ชัน `2026.12.26-0031`
+
+## 69. ข้อความเมื่อยังไม่ได้ข้อมูล และตัวทดสอบหาขนส่งอัตโนมัติ (2026-12-26)
+
+- คู่กับข้อ 72 ของ `../api-trackbatch/docs/WORK_LOG.md`: ผลว่างจาก 17TRACK ไม่ได้แปลว่าขนส่งไม่มีข้อมูล
+- `lib/l10n/app_{th,en,zh}.arb`: `waitingDetailLong`, `errorProviderPending`, `carrierChoiceNoData` บอกว่าระบบยังไม่ได้ข้อมูล ไม่หักเครดิต และให้กด "เปิดเว็บขนส่ง"
+- `e2e/mock_providers.mjs`: `/getquota`; `e2e/run.mjs`: ตรวจช่องโควตา 17TRACK ในหน้าภาพรวม
+- ปัญหา: ข้อ "rows without a carrier..." ไม่ผ่านบางครั้ง (1 ใน 24 ข้อ แล้ว 1 ใน 4 และ 2 ใน 8 เมื่อรันซ้ำพร้อมกัน) แอปถูกต้อง แต่แถวอยู่นอกจอและตัวทดสอบไม่เลื่อนหา แก้เป็น `findText` แล้วรันซ้ำผ่าน 8/8
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 264 ข้าม 2, `fvm flutter build web ...` ✓ Built build/web, E2E ผ่าน 24/24 (แบ่ง 5 ส่วนพร้อมกัน 129 วินาที ข้อ real bill ข้าม)
 - ยังไม่ได้ commit และยังไม่ขึ้นเว็บจริง
 
 ## ผลการทดสอบล่าสุด (2026-12-20)

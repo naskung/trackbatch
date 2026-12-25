@@ -749,7 +749,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get waitingDetailLong =>
-      '快递公司尚未返回该单号的数据。系统每半分钟自动重新查询，最长 10 分钟，请保持页面打开。';
+      '系统尚未取得该单号的数据，每半分钟自动重新查询，最长 10 分钟。请保持页面打开，或点击“打开快递官网”查看当前状态。';
 
   @override
   String get statusCheckFailed => '查询失败';
@@ -785,7 +785,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorProviderRateLimited => '服务商限制频率，请重试';
 
   @override
-  String get errorProviderPending => '快递公司尚未返回数据，请稍后再试';
+  String get errorProviderPending => '尚未取得该单号的数据，未扣点数。可点击“打开快递官网”查看当前状态';
 
   @override
   String get errorTimeout => '请求超时';
@@ -1031,7 +1031,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String carrierChoiceNoData(String carrier) {
-    return '$carrier尚未返回该单号的数据。如属于其他快递，请在此重新选择。';
+    return '尚未从$carrier取得该单号的数据。如属于其他快递，请在此重新选择。';
   }
 
   @override

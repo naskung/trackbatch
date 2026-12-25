@@ -764,7 +764,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get waitingDetailLong =>
-      'ขนส่งยังไม่ส่งข้อมูลของเลขนี้มา ระบบถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ได้เลย';
+      'ระบบยังไม่ได้ข้อมูลของเลขนี้ จะถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ หรือกด “เปิดเว็บขนส่ง” เพื่อดูสถานะตอนนี้ได้เลย';
 
   @override
   String get statusCheckFailed => 'เช็กไม่สำเร็จ';
@@ -802,7 +802,8 @@ class AppLocalizationsTh extends AppLocalizations {
       'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง';
 
   @override
-  String get errorProviderPending => 'ขนส่งยังไม่ส่งข้อมูลมา ลองใหม่ภายหลัง';
+  String get errorProviderPending =>
+      'ระบบยังไม่ได้ข้อมูลเลขนี้ ไม่หักเครดิต กด “เปิดเว็บขนส่ง” เพื่อดูสถานะตอนนี้';
 
   @override
   String get errorTimeout => 'หมดเวลารอผล';
@@ -1056,7 +1057,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String carrierChoiceNoData(String carrier) {
-    return '$carrier ยังไม่ส่งข้อมูลเลขนี้มา ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย';
+    return 'ระบบยังไม่ได้ข้อมูลเลขนี้จาก $carrier ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย';
   }
 
   @override

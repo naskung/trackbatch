@@ -1231,7 +1231,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingDetailLong.
   ///
   /// In th, this message translates to:
-  /// **'ขนส่งยังไม่ส่งข้อมูลของเลขนี้มา ระบบถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ได้เลย'**
+  /// **'ระบบยังไม่ได้ข้อมูลของเลขนี้ จะถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ หรือกด “เปิดเว็บขนส่ง” เพื่อดูสถานะตอนนี้ได้เลย'**
   String get waitingDetailLong;
 
   /// No description provided for @statusCheckFailed.
@@ -1303,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorProviderPending.
   ///
   /// In th, this message translates to:
-  /// **'ขนส่งยังไม่ส่งข้อมูลมา ลองใหม่ภายหลัง'**
+  /// **'ระบบยังไม่ได้ข้อมูลเลขนี้ ไม่หักเครดิต กด “เปิดเว็บขนส่ง” เพื่อดูสถานะตอนนี้'**
   String get errorProviderPending;
 
   /// No description provided for @errorTimeout.
@@ -1729,7 +1729,7 @@ abstract class AppLocalizations {
   /// No description provided for @carrierChoiceNoData.
   ///
   /// In th, this message translates to:
-  /// **'{carrier} ยังไม่ส่งข้อมูลเลขนี้มา ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย'**
+  /// **'ระบบยังไม่ได้ข้อมูลเลขนี้จาก {carrier} ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย'**
   String carrierChoiceNoData(String carrier);
 
   /// Shown instead of the carrier grid when no carrier accepts the number.

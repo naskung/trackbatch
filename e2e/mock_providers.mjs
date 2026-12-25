@@ -165,6 +165,9 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
       }
       return send(response, 200, { response: { items }, message: "successful", status: true });
     }
+    if (url.pathname === "/track/v2.4/getquota") {
+      return send(response, 200, { code: 0, data: { quota_total: 200, quota_used: registered.size, quota_remain: 200 - registered.size, today_used: registered.size } });
+    }
     if (url.pathname === "/track/v2.4/register") {
       const refs = body ?? [];
       for (const ref of refs) {

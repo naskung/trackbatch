@@ -780,7 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingDetailLong =>
-      'The carrier has not sent data for this number yet. We ask again every half minute for up to 10 minutes. Keep this page open.';
+      'We do not have data for this number yet. We ask again every half minute for up to 10 minutes. Keep this page open, or use “Open carrier website” to see the status now.';
 
   @override
   String get statusCheckFailed => 'Check failed';
@@ -820,7 +820,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorProviderPending =>
-      'The carrier has not sent data yet, try again later';
+      'No data for this number yet and no credits used. Use “Open carrier website” to see the status now';
 
   @override
   String get errorTimeout => 'Timed out';
@@ -1075,7 +1075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String carrierChoiceNoData(String carrier) {
-    return '$carrier has not sent data for this number yet. If it belongs to another carrier, pick it here.';
+    return 'We have no data for this number from $carrier yet. If it belongs to another carrier, pick it here.';
   }
 
   @override

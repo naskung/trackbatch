@@ -518,7 +518,7 @@ try {
     assert(mock.calls.seventeenRefs.length === before, "check all must not send private carriers to the paid service");
     await click(page, format(th.checkMeteredButton, { count: 2 }));
     await waitForText(page, format(th.checkFinished, { done: 2, total: 2 }));
-    await waitForText(page, th.errorCarrierNotDetected);
+    await findText(page, th.errorCarrierNotDetected);
     const refs = mock.calls.seventeenRefs.slice(before);
     assert(refs.length > 0 && refs.every((ref) => ref.carrier === undefined), `auto-detect refs ${JSON.stringify(refs)}`);
     assert(!refs.some((ref) => ref.number === "EF000000005TH"), "Thailand Post numbers should not go to 17TRACK");
@@ -529,6 +529,7 @@ try {
         return null;
       };
     });
+    await findText(page, "TH10010SYN0010");
     await click(page, "TH10010SYN0010");
     await waitForText(page, th.detailTimeline);
     await waitForText(page, th.carrierFlash);
@@ -896,6 +897,8 @@ try {
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
       assert(admin.url().endsWith("/trackbatch-admin/"), `owner sign-in failed: ${admin.url()}`);
       assert(await admin.$("[data-server-tile]"), "owner dashboard should show the server tile");
+      const realQuota = await admin.$eval("[data-provider-quota]", (node) => ({ left: Number(node.dataset.providerQuota), text: node.textContent.replace(/\s+/g, " ") }));
+      assert(realQuota.left > 0 && realQuota.text.includes(format(siteTh["admin.dash.provider_quota_used"], { used: String(200 - realQuota.left), total: "200" })), `the dashboard should show the real 17TRACK balance: ${JSON.stringify(realQuota)}`);
 
       for (const viewport of [viewports.desktop, viewports.mobile]) {
         await admin.setViewport(viewport);
