@@ -14,6 +14,8 @@ const webDir = path.join(root, "build/web");
 const out = path.join(here, "output");
 const fixtures = path.join(root, "test/fixtures");
 const realBill = process.env.TRACKBATCH_REAL_BILL || "";
+const siteVersion = "2026.01.02-0304";
+const builtAppVersion = process.env.APP_VERSION || "";
 const chrome =
   process.env.CHROME_PATH ||
   (process.platform === "win32"
@@ -396,7 +398,7 @@ const kexKey = 101405;
 
 await mkdir(out, { recursive: true });
 assert(existsSync(path.join(webDir, "index.html")), "build/web is missing: run flutter build web first");
-execFileSync("go", ["build", "-o", path.join(out, process.platform === "win32" ? "server.exe" : "server"), "./cmd/server"], { cwd: apiDir, stdio: "inherit" });
+execFileSync("go", ["build", "-ldflags", `-X main.version=${siteVersion}`, "-o", path.join(out, process.platform === "win32" ? "server.exe" : "server"), "./cmd/server"], { cwd: apiDir, stdio: "inherit" });
 const adminBinary = path.join(out, process.platform === "win32" ? "admin.exe" : "admin");
 execFileSync("go", ["build", "-o", adminBinary, "./cmd/admin"], { cwd: apiDir, stdio: "inherit" });
 const siteTh = JSON.parse(await readFile(path.join(apiDir, "internal/web/locales/th.json"), "utf8"));
@@ -1196,6 +1198,7 @@ try {
       await home.goto(`${members.base}/`, { waitUntil: "networkidle0" });
       const footer = await home.$eval("footer", (node) => node.textContent.replace(/\s+/g, " "));
       assert(footer.includes("090-9966818") && footer.includes("09.00–17.00"), `footer support line: ${footer}`);
+      assert(footer.includes(format(siteTh["footer.version"], { version: siteVersion })), `footer version line: ${footer}`);
       assert(await home.$(".ad-zone-right .sponsor-empty"), "empty sponsor space should invite advertisers");
       await home.click("[data-chat-launcher]");
       await home.waitForSelector("[data-chat-panel]:not([hidden])");
@@ -1687,6 +1690,7 @@ try {
       }
       await findText(page, th.footerSupport);
       await findText(page, "090-9966818");
+      await findText(page, format(th.footerVersion, { version: builtAppVersion }));
       await findText(page, th.footerCookies);
       await findText(page, "E2E sponsor");
       assert(requests.some((request) => /^\/media\/sponsor\/\d+$/.test(new URL(request.url).pathname)), "the app should load the sponsor image from our server");

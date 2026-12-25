@@ -135,6 +135,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String footerVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
   String get footerCookies => 'Cookie settings';
 
   @override

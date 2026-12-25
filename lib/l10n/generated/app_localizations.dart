@@ -292,6 +292,12 @@ abstract class AppLocalizations {
   /// **'ผู้เข้าชมทั้งหมด {count} คน'**
   String footerVisitors(int count);
 
+  /// Small version line in the footer, same wording as footer.version on the site pages.
+  ///
+  /// In th, this message translates to:
+  /// **'เวอร์ชัน {version}'**
+  String footerVersion(String version);
+
   /// No description provided for @footerCookies.
   ///
   /// In th, this message translates to:

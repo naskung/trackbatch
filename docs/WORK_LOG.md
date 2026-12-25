@@ -778,6 +778,16 @@ $ curl https://track-batch.com/track/
 - ปัญหาระหว่างทำ (เกิดจากตัวทดสอบ ไม่ใช่แอป):
   - สลับ viewport ที่เปลี่ยน `isMobile` ทำให้หน้าโหลดใหม่และบิลหาย ข้อใหม่จึงใช้ viewport เดสก์ท็อปที่ย่อเหลือ 390 px
   - ถ้ารันคาบเที่ยงคืน ยอด `usedToday` เริ่มนับใหม่และข้อนี้อาจไม่ผ่าน ให้รันใหม่
+- ขึ้นเว็บจริง 2026-12-26 00:14 ด้วย `deploy/deploy.sh` ของ api-trackbatch (`✓ Built build/web`) ผลตรวจอยู่ในข้อ 69 ของ `../api-trackbatch/docs/WORK_LOG.md`
+- ยังไม่ได้ commit
+
+## 68. เลขเวอร์ชันตัวเล็กท้ายหน้า /track/ (2026-12-26)
+
+- คู่กับข้อ 70 ของ `../api-trackbatch/docs/WORK_LOG.md`
+- `lib/core/app_version.dart` (`APP_VERSION` จาก `--dart-define` ค่าเริ่มต้น `dev`), `site_footer.dart` (12 px), `footerVersion` ใน ARB ทั้งสามไฟล์, `test/widgets/site_chrome_test.dart`
+- `e2e/run.mjs`: build เซิร์ฟเวอร์ด้วยเวอร์ชันทดสอบและตรวจ footer ทั้งหน้าเว็บและแอป ตั้ง `APP_VERSION` ตอนรันเพื่อเทียบเลขของแอปให้ตรง ไม่ตั้งจะตรวจแค่คำว่า "เวอร์ชัน"
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 264 ข้าม 2, `fvm flutter build web ... --dart-define=APP_VERSION=2026.12.26-0930` ✓ Built build/web, E2E ผ่าน 24/24 (แบ่งรันพร้อมกัน 4 ส่วนด้วยสำเนาชั่วคราวของ `run.mjs` ใช้เวลาราว 2 นาที ลบสำเนาแล้ว ข้อ real bill ข้าม)
+- ดูภาพ footer ของหน้าเว็บและแอปที่ 1280 และ 390 px แล้ว
 - ยังไม่ได้ commit และยังไม่ขึ้นเว็บจริง
 
 ## ผลการทดสอบล่าสุด (2026-12-20)

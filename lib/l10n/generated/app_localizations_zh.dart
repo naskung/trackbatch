@@ -132,6 +132,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String footerVersion(String version) {
+    return '版本 $version';
+  }
+
+  @override
   String get footerCookies => 'Cookie 设置';
 
   @override

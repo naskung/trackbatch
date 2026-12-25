@@ -135,6 +135,11 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String footerVersion(String version) {
+    return 'เวอร์ชัน $version';
+  }
+
+  @override
   String get footerCookies => 'ตั้งค่าคุกกี้';
 
   @override

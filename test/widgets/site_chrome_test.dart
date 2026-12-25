@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:trackbatch/core/app_version.dart';
 import 'package:trackbatch/core/browser/browser_services.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/widgets/typed_number_bar.dart';
@@ -252,6 +253,10 @@ void main() {
 
     await reveal(tester, find.text(l10n.footerOnline(3)));
     expect(find.text(l10n.footerVisitors(120)), findsOneWidget);
+    final version = tester.widget<Text>(
+      within(SiteFooter, find.text(l10n.footerVersion(appVersion))),
+    );
+    expect(version.style?.fontSize, 12);
     expect(
       find.text(
         ' · ${l10n.footerSupportHours('09:00-18:00', l10n.supportDaysMonSat)}',

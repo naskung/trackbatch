@@ -32,6 +32,7 @@
   "supportDaysEveryday": "每天",
   "footerOnline": "当前在线 {count} 人",
   "footerVisitors": "累计访客 {count} 人",
+  "footerVersion": "版本 {version}",
   "footerCookies": "Cookie 设置",
   "consentLabel": "Cookie 同意",
   "consentBody": "本站使用 Cookie 和浏览器存储来记住你选择的语言。如果拒绝，网站仍可正常使用，只是语言设置在关闭浏览器后就会失效。",

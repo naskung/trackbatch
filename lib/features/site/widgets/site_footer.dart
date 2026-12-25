@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:trackbatch/core/app_version.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/presence/data/presence_reporter.dart';
@@ -22,6 +23,7 @@ class SiteFooter extends StatelessWidget {
     this.support,
     this.stats,
     this.paidOnly = false,
+    this.version = appVersion,
   });
 
   final ValueChanged<SitePage> onOpenPage;
@@ -29,6 +31,7 @@ class SiteFooter extends StatelessWidget {
   final SupportInfo? support;
   final ValueListenable<PresenceStats?>? stats;
   final bool paidOnly;
+  final String version;
 
   static const _text = TextStyle(
     fontSize: 16,
@@ -116,6 +119,11 @@ class SiteFooter extends StatelessWidget {
                                   ),
                                 ),
                   ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.footerVersion(version),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
             Wrap(

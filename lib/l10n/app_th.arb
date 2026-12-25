@@ -137,6 +137,15 @@
       }
     }
   },
+  "footerVersion": "เวอร์ชัน {version}",
+  "@footerVersion": {
+    "description": "Small version line in the footer, same wording as footer.version on the site pages.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "footerCookies": "ตั้งค่าคุกกี้",
   "consentLabel": "การยินยอมใช้คุกกี้",
   "consentBody": "เว็บนี้ใช้คุกกี้และพื้นที่จัดเก็บในเบราว์เซอร์เพื่อจำภาษาที่คุณเลือก ถ้าไม่ยอมรับ ยังใช้งานเว็บได้ทุกอย่าง แต่เว็บจะจำภาษาไว้แค่จนกว่าจะปิดเบราว์เซอร์",
