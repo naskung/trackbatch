@@ -471,6 +471,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String waitingNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count numbers are still waiting for the carrier. They update by themselves, so keep this page open.',
+      one:
+          '1 number is still waiting for the carrier. It updates by itself, so keep this page open.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nothingToCheck =>
       'Nothing is ready to check. Fix the items that need review first.';
 
@@ -751,6 +764,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusChecking => 'Checking';
 
   @override
+  String get statusWaiting => 'Waiting for data';
+
+  @override
+  String get statusNoDataYet => 'No data yet';
+
+  @override
+  String get waitingDetail =>
+      'This row updates by itself, no need to click again';
+
+  @override
+  String get waitingDetailLong =>
+      'The carrier has not sent data for this number yet. We ask again every half minute for up to 10 minutes. Keep this page open.';
+
+  @override
   String get statusCheckFailed => 'Check failed';
 
   @override
@@ -788,7 +815,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorProviderPending =>
-      'The provider is still fetching data, retry soon';
+      'The carrier has not sent data yet, try again later';
 
   @override
   String get errorTimeout => 'Timed out';
@@ -1039,6 +1066,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String carrierChoiceNotFound(String carrier) {
     return '$carrier couldn\'t find this number. If it belongs to another carrier, pick it here.';
+  }
+
+  @override
+  String carrierChoiceNoData(String carrier) {
+    return '$carrier has not sent data for this number yet. If it belongs to another carrier, pick it here.';
   }
 
   @override

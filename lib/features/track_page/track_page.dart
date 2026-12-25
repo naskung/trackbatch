@@ -69,6 +69,7 @@ class TrackPage extends StatefulWidget {
 class _TrackPageState extends State<TrackPage> {
   StreamSubscription<Object?>? _drops;
   StreamSubscription<ServiceInfoState>? _serviceInfo;
+  StreamSubscription<BillImportState>? _entries;
   AppLifecycleListener? _lifecycle;
   final _scroll = ScrollController();
   ConsentChoice? _consent;
@@ -84,6 +85,13 @@ class _TrackPageState extends State<TrackPage> {
       (files) => bloc.add(BillFilesAdded(files)),
     );
     final tracking = context.read<TrackingCheckBloc>();
+    _entries = bloc.stream.listen(
+      (state) => tracking.add(
+        TrackingKeysKept(
+          state.entries.map((entry) => entry.trackingKey).nonNulls.toSet(),
+        ),
+      ),
+    );
     final service = context.read<ServiceInfoCubit>();
     final chat = context.read<ChatCubit>();
     _consent = _services.sitePreferences.consent();
@@ -114,6 +122,7 @@ class _TrackPageState extends State<TrackPage> {
   void dispose() {
     _drops?.cancel();
     _serviceInfo?.cancel();
+    _entries?.cancel();
     _lifecycle?.dispose();
     _scroll.dispose();
     super.dispose();
@@ -821,6 +830,7 @@ class _TrackBody extends StatelessWidget {
               checkCount: checkableCount,
               meteredCount: meteredKeys.length,
               retryCount: retryKeys.length,
+              waitingCount: tracking.waitingKeys.length,
               trackingEnabled: configured,
               progress: tracking.progress,
               blocking: tracking.blocking,

@@ -790,6 +790,12 @@ abstract class AppLocalizations {
   /// **'เช็กแล้ว {done}/{total}'**
   String checkFinished(int done, int total);
 
+  /// No description provided for @waitingNotice.
+  ///
+  /// In th, this message translates to:
+  /// **'{count, plural, other{อีก {count} เลขกำลังรอข้อมูลจากขนส่ง ระบบจะอัปเดตให้เอง ไม่ต้องกดซ้ำ เปิดหน้านี้ค้างไว้ได้เลย}}'**
+  String waitingNotice(int count);
+
   /// No description provided for @nothingToCheck.
   ///
   /// In th, this message translates to:
@@ -1198,6 +1204,30 @@ abstract class AppLocalizations {
   /// **'กำลังเช็ก'**
   String get statusChecking;
 
+  /// No description provided for @statusWaiting.
+  ///
+  /// In th, this message translates to:
+  /// **'กำลังรอข้อมูล'**
+  String get statusWaiting;
+
+  /// No description provided for @statusNoDataYet.
+  ///
+  /// In th, this message translates to:
+  /// **'ยังไม่มีข้อมูล'**
+  String get statusNoDataYet;
+
+  /// No description provided for @waitingDetail.
+  ///
+  /// In th, this message translates to:
+  /// **'ระบบจะอัปเดตแถวนี้ให้เอง ไม่ต้องกดซ้ำ'**
+  String get waitingDetail;
+
+  /// No description provided for @waitingDetailLong.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งยังไม่ส่งข้อมูลของเลขนี้มา ระบบถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ได้เลย'**
+  String get waitingDetailLong;
+
   /// No description provided for @statusCheckFailed.
   ///
   /// In th, this message translates to:
@@ -1267,7 +1297,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorProviderPending.
   ///
   /// In th, this message translates to:
-  /// **'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง'**
+  /// **'ขนส่งยังไม่ส่งข้อมูลมา ลองใหม่ภายหลัง'**
   String get errorProviderPending;
 
   /// No description provided for @errorTimeout.
@@ -1689,6 +1719,12 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'{carrier} ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย'**
   String carrierChoiceNotFound(String carrier);
+
+  /// No description provided for @carrierChoiceNoData.
+  ///
+  /// In th, this message translates to:
+  /// **'{carrier} ยังไม่ส่งข้อมูลเลขนี้มา ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย'**
+  String carrierChoiceNoData(String carrier);
 
   /// Shown instead of the carrier grid when no carrier accepts the number.
   ///

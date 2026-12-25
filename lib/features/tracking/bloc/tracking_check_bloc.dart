@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
@@ -16,10 +17,14 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
   TrackingCheckBloc({
     required TrackingRepository repository,
     Future<void> Function(Duration)? pause,
+    this.waitInterval = const Duration(seconds: 30),
+    this.waitRounds = 20,
   }) : _repository = repository,
        _pause = pause ?? Future<void>.delayed,
        super(const TrackingCheckState()) {
     on<TrackingCheckRequested>(_onCheck, transformer: droppable());
+    on<TrackingWaitingPolled>(_onWaitingPolled, transformer: droppable());
+    on<TrackingKeysKept>(_onKeysKept);
     on<TrackingResultsCleared>(_onCleared);
     on<TrackingQuotaRefreshed>(
       (event, emit) => emit(state.copyWith(quota: event.quota)),
@@ -32,7 +37,19 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
 
   final TrackingRepository _repository;
   final Future<void> Function(Duration) _pause;
+  final Duration waitInterval;
+  final int waitRounds;
+  final _rounds = <TrackingKey, int>{};
+  Set<TrackingKey>? _kept;
+  Timer? _waitTimer;
+  var _waitBatchSize = maxBatchSize;
   var _generation = 0;
+
+  @override
+  Future<void> close() {
+    _waitTimer?.cancel();
+    return super.close();
+  }
 
   Future<void> _onCheck(
     TrackingCheckRequested event,
@@ -44,8 +61,10 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     }
     final generation = _generation;
     final batchSize = math.max(1, math.min(event.batchSize, maxBatchSize));
+    _waitBatchSize = batchSize;
     final checking = {...state.records};
     for (final key in keys) {
+      _rounds[key] = 0;
       checking[key] = TrackingRecord(
         phase: TrackingPhase.checking,
         result: checking[key]?.result,
@@ -67,7 +86,7 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
         start,
         math.min(start + batchSize, keys.length),
       );
-      final records = {...state.records};
+      var records = {...state.records};
       if (blocking != null) {
         _markFailed(records, batch, _codeFor(blocking));
       } else {
@@ -76,13 +95,10 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
           if (generation != _generation) {
             return;
           }
-          final byKey = {
-            for (final result in response.results)
-              TrackingKey(result.carrier, result.trackingNumber): result,
-          };
+          records = {...state.records};
+          final byKey = _byKey(response);
           for (final key in batch) {
-            final result = byKey[key];
-            records[key] = _recordFor(result, records[key]?.result);
+            records[key] = _recordFor(key, byKey[key], records[key]?.result);
           }
           final refused = _refusalOf(response.results);
           if (refused != null) {
@@ -98,12 +114,8 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
           if (generation != _generation) {
             return;
           }
-          blocking = switch (error.failure) {
-            TrackingApiFailure.rateLimited => BlockingIssue.rateLimited,
-            TrackingApiFailure.network => BlockingIssue.network,
-            TrackingApiFailure.server ||
-            TrackingApiFailure.badRequest => BlockingIssue.serviceUnavailable,
-          };
+          blocking = _issueOf(error);
+          records = {...state.records};
           _markFailed(records, batch, _codeFor(blocking));
         }
       }
@@ -125,7 +137,117 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
         blocking: () => blocking ?? ranOut,
       ),
     );
+    _planNextRound();
   }
+
+  void _planNextRound() {
+    if (isClosed || _waitTimer != null || state.waitingKeys.isEmpty) {
+      return;
+    }
+    _waitTimer = Timer(waitInterval, () {
+      _waitTimer = null;
+      add(const TrackingWaitingPolled());
+    });
+  }
+
+  Future<void> _onWaitingPolled(
+    TrackingWaitingPolled event,
+    Emitter<TrackingCheckState> emit,
+  ) async {
+    if (!state.isRunning) {
+      await _askAgain(emit);
+    }
+    _planNextRound();
+  }
+
+  Future<void> _askAgain(Emitter<TrackingCheckState> emit) async {
+    _dropRemoved(emit);
+    final generation = _generation;
+    bool waits(TrackingKey key) =>
+        state.records[key]?.phase == TrackingPhase.waiting;
+    final keys = state.waitingKeys;
+    for (final key in keys) {
+      _rounds.update(key, (rounds) => rounds + 1, ifAbsent: () => 1);
+    }
+    for (var start = 0; start < keys.length; start += _waitBatchSize) {
+      final batch =
+          keys
+              .sublist(start, math.min(start + _waitBatchSize, keys.length))
+              .where(waits)
+              .toList();
+      if (batch.isEmpty) {
+        continue;
+      }
+      TrackingBatchResponse? response;
+      String? failure;
+      try {
+        response = await _send(batch, generation);
+      } on TrackingApiException catch (error) {
+        failure = _codeFor(_issueOf(error));
+      }
+      if (generation != _generation) {
+        return;
+      }
+      final records = {...state.records};
+      final byKey = response == null ? null : _byKey(response);
+      for (final key in batch.where(waits)) {
+        final record = records[key]!;
+        if (byKey != null) {
+          records[key] = _recordFor(key, byKey[key], record.result);
+        } else if ((_rounds[key] ?? 0) >= waitRounds) {
+          records[key] = _failed(key, failure!, record.result);
+        }
+      }
+      final refused = response == null ? null : _refusalOf(response.results);
+      emit(
+        state.copyWith(
+          records: records,
+          quota: response?.quota,
+          blocking: refused == null ? null : () => refused,
+        ),
+      );
+    }
+  }
+
+  void _onKeysKept(TrackingKeysKept event, Emitter<TrackingCheckState> emit) {
+    _kept = event.keys;
+    _dropRemoved(emit);
+  }
+
+  void _dropRemoved(Emitter<TrackingCheckState> emit) {
+    final kept = _kept;
+    if (kept == null) {
+      return;
+    }
+    final gone = {
+      for (final key in state.waitingKeys)
+        if (!kept.contains(key)) key,
+    };
+    if (gone.isEmpty) {
+      return;
+    }
+    gone.forEach(_rounds.remove);
+    emit(
+      state.copyWith(
+        records: {
+          for (final MapEntry(:key, :value) in state.records.entries)
+            if (!gone.contains(key)) key: value,
+        },
+      ),
+    );
+  }
+
+  Map<TrackingKey, TrackingResult> _byKey(TrackingBatchResponse response) => {
+    for (final result in response.results)
+      TrackingKey(result.carrier, result.trackingNumber): result,
+  };
+
+  BlockingIssue _issueOf(TrackingApiException error) => switch (error.failure) {
+    TrackingApiFailure.rateLimited => BlockingIssue.rateLimited,
+    TrackingApiFailure.network => BlockingIssue.network,
+    TrackingApiFailure.server ||
+    TrackingApiFailure.badRequest => BlockingIssue.serviceUnavailable,
+  };
 
   Future<TrackingBatchResponse> _send(
     List<TrackingKey> batch,
@@ -150,21 +272,39 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     }
   }
 
-  TrackingRecord _recordFor(TrackingResult? result, TrackingResult? previous) {
+  TrackingRecord _recordFor(
+    TrackingKey key,
+    TrackingResult? result,
+    TrackingResult? previous,
+  ) {
     if (result == null) {
-      return TrackingRecord(
-        phase: TrackingPhase.failed,
-        result: previous,
-        errorCode: TrackingErrorCode.providerUnavailable,
-      );
+      return _failed(key, TrackingErrorCode.providerUnavailable, previous);
     }
     if (result.ok) {
+      _rounds.remove(key);
       return TrackingRecord(phase: TrackingPhase.done, result: result);
     }
+    if (result.errorCode == TrackingErrorCode.providerPending &&
+        (_rounds[key] ?? 0) < waitRounds) {
+      return TrackingRecord(phase: TrackingPhase.waiting, result: previous);
+    }
+    return _failed(
+      key,
+      result.errorCode ?? TrackingErrorCode.unknown,
+      previous,
+    );
+  }
+
+  TrackingRecord _failed(
+    TrackingKey key,
+    String code,
+    TrackingResult? previous,
+  ) {
+    _rounds.remove(key);
     return TrackingRecord(
       phase: TrackingPhase.failed,
       result: previous,
-      errorCode: result.errorCode ?? TrackingErrorCode.unknown,
+      errorCode: code,
     );
   }
 
@@ -174,11 +314,7 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     String code,
   ) {
     for (final key in keys) {
-      records[key] = TrackingRecord(
-        phase: TrackingPhase.failed,
-        result: records[key]?.result,
-        errorCode: code,
-      );
+      records[key] = _failed(key, code, records[key]?.result);
     }
   }
 
@@ -206,6 +342,9 @@ class TrackingCheckBloc extends Bloc<TrackingCheckEvent, TrackingCheckState> {
     Emitter<TrackingCheckState> emit,
   ) {
     _generation++;
+    _waitTimer?.cancel();
+    _waitTimer = null;
+    _rounds.clear();
     emit(TrackingCheckState(quota: state.quota));
   }
 }

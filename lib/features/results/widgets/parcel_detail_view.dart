@@ -328,6 +328,7 @@ class _StatusCard extends StatelessWidget {
     ].join(' · ');
     final note = switch (row.phase) {
       RowPhase.failed => l10n.trackingError(row.record?.errorCode),
+      RowPhase.waiting => l10n.waitingDetailLong,
       RowPhase.notChecked => switch (checkOption) {
         CheckOption.checkAll => l10n.detailNotCheckedYet,
         CheckOption.inSite => l10n.detailNotCheckedMetered,

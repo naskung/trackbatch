@@ -24,6 +24,19 @@ class TrackingCheckRequested extends TrackingCheckEvent {
   List<Object?> get props => [keys, batchSize, stopOnQuota];
 }
 
+class TrackingWaitingPolled extends TrackingCheckEvent {
+  const TrackingWaitingPolled();
+}
+
+class TrackingKeysKept extends TrackingCheckEvent {
+  const TrackingKeysKept(this.keys);
+
+  final Set<TrackingKey> keys;
+
+  @override
+  List<Object?> get props => [keys];
+}
+
 class TrackingResultsCleared extends TrackingCheckEvent {
   const TrackingResultsCleared();
 }

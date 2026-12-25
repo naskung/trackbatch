@@ -458,6 +458,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String waitingNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还有 $count 个单号在等待快递公司的数据，系统会自动更新，请保持页面打开，无需再次点击。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nothingToCheck => '没有可查询的项目，请先修改需核对的项目。';
 
   @override
@@ -724,6 +734,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusChecking => '查询中';
 
   @override
+  String get statusWaiting => '等待数据';
+
+  @override
+  String get statusNoDataYet => '暂无数据';
+
+  @override
+  String get waitingDetail => '此行会自动更新，无需再次点击';
+
+  @override
+  String get waitingDetailLong =>
+      '快递公司尚未返回该单号的数据。系统每半分钟自动重新查询，最长 10 分钟，请保持页面打开。';
+
+  @override
   String get statusCheckFailed => '查询失败';
 
   @override
@@ -757,7 +780,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorProviderRateLimited => '服务商限制频率，请重试';
 
   @override
-  String get errorProviderPending => '服务商正在获取数据，请稍后重试';
+  String get errorProviderPending => '快递公司尚未返回数据，请稍后再试';
 
   @override
   String get errorTimeout => '请求超时';
@@ -999,6 +1022,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String carrierChoiceNotFound(String carrier) {
     return '$carrier未找到该单号。如属于其他快递，请在此重新选择。';
+  }
+
+  @override
+  String carrierChoiceNoData(String carrier) {
+    return '$carrier尚未返回该单号的数据。如属于其他快递，请在此重新选择。';
   }
 
   @override

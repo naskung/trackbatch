@@ -541,6 +541,62 @@ try {
     await page.close();
   });
 
+  await scenario("numbers without data yet keep loading and update by themselves", async () => {
+    const slowMock = await startMockProviders();
+    const slow = await startServer("waiting", {
+      ...providerEnv,
+      SEVENTEENTRACK_BASE_URL: `http://127.0.0.1:${slowMock.port}/track/v2.4`,
+    });
+    try {
+      slowMock.waiting.set("TH10001SYN0001", "Failure");
+      slowMock.waiting.set("TH10002SYN0002", "Success");
+      const { page, requests, errors } = await openTrack(browser, slow.base);
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      await findText(page, "TH10001SYN0001");
+      const button = (await semanticsText(page)).match(new RegExp(format(th.checkMeteredButton, { count: 999 }).replace(/[()]/g, "\\$&").replace("999", "(\\d+)")));
+      assert(button, "the bill should offer an in-site check");
+      const count = Number(button[1]);
+      await click(page, format(th.checkMeteredButton, { count }));
+      await waitForText(page, format(th.waitingNotice, { count: 2 }));
+      await waitForText(page, format(th.checkFinished, { done: count, total: count }));
+      const quota = async () => (await (await fetch(`${slow.base}/api/meta`)).json()).quota.metered.usedToday;
+      const used = await quota();
+      await findText(page, "TH10001SYN0001");
+      await waitForText(page, th.statusWaiting);
+      await scroll(page, 500);
+      assert(!(await semanticsText(page)).includes(th.statusNotFound), "a number without data yet must not be called not found");
+      await page.screenshot({ path: path.join(out, "waiting-desktop.png") });
+
+      const checks = () => requests.filter((request) => request.url.endsWith("/api/tracking/check")).length;
+      const before = checks();
+      slowMock.waiting.delete("TH10001SYN0001");
+      await page.waitForResponse((response) => response.url().endsWith("/api/tracking/check"), { timeout: 45000 });
+      await waitForText(page, format(th.waitingNotice, { count: 1 }));
+      assert(checks() === before + 1, `one request per round, got ${checks() - before}`);
+      await page.waitForResponse((response) => response.url().endsWith("/api/tracking/check"), { timeout: 45000 });
+      assert(checks() === before + 2 && slowMock.calls.seventeen.at(-1).join() === "TH10002SYN0002", "the second round should only ask for the number still waiting");
+      assert((await quota()) === used, "asking again must not use the paid quota");
+      await page.setViewport({ ...viewports.desktop, width: viewports.mobile.width, height: viewports.mobile.height });
+      await findText(page, "TH10002SYN0002");
+      await waitForText(page, th.statusWaiting);
+      await scroll(page, 500);
+      await page.screenshot({ path: path.join(out, "waiting-mobile.png") });
+      const batches = slow.log().split("\n").filter((line) => line.includes('msg="tracking batch"') && line.includes("provider=17track carrier=flash"));
+      assert(
+        batches.length === 2 && batches[0].includes("answers=carrier_empty:1,sync_failed:1 again=0") && batches[1].includes("results=1") && batches[1].includes("answers=carrier_empty:1 again=1"),
+        `the log should tell why numbers wait and stay quiet when nothing changed: ${batches.join(" / ")}`,
+      );
+      assertPrivacy(requests, syntheticNumbers);
+      assertAppRequests(requests, slow.base);
+      assert(!slow.log().includes("TH10001SYN0001") && !slow.log().includes("TH10002SYN0002"), "tracking numbers found in server log");
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+      await page.close();
+    } finally {
+      slow.stop();
+      await slowMock.close();
+    }
+  });
+
   await scenario("quota exceeded keeps checked items and explains the limit", async () => {
     const { page } = await openTrack(browser, limited.base, { viewport: "mobile" });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
@@ -1390,6 +1446,111 @@ try {
       await broke.page.screenshot({ path: path.join(out, "credits-required-mobile.png") });
       requests.push(...broke.requests);
       errors.push(...broke.errors);
+
+      const raw = code.replace(/-/g, "");
+      await admin.goto(`${paid.base}/trackbatch-admin/members`, { waitUntil: "networkidle0" });
+      const listed = await admin.$eval(`[data-member="${raw}"]`, (row) => ({
+        received: row.querySelector("[data-col=received]").textContent.trim(),
+        used: row.querySelector("[data-col=used]").textContent.trim(),
+        balance: row.querySelector("[data-col=balance]").textContent.trim(),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        listed.received === "10" && listed.used === "10" && listed.balance === "0" && listed.overflow <= 0,
+        `the member list should show credits received, used and left: ${JSON.stringify(listed)}`,
+      );
+      await admin.screenshot({ path: path.join(out, "backoffice-members.png") });
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click(`[data-member="${raw}"] a`)]);
+      const before = await admin.evaluate(() => ({
+        balance: document.querySelector("[data-stat=balance] strong")?.textContent.trim(),
+        log: document.querySelector("#log")?.textContent.replace(/\s+/g, " "),
+        checks: document.querySelectorAll("[data-kind=check]").length,
+        stuck: document.querySelectorAll("[data-stuck]").length,
+      }));
+      assert(
+        before.balance === "0" && before.checks >= 3 && before.stuck === 0 &&
+          before.log.includes(siteTh["admin.refund.provider_rejected"]) && before.log.includes(format(siteTh["admin.log.free"], { n: String(count) })),
+        `the member log should show the refund and the free re-checks: ${JSON.stringify({ ...before, log: before.log.slice(0, 400) })}`,
+      );
+      await admin.type("#compensate input[name=credits]", "2");
+      await admin.select("#compensate select[name=reason]", "system_error");
+      await admin.type("#compensate input[name=note]", "e2e system error");
+      admin.once("dialog", (dialog) => dialog.accept());
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("#compensate button[type=submit]")]);
+      const returned = await admin.evaluate(() => ({
+        flash: document.querySelector(".flash")?.textContent,
+        balance: document.querySelector("[data-stat=balance] strong")?.textContent.trim(),
+        latest: document.querySelector("[data-event]")?.textContent.replace(/\s+/g, " "),
+      }));
+      assert(
+        returned.flash.includes(siteTh["admin.ok.compensated"]) && returned.balance === "2" &&
+          returned.latest.includes(siteTh["account.source.compensation"]) && returned.latest.includes("e2e system error") && returned.latest.includes("e2e-paid-owner"),
+        `returning credits should log who, why and how many: ${JSON.stringify(returned)}`,
+      );
+      await admin.screenshot({ path: path.join(out, "backoffice-member.png"), fullPage: true });
+      const afterReturn = await account.evaluate(() => fetch("/api/meta").then((response) => response.json()));
+      assert(afterReturn.account.credits === 2, `the member should see the returned credits: ${afterReturn.account.credits}`);
+      await admin.setViewport(viewports.mobile);
+      await admin.reload({ waitUntil: "networkidle0" });
+      const memberOverflow = await admin.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert(memberOverflow <= 0, `the member page should fit a phone: ${memberOverflow}`);
+      await admin.screenshot({ path: path.join(out, "backoffice-member-mobile.png"), fullPage: true });
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${paid.base}/trackbatch-admin/log?show=refunds`, { waitUntil: "networkidle0" });
+      const refunds = await admin.evaluate(() => ({
+        rows: [...document.querySelectorAll("[data-event]")].map((row) => row.dataset.kind),
+        refunded: document.querySelectorAll("[data-refunded]").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      assert(
+        refunds.rows.length >= 1 && refunds.rows.every((kind) => kind === "check") && refunds.refunded === refunds.rows.length && refunds.overflow <= 0,
+        `the refunds filter should list only checks that gave credits back: ${JSON.stringify(refunds)}`,
+      );
+      await admin.goto(`${paid.base}/trackbatch-admin/log`, { waitUntil: "networkidle0" });
+      await admin.screenshot({ path: path.join(out, "backoffice-log.png") });
+
+      const readSystem = () =>
+        admin.evaluate(() => ({
+          text: document.body.textContent.replace(/\s+/g, " "),
+          rows: [...document.querySelectorAll("tr[data-level]")].map((row) => `${row.dataset.level}:${row.dataset.area}`),
+          bars: document.querySelectorAll("[data-chart=system] [data-point]").length,
+          numbers: Number(document.querySelector("[data-total=numbers]")?.textContent.trim().replace(/,/g, "") || 0),
+          requests: Number(document.querySelector("[data-total=requests]")?.textContent.trim().replace(/,/g, "") || 0),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          eventsVisible: [...document.querySelectorAll(".sys-text")].slice(0, 3).every((cell) => {
+            const box = cell.getBoundingClientRect();
+            return box.width > 0 && box.right <= window.innerWidth;
+          }),
+        }));
+      const returnedText = format(siteTh["admin.sys.msg.credits_returned_by_admin"], { admin: "e2e-paid-owner", credits: "2" });
+      await admin.goto(`${paid.base}/trackbatch-admin/system`, { waitUntil: "networkidle0" });
+      let system = await readSystem();
+      for (let attempt = 0; attempt < 15 && !(system.text.includes(returnedText) && system.numbers > 0); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await admin.reload({ waitUntil: "networkidle0" });
+        system = await readSystem();
+      }
+      assert(
+        system.text.includes(siteTh["admin.sys.msg.listening"]) && system.text.includes(returnedText) && system.rows.includes("info:tracking") &&
+          system.bars > 0 && system.numbers > 0 && system.requests > 0 && system.overflow <= 0,
+        `the system log should show the start, each round of checks and staff actions: ${JSON.stringify({ ...system, text: system.text.slice(0, 600) })}`,
+      );
+      assert(![...syntheticNumbers, ...extraNumbers].some((number) => system.text.includes(number)), "tracking numbers found in the system log page");
+      await admin.screenshot({ path: path.join(out, "backoffice-system.png"), fullPage: true });
+      await admin.goto(`${paid.base}/trackbatch-admin/system?show=problems&range=1h`, { waitUntil: "networkidle0" });
+      const problems = await readSystem();
+      assert(
+        problems.rows.every((row) => row.startsWith("warn:") || row.startsWith("error:")) &&
+          (problems.rows.length > 0 || problems.text.includes(siteTh["admin.sys.none"])),
+        `the problems filter should hide plain events: ${JSON.stringify(problems.rows)}`,
+      );
+      await admin.goto(`${paid.base}/trackbatch-admin/system`, { waitUntil: "networkidle0" });
+      await admin.setViewport(viewports.mobile);
+      await admin.reload({ waitUntil: "networkidle0" });
+      const systemMobile = await readSystem();
+      assert(systemMobile.overflow <= 0 && systemMobile.eventsVisible, `the system log should fit a phone with each event readable: ${JSON.stringify({ overflow: systemMobile.overflow, visible: systemMobile.eventsVisible })}`);
+      await admin.screenshot({ path: path.join(out, "backoffice-system-mobile.png"), fullPage: true });
+      await admin.setViewport(viewports.desktop);
 
       const guide = await visitor.newPage();
       await guide.goto(`${paid.base}/guide`, { waitUntil: "networkidle0" });

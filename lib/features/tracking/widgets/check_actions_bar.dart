@@ -12,6 +12,7 @@ class CheckActionsBar extends StatelessWidget {
     required this.checkCount,
     required this.meteredCount,
     required this.retryCount,
+    this.waitingCount = 0,
     required this.trackingEnabled,
     required this.progress,
     required this.blocking,
@@ -33,6 +34,7 @@ class CheckActionsBar extends StatelessWidget {
   final int checkCount;
   final int meteredCount;
   final int retryCount;
+  final int waitingCount;
   final bool trackingEnabled;
   final CheckProgress? progress;
   final BlockingIssue? blocking;
@@ -120,9 +122,32 @@ class CheckActionsBar extends StatelessWidget {
                 ),
               ),
             ],
+            if (waitingCount > 0 && !running) ...[
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 3),
+                    child: SizedBox.square(
+                      dimension: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.waitingNotice(waitingCount),
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (trackingEnabled &&
                 checkCount == 0 &&
                 meteredCount == 0 &&
+                waitingCount == 0 &&
                 !running) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(l10n.nothingToCheck, style: textTheme.bodySmall),

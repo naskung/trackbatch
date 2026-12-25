@@ -61,6 +61,7 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
   const undetectable = (ref) => ref.carrier === undefined && ref.number.includes("0011");
   const rejectedOnce = new Set();
   const registered = new Set();
+  const waiting = new Map();
 
   const flashEvent = (number, delivered) => ({
     time_iso: delivered ? "2026-01-02T10:15:00+07:00" : "2026-01-01T18:30:00+07:00",
@@ -198,6 +199,17 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
           rejected.push({ number: ref.number, error: { code: -18019999, message: "mock rejection" } });
           continue;
         }
+        if (waiting.has(ref.number)) {
+          accepted.push({
+            number: ref.number,
+            carrier: detect(ref),
+            track_info: {
+              latest_status: { status: "NotFound", sub_status: "NotFound_Other" },
+              tracking: { providers: [{ latest_sync_status: waiting.get(ref.number), events: [] }] },
+            },
+          });
+          continue;
+        }
         const delivered = !ref.number.includes("0002");
         accepted.push({
           number: ref.number,
@@ -223,7 +235,7 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
 
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () => {
-      resolve({ port: server.address().port, calls, registered, rejectedOnce, close: () => new Promise((done) => server.close(done)) });
+      resolve({ port: server.address().port, calls, registered, rejectedOnce, waiting, close: () => new Promise((done) => server.close(done)) });
     });
   });
 }

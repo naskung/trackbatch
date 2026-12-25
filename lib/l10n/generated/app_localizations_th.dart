@@ -465,6 +465,17 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String waitingNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'อีก $count เลขกำลังรอข้อมูลจากขนส่ง ระบบจะอัปเดตให้เอง ไม่ต้องกดซ้ำ เปิดหน้านี้ค้างไว้ได้เลย',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nothingToCheck =>
       'ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน';
 
@@ -738,6 +749,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get statusChecking => 'กำลังเช็ก';
 
   @override
+  String get statusWaiting => 'กำลังรอข้อมูล';
+
+  @override
+  String get statusNoDataYet => 'ยังไม่มีข้อมูล';
+
+  @override
+  String get waitingDetail => 'ระบบจะอัปเดตแถวนี้ให้เอง ไม่ต้องกดซ้ำ';
+
+  @override
+  String get waitingDetailLong =>
+      'ขนส่งยังไม่ส่งข้อมูลของเลขนี้มา ระบบถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ได้เลย';
+
+  @override
   String get statusCheckFailed => 'เช็กไม่สำเร็จ';
 
   @override
@@ -773,8 +797,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง';
 
   @override
-  String get errorProviderPending =>
-      'ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง';
+  String get errorProviderPending => 'ขนส่งยังไม่ส่งข้อมูลมา ลองใหม่ภายหลัง';
 
   @override
   String get errorTimeout => 'หมดเวลารอผล';
@@ -1024,6 +1047,11 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String carrierChoiceNotFound(String carrier) {
     return '$carrier ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย';
+  }
+
+  @override
+  String carrierChoiceNoData(String carrier) {
+    return '$carrier ยังไม่ส่งข้อมูลเลขนี้มา ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย';
   }
 
   @override

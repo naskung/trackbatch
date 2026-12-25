@@ -61,8 +61,12 @@ extension ResultTexts on AppLocalizations {
         return (statusNotChecked, BadgeTone.neutral);
       case RowPhase.checking:
         return (statusChecking, BadgeTone.progress);
+      case RowPhase.waiting:
+        return (statusWaiting, BadgeTone.progress);
       case RowPhase.failed:
-        return (statusCheckFailed, BadgeTone.danger);
+        return row.noDataYet
+            ? (statusNoDataYet, BadgeTone.warning)
+            : (statusCheckFailed, BadgeTone.danger);
       case RowPhase.tracked:
         final status = row.status ?? ShipmentStatus.unknown;
         final tone = switch (status) {
@@ -99,6 +103,8 @@ extension ResultTexts on AppLocalizations {
         return row.issues.contains(EntryIssue.photoUncertain)
             ? issuePhotoUncertain
             : '';
+      case RowPhase.waiting:
+        return waitingDetail;
       case RowPhase.checking:
         return '';
     }

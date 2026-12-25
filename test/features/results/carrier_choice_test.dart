@@ -86,6 +86,23 @@ void main() {
         ).needsCarrierChoice,
         isFalse,
       );
+      expect(
+        _row(
+          _entry(carrier: Carrier.jt),
+          const TrackingRecord(phase: TrackingPhase.waiting),
+        ).needsCarrierChoice,
+        isFalse,
+      );
+      expect(
+        _row(
+          _entry(carrier: Carrier.jt),
+          const TrackingRecord(
+            phase: TrackingPhase.failed,
+            errorCode: TrackingErrorCode.providerPending,
+          ),
+        ).needsCarrierChoice,
+        isTrue,
+      );
       final detected = _row(
         _entry(),
         _done(

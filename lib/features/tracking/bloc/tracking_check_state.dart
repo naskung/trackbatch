@@ -3,7 +3,7 @@ import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
-enum TrackingPhase { checking, done, failed }
+enum TrackingPhase { checking, waiting, done, failed }
 
 enum BlockingIssue {
   quotaExceeded,
@@ -55,6 +55,11 @@ class TrackingCheckState extends Equatable {
   final QuotaInfo? quota;
 
   bool get isRunning => progress?.running ?? false;
+
+  List<TrackingKey> get waitingKeys => [
+    for (final MapEntry(:key, :value) in records.entries)
+      if (value.phase == TrackingPhase.waiting) key,
+  ];
 
   TrackingRecord? recordOf(TrackingKey? key) =>
       key == null ? null : records[key];

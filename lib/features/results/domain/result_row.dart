@@ -9,7 +9,7 @@ import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 
 enum StatusGroup { delivered, inTransit, needsReview, notChecked }
 
-enum RowPhase { needsReview, notChecked, checking, failed, tracked }
+enum RowPhase { needsReview, notChecked, checking, waiting, failed, tracked }
 
 class ResultRow extends Equatable {
   ResultRow({
@@ -47,12 +47,17 @@ class ResultRow extends Equatable {
     return switch (record?.phase) {
       null => RowPhase.notChecked,
       TrackingPhase.checking => RowPhase.checking,
+      TrackingPhase.waiting => RowPhase.waiting,
       TrackingPhase.failed => RowPhase.failed,
       TrackingPhase.done => RowPhase.tracked,
     };
   }
 
   bool get pending => phase == RowPhase.notChecked || phase == RowPhase.failed;
+
+  bool get noDataYet =>
+      phase == RowPhase.failed &&
+      record?.errorCode == TrackingErrorCode.providerPending;
 
   bool get carrierNotFound =>
       phase == RowPhase.tracked && result?.status == ShipmentStatus.notFound;
@@ -61,7 +66,7 @@ class ResultRow extends Equatable {
     if (!checkable) {
       return false;
     }
-    if (carrier == Carrier.other || carrierNotFound) {
+    if (carrier == Carrier.other || carrierNotFound || noDataYet) {
       return true;
     }
     return phase == RowPhase.failed &&
@@ -78,6 +83,7 @@ class ResultRow extends Equatable {
         return StatusGroup.needsReview;
       case RowPhase.notChecked:
       case RowPhase.checking:
+      case RowPhase.waiting:
         return StatusGroup.notChecked;
       case RowPhase.tracked:
         final status = this.status ?? ShipmentStatus.unknown;

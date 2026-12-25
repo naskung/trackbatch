@@ -117,7 +117,11 @@ class _CarrierChoiceBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          row.carrierNotFound && row.carrier != Carrier.other
+          row.carrier == Carrier.other
+              ? l10n.carrierChoiceUnknown
+              : row.noDataYet
+              ? l10n.carrierChoiceNoData(l10n.carrierName(row.carrier))
+              : row.carrierNotFound
               ? l10n.carrierChoiceNotFound(l10n.carrierName(row.carrier))
               : l10n.carrierChoiceUnknown,
           style: textTheme.bodySmall?.copyWith(color: AppColors.ink),

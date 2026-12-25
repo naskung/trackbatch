@@ -415,6 +415,14 @@
       }
     }
   },
+  "waitingNotice": "{count, plural, other{อีก {count} เลขกำลังรอข้อมูลจากขนส่ง ระบบจะอัปเดตให้เอง ไม่ต้องกดซ้ำ เปิดหน้านี้ค้างไว้ได้เลย}}",
+  "@waitingNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "nothingToCheck": "ไม่มีรายการที่พร้อมเช็ก แก้รายการที่ต้องตรวจก่อน",
   "trackingNotConfiguredBanner": "ยังไม่ได้ตั้งค่าบริการติดตาม คุณยังนำเข้า ตรวจรายการ ส่งออก Excel และเปิดเว็บขนส่งได้ตามปกติ",
   "trackingPartiallyConfigured": "{carriers} ยังเช็กในเว็บนี้ไม่ได้ กด “เปิดเว็บขนส่ง” ในแต่ละรายการ ระบบเปิดเว็บขนส่งพร้อมเลขพัสดุให้",
@@ -578,6 +586,10 @@
   "statusUnknown": "ไม่ทราบสถานะ",
   "statusNotChecked": "ยังไม่ได้เช็ก",
   "statusChecking": "กำลังเช็ก",
+  "statusWaiting": "กำลังรอข้อมูล",
+  "statusNoDataYet": "ยังไม่มีข้อมูล",
+  "waitingDetail": "ระบบจะอัปเดตแถวนี้ให้เอง ไม่ต้องกดซ้ำ",
+  "waitingDetailLong": "ขนส่งยังไม่ส่งข้อมูลของเลขนี้มา ระบบถามซ้ำให้เองทุกครึ่งนาที นานไม่เกิน 10 นาที เปิดหน้านี้ค้างไว้ได้เลย",
   "statusCheckFailed": "เช็กไม่สำเร็จ",
   "statusNeedsReview": "ต้องตรวจ",
   "errorInvalidNumber": "รูปแบบเลขพัสดุไม่ถูกต้อง",
@@ -589,7 +601,7 @@
   "errorProviderUnavailable": "บริการติดตามขัดข้อง",
   "errorProviderRejected": "ผู้ให้บริการไม่รับเลขนี้",
   "errorProviderRateLimited": "ผู้ให้บริการจำกัดความถี่ ลองใหม่อีกครั้ง",
-  "errorProviderPending": "ผู้ให้บริการกำลังดึงข้อมูล ลองเช็กซ้ำอีกครั้ง",
+  "errorProviderPending": "ขนส่งยังไม่ส่งข้อมูลมา ลองใหม่ภายหลัง",
   "errorTimeout": "หมดเวลารอผล",
   "errorNetwork": "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
   "errorRateLimited": "ส่งคำขอถี่เกินไป",
@@ -760,6 +772,14 @@
   "carrierChoiceNotFound": "{carrier} ไม่พบเลขนี้ ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย",
   "@carrierChoiceNotFound": {
     "description": "Explains the carrier choice when the chosen carrier did not find the number.",
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "carrierChoiceNoData": "{carrier} ยังไม่ส่งข้อมูลเลขนี้มา ถ้าเป็นของขนส่งอื่น เลือกใหม่ได้เลย",
+  "@carrierChoiceNoData": {
     "placeholders": {
       "carrier": {
         "type": "String"

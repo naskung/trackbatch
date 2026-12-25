@@ -660,6 +660,122 @@ void main() {
     expect(find.text(l10n.checkInSiteRecheckHint(0, 30)), findsOneWidget);
   });
 
+  for (final size in [mobileSize, desktopSize]) {
+    testWidgets('numbers without data keep loading, update by themselves and '
+        'give up after ten minutes on ${size.width.toInt()} px', (
+      tester,
+    ) async {
+      final browser = FakeBrowser();
+      final slow = {'TH10001SYN0001', 'TH10002SYN0002'};
+      final repository = FakeTrackingRepository(
+        info: configured,
+        respond:
+            (key) =>
+                slow.contains(key.trackingNumber)
+                    ? failedResult(key, TrackingErrorCode.providerPending)
+                    : deliveredResult(key),
+      );
+      await pumpTrackApp(
+        tester,
+        browser: browser,
+        repository: repository,
+        size: size,
+      );
+      final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+      Future<void> show(Finder finder) async {
+        if (finder.evaluate().isEmpty) {
+          for (final step in [200.0, -200.0]) {
+            for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+              await tester.drag(pageScrollable, Offset(0, -step));
+              await tester.pump(const Duration(milliseconds: 400));
+            }
+          }
+        }
+        await tester.ensureVisible(finder.first);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await importFiles(tester, browser, [
+        'synthetic_bill.pdf',
+      ], l10n.pickFilesButton);
+      final check = find.textContaining('เช็กสถานะทั้งหมด (');
+      await show(check);
+      await tester.tap(check.first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await show(find.text(l10n.waitingNotice(2)));
+      expect(find.text(l10n.nothingToCheck), findsNothing);
+      await show(find.text('TH10001SYN0001'));
+      expect(find.text(l10n.statusWaiting), findsWidgets);
+      expect(find.text(l10n.waitingDetail), findsWidgets);
+      expect(find.text(l10n.statusCheckFailed), findsNothing);
+      final first = repository.requests.length;
+
+      slow.remove('TH10001SYN0001');
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(repository.requests, hasLength(first + 1));
+      expect(repository.requests.last.map((key) => key.trackingNumber), {
+        'TH10001SYN0001',
+        'TH10002SYN0002',
+      });
+      await show(find.text(l10n.waitingNotice(1)));
+
+      var waited = const Duration(seconds: 30);
+      while (find.text(l10n.waitingNotice(1)).evaluate().isNotEmpty &&
+          waited < const Duration(minutes: 15)) {
+        await tester.pump(const Duration(seconds: 5));
+        waited += const Duration(seconds: 5);
+      }
+      expect(waited.inMinutes, inInclusiveRange(9, 10));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.waitingNotice(1)), findsNothing);
+      expect(repository.requests, hasLength(first + 20));
+      await tester.pump(const Duration(minutes: 5));
+      expect(repository.requests, hasLength(first + 20));
+
+      await reveal(tester, find.text('TH10002SYN0002'));
+      expect(find.text(l10n.statusNoDataYet), findsOneWidget);
+      expect(find.text(l10n.errorProviderPending), findsOneWidget);
+      await tapVisible(tester, find.text('TH10002SYN0002'));
+      expect(
+        find.text(l10n.carrierChoiceNoData(l10n.carrierFlash)),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('a removed number is no longer asked for while it waits', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    final repository = FakeTrackingRepository(
+      info: configured,
+      respond: (key) => failedResult(key, TrackingErrorCode.providerPending),
+    );
+    await pumpTrackApp(tester, browser: browser, repository: repository);
+    final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    await tester.enterText(find.byType(TextField).first, 'TH10001SYN0001');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(repository.requests, hasLength(1));
+    expect(find.text(l10n.waitingDetailLong), findsOneWidget);
+    await tester.ensureVisible(find.text(l10n.removeButton));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(l10n.removeButton));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text(l10n.removeButton).last);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 2));
+    expect(repository.requests, hasLength(1));
+  });
+
   testWidgets('dropped files are imported and filters narrow the list', (
     tester,
   ) async {
