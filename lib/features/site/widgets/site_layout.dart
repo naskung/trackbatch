@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 
-enum SitePage { home, guide, privacy, terms, account, cookies, track }
+enum SitePage { home, nearby, guide, privacy, terms, account, cookies, track }
 
 abstract final class SiteLayout {
   static const containerWidth = 1120.0;
@@ -15,8 +15,31 @@ abstract final class SiteLayout {
   static const cornerAdWidth = 318.0;
   static const railBesideCornerHeight = 800.0;
   static const railCornerSpace = 580.0;
-  static const headerCtaWidth = 820.0;
-  static const compactHeaderWithAccountWidth = 720.0;
+  static const tightHeaderWidth = 1159.0;
+
+  static bool headerHasCta(
+    double width, {
+    required bool member,
+    required bool longLabels,
+  }) =>
+      width >=
+      switch ((member, longLabels)) {
+        (true, true) => 1110,
+        (true, false) => 1040,
+        (false, true) => 950,
+        (false, false) => 900,
+      };
+
+  static double twoRowHeaderWidth({
+    required bool account,
+    required bool member,
+  }) =>
+      member
+          ? 949
+          : account
+          ? 799
+          : 720;
+
   static const brandMinWidth = 96.0;
 
   static double sideOf(double width) =>

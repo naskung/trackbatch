@@ -34,25 +34,35 @@ class SiteHeader extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final side = SiteLayout.sideOf(width);
     final compact = width <= SiteLayout.compactWidth;
+    final tight = width <= SiteLayout.tightHeaderWidth;
+    final gap = tight ? 12.0 : 20.0;
+    final member = this.member;
+    final onAccountAction = this.onAccountAction;
+    final hasMember = member != null && onAccountAction != null;
     final twoRows =
         width <=
-        (accountLabel == null
-            ? SiteLayout.compactWidth
-            : SiteLayout.compactHeaderWithAccountWidth);
+        SiteLayout.twoRowHeaderWidth(
+          account: accountLabel != null,
+          member: hasMember,
+        );
     final links = [
       for (final (page, label) in [
         (SitePage.home, l10n.navHome),
+        (SitePage.nearby, l10n.navNearby),
         (SitePage.guide, l10n.navGuide),
         (SitePage.privacy, l10n.navPrivacy),
       ])
-        _NavLink(label: label, compact: compact, onTap: () => onOpenPage(page)),
+        _NavLink(
+          label: label,
+          compact: compact,
+          tight: tight,
+          onTap: () => onOpenPage(page),
+        ),
     ];
     final brand = _Brand(
       label: l10n.appTitle,
       onTap: () => onOpenPage(SitePage.home),
     );
-    final member = this.member;
-    final onAccountAction = this.onAccountAction;
     final Widget? account = switch (accountLabel) {
       _ when member != null && onAccountAction != null => AccountMenu(
         member: member,
@@ -84,7 +94,7 @@ class SiteHeader extends StatelessWidget {
         child: Row(
           children: [
             for (final (index, link) in links.indexed) ...[
-              if (index > 0) SizedBox(width: compact ? 2 : 4),
+              if (index > 0) SizedBox(width: tight ? 2 : 4),
               link,
             ],
           ],
@@ -135,14 +145,14 @@ class SiteHeader extends StatelessWidget {
         child: Row(
           children: [
             brand,
-            const SizedBox(width: 28),
+            SizedBox(width: tight ? gap : 28),
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     for (final (index, link) in links.indexed) ...[
-                      if (index > 0) const SizedBox(width: 4),
+                      if (index > 0) SizedBox(width: tight ? 2 : 4),
                       link,
                     ],
                   ],
@@ -152,8 +162,12 @@ class SiteHeader extends StatelessWidget {
             const SizedBox(width: 12),
             languageMenu,
             if (account != null) ...[const SizedBox(width: 12), account],
-            if (width - side * 2 >= SiteLayout.headerCtaWidth) ...[
-              const SizedBox(width: 20),
+            if (SiteLayout.headerHasCta(
+              width,
+              member: hasMember,
+              longLabels: language == AppLanguage.en,
+            )) ...[
+              SizedBox(width: gap),
               FilledButton(
                 style: SiteLayout.pillButton(),
                 onPressed: () => onOpenPage(SitePage.track),
@@ -275,11 +289,13 @@ class _NavLink extends StatelessWidget {
   const _NavLink({
     required this.label,
     required this.compact,
+    required this.tight,
     required this.onTap,
   });
 
   final String label;
   final bool compact;
+  final bool tight;
   final VoidCallback onTap;
 
   @override
@@ -292,7 +308,7 @@ class _NavLink extends StatelessWidget {
         hoverColor: AppColors.background,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 9 : 12,
+            horizontal: tight ? 9 : 12,
             vertical: 8,
           ),
           child: Text(

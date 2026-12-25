@@ -132,6 +132,7 @@ class SiteFooter extends StatelessWidget {
               children: [
                 for (final (page, label) in [
                   (SitePage.track, l10n.navStart),
+                  (SitePage.nearby, l10n.navNearby),
                   (SitePage.guide, l10n.navGuide),
                   (SitePage.privacy, l10n.navPrivacy),
                   (SitePage.terms, l10n.navTerms),

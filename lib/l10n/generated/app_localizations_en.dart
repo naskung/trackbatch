@@ -15,6 +15,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
+  String get navNearby => 'Couriers near me';
+
+  @override
   String get navGuide => 'Guide';
 
   @override

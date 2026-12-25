@@ -15,6 +15,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get navHome => 'หน้าแรก';
 
   @override
+  String get navNearby => 'ขนส่งใกล้ฉัน';
+
+  @override
   String get navGuide => 'คู่มือ';
 
   @override

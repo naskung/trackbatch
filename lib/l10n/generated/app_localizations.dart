@@ -112,6 +112,12 @@ abstract class AppLocalizations {
   /// **'หน้าแรก'**
   String get navHome;
 
+  /// No description provided for @navNearby.
+  ///
+  /// In th, this message translates to:
+  /// **'ขนส่งใกล้ฉัน'**
+  String get navNearby;
+
   /// No description provided for @navGuide.
   ///
   /// In th, this message translates to:

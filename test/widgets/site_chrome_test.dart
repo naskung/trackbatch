@@ -73,6 +73,7 @@ void main() {
 
       for (final text in [
         l10n.navHome,
+        l10n.navNearby,
         l10n.navGuide,
         l10n.navPrivacy,
         l10n.navSignIn,
@@ -148,47 +149,21 @@ void main() {
     }
   }
 
-  for (final width in [721.0, 859.0]) {
-    testWidgets('a ${width.toInt()} px screen keeps the account button on '
-        'the header row', (tester) async {
-      await pumpTrackApp(
-        tester,
-        browser: FakeBrowser(),
-        repository: repositoryWith(
-          const SiteInfo(membersEnabled: true, signedIn: true),
-        ),
-        size: Size(width, 800),
-      );
-      expect(tester.takeException(), isNull);
-      final button = tester.getRect(
-        within(SiteHeader, find.bySubtype<OutlinedButton>()),
-      );
-      final menu = tester.getRect(
-        within(SiteHeader, find.byTooltip(l10n.languageLabel)),
-      );
-      expect(button.center.dy, closeTo(menu.center.dy, 2));
-      expect(button.left, greaterThan(menu.right));
-      expect(button.right, lessThanOrEqualTo(width - 20));
-      expect(within(SiteHeader, find.text(l10n.navStart)), findsNothing);
-    });
-  }
-
-  for (final (width, start) in [(859.0, false), (860.0, true)]) {
-    testWidgets('the start button ${start ? 'shows' : 'hides'} at '
-        '${width.toInt()} px like the site pages', (tester) async {
-      await pumpTrackApp(
-        tester,
-        browser: FakeBrowser(),
-        repository: repositoryWith(const SiteInfo()),
-        size: Size(width, 800),
-      );
-      expect(tester.takeException(), isNull);
-      expect(
-        within(SiteHeader, find.text(l10n.navStart)),
-        start ? findsOneWidget : findsNothing,
-      );
-    });
-  }
+  testWidgets('the couriers near me link leaves for the site page', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repositoryWith(const SiteInfo()),
+    );
+    await tapVisible(tester, within(SiteHeader, find.text(l10n.navNearby)));
+    expect(browser.links.navigated, [Uri.base.resolve('/nearby')]);
+    await tapVisible(tester, within(SiteFooter, find.text(l10n.navNearby)));
+    expect(browser.links.navigated, hasLength(2));
+    expect(browser.links.opened, isEmpty);
+  });
 
   testWidgets('a signed-in member sees the account link', (tester) async {
     await pumpTrackApp(

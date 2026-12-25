@@ -825,6 +825,16 @@ $ curl https://track-batch.com/track/
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 277 ข้าม 2, `fvm flutter build web ...` ✓ Built build/web, E2E ผ่าน 24/24 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม) ดูภาพเต็มหน้าที่ 1280 px และหัวเว็บที่ 320, 360, 390 px แล้ว
 - ขึ้นเว็บจริงแล้ว 2026-12-26 เวอร์ชัน `2026.12.26-0148` (commit `5747ab6`)
 
+## 73. เมนู "ขนส่งใกล้ฉัน" ในแอป และ E2E ของหน้าแผนที่ (2026-12-26)
+
+- `site_header.dart`, `site_footer.dart`, `site_layout.dart` (`SitePage.nearby`), `track_page.dart`, `app_*.arb` (`navNearby`): ลิงก์ไปหน้า `/nearby` ของเว็บ เปิดแท็บเดิมและถามก่อนออกเมื่อมีบิลค้าง แอปยังไม่มี iframe
+- `SiteLayout.headerHasCta`, `twoRowHeaderWidth`, `tightHeaderWidth` แทน `headerCtaWidth` และ `compactHeaderWithAccountWidth` ให้ตรงกับ `site.css` (ข้อ 76 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- `test/widgets/site_header_width_test.dart`: โหลดฟอนต์จริงแล้วตรวจว่าเมนูทุกลิงก์เห็นครบที่ทุกขนาดจอ สามภาษา ต้องแยกไฟล์เพราะฟอนต์ทดสอบของ Flutter กว้างกว่าจริง
+- `e2e/run.mjs`: สถานการณ์ "couriers near me" ดักคำขอไป Google แล้วตอบแทน (ไม่ยิงออกจริง) ตรวจว่าแผนที่รอผู้ใช้กด ขนส่งเดิมไม่โหลดซ้ำ เก็บไม่เกิน 6 แผนที่ พิกัดปัดแล้วและไปที่ Google เท่านั้น ปฏิเสธตำแหน่งแล้วพิมพ์พื้นที่แทนได้ และไม่มีคีย์เป็นลิงก์
+- ปัญหา: E2E รอบแรกไม่ผ่านเพราะอ่านตำแหน่งหน้าก่อนหาตำแหน่งเสร็จ แก้ให้รอปุ่มตำแหน่งกลับมากดได้
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 316 ข้าม 2, `fvm flutter build web ...` ✓ Built build/web, E2E ผ่าน 25/25 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม)
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

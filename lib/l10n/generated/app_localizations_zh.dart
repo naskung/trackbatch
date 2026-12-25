@@ -15,6 +15,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navHome => '首页';
 
   @override
+  String get navNearby => '附近快递点';
+
+  @override
   String get navGuide => '使用指南';
 
   @override

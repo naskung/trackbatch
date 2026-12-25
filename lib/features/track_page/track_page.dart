@@ -171,6 +171,7 @@ class _TrackPageState extends State<TrackPage> {
   Future<void> _openSitePage(SitePage page) async {
     final path = switch (page) {
       SitePage.home => '/',
+      SitePage.nearby => '/nearby',
       SitePage.guide => '/guide',
       SitePage.privacy => '/privacy',
       SitePage.terms => '/terms',

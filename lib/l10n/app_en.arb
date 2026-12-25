@@ -2,6 +2,7 @@
   "@@locale": "en",
   "appTitle": "TrackBatch",
   "navHome": "Home",
+  "navNearby": "Couriers near me",
   "navGuide": "Guide",
   "navPrivacy": "Privacy",
   "navTerms": "Terms & refunds",
