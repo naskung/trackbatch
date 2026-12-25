@@ -882,7 +882,9 @@ try {
             && !document.querySelector("[data-nearby-locate]").disabled,
           { timeout: 10000 },
           title,
-        );
+        ).catch(async () => {
+          throw new Error(`${viewport} waited for "${title}" but saw "${await page.$eval("[data-nearby-title]", (node) => node.textContent)}"`);
+        });
         assert(maps.length === count, `${viewport} "${title}": expected ${count} map loads, got ${maps.length}`);
         const view = await page.evaluate(() => ({
           current: document.querySelectorAll(".nearby-frame.is-current").length,
@@ -906,7 +908,8 @@ try {
     try {
       for (const viewport of ["mobile", "desktop"]) {
         const { context, page, maps, others, errors, press, shown } = await openNearby(near.base, viewport, ["geolocation"]);
-        const me = labels["nearby.map.near_me"];
+        const nearArea = (area) => labels["nearby.map.near"].replace("{area}", area);
+        const me = nearArea("เขตบางกะปิ กรุงเทพมหานคร");
         assert(maps.length === 0 && !(await page.$("iframe")), "the map should wait for the visitor");
 
         await press("[data-nearby-locate]");
@@ -914,7 +917,8 @@ try {
         const first = maps[0].url;
         assert(first.pathname === "/maps/embed/v1/search", `map address ${first.pathname}`);
         assert(first.searchParams.get("key") === mapsKey && first.searchParams.get("language") === "th", "the map should get the key and the language");
-        assert(first.searchParams.get("center") === "13.765,100.647" && first.searchParams.get("zoom") === "14", `the place should be rounded: ${first.searchParams.get("center")}`);
+        assert(first.searchParams.get("q") === "จุดส่งพัสดุ near เขตบางกะปิ กรุงเทพมหานคร", `the map should search by area name: ${first.searchParams.get("q")}`);
+        assert(maps.every(({ url }) => [...url.searchParams.keys()].sort().join() === "key,language,q"), `the map should not get coordinates: ${first}`);
         assert(maps[0].referer === `${near.base}/`, `Google should see only the site address: ${maps[0].referer}`);
 
         await press('[data-nearby-courier="flash"]');
@@ -930,9 +934,8 @@ try {
         await shown(`${labels["carrier.jt"]} · ${me}`, 3);
         await page.type("[data-nearby-area]", "  บางแค   กรุงเทพ ");
         await page.keyboard.press("Enter");
-        const typed = await shown(`${labels["carrier.jt"]} · บางแค กรุงเทพ`, 4);
-        assert(typed.q === "J&T Express บางแค กรุงเทพ" && typed.link === typed.q, `typed area search: ${JSON.stringify(typed)}`);
-        assert(!maps[3].url.searchParams.has("center"), "a typed area should not send the location");
+        const typed = await shown(`${labels["carrier.jt"]} · ${nearArea("บางแค กรุงเทพ")}`, 4);
+        assert(typed.q === "J&T Express near บางแค กรุงเทพ" && typed.link === typed.q, `typed area search: ${JSON.stringify(typed)}`);
         await press("[data-nearby-locate]");
         await shown(`${labels["carrier.jt"]} · ${me}`, 4);
 
@@ -946,6 +949,21 @@ try {
 
         const leaked = others.filter((entry) => /13\.7|100\.6|%E0%B8%9A%E0%B8%B2%E0%B8%87|บางแค/.test(entry));
         assert(leaked.length === 0, `the place reached our server: ${leaked.join(" | ")}`);
+        assert(others.filter((entry) => entry.includes("/static/places/")).length === 1, "the list of places should load once");
+        assert(maps.every(({ url }) => !/13\.7|100\.6/.test(decodeURIComponent(url.href))), "Google should not get the coordinates");
+
+        for (const [latitude, longitude, area] of [
+          [7.0086, 100.4747, "ตำบลหาดใหญ่ อำเภอหาดใหญ่ สงขลา"],
+          [16.7131, 98.5747, "ตำบลแม่สอด อำเภอแม่สอด ตาก"],
+        ]) {
+          await page.setGeolocation({ latitude, longitude });
+          await press("[data-nearby-locate]");
+          await shown(`${labels["carrier.flash"]} · ${nearArea(area)}`, ++loads);
+        }
+        await page.setGeolocation({ latitude: 1.3521, longitude: 103.8198 });
+        await press("[data-nearby-locate]");
+        await page.waitForSelector("[data-nearby-error]:not([hidden])", { timeout: 10000 });
+        assert((await page.$eval("[data-nearby-error]", (node) => node.textContent)) === labels["nearby.error.outside"], "a place outside Thailand should say what to do");
         assert(others.every((entry) => entry.split(" ")[1].startsWith(near.base)), `unexpected requests: ${others.join(" | ")}`);
         const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie + location.href);
         assert(!/13\.7|บางแค/.test(kept) && kept.endsWith("/nearby"), `the place was stored: ${kept}`);
@@ -960,7 +978,7 @@ try {
       assert(denied.maps.length === 0, "a refused location should not load a map");
       await denied.page.type("[data-nearby-area]", "บางแค");
       await denied.page.keyboard.press("Enter");
-      await denied.shown(`${labels["carrier.flash"]} · บางแค`, 1);
+      await denied.shown(`${labels["carrier.flash"]} · ${labels["nearby.map.near"].replace("{area}", "บางแค")}`, 1);
       assert(await denied.page.$eval("[data-nearby-error]", (node) => node.hidden), "the message should go away after a typed area");
       await denied.context.close();
     } finally {
