@@ -117,36 +117,35 @@ class _MenuButton extends StatelessWidget {
       fontSize: compact ? 15.2 : 16,
       height: 1.2,
       fontWeight: FontWeight.w600,
-      color: Colors.white,
+      color: AppColors.ink,
     );
     return Container(
-      constraints: BoxConstraints(minHeight: compact ? 36 : 40),
-      padding: EdgeInsets.fromLTRB(compact ? 3 : 4, 3, compact ? 8 : 11, 3),
+      constraints: BoxConstraints(minHeight: compact ? 36 : 44),
+      padding:
+          compact
+              ? const EdgeInsets.fromLTRB(3, 3, 5, 3)
+              : const EdgeInsets.fromLTRB(5, 5, 12, 5),
       decoration: const ShapeDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_MemberColors.navyLight, AppColors.ink],
-        ),
-        shape: StadiumBorder(side: BorderSide(color: _MemberColors.navyEdge)),
+        color: AppColors.surface,
+        shape: StadiumBorder(side: BorderSide(color: AppColors.border)),
         shadows: [
           BoxShadow(
-            color: Color(0x2E0F172A),
+            color: Color(0x0D0F172A),
             blurRadius: 2,
             offset: Offset(0, 1),
           ),
           BoxShadow(
-            color: Color(0x240F172A),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            color: Color(0x0D0F172A),
+            blurRadius: 12,
+            offset: Offset(0, 4),
           ),
         ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Avatar(size: compact ? 28 : 30, warn: warn),
-          SizedBox(width: compact ? 6 : 9),
+          _Avatar(size: compact ? 28 : 32, warn: warn),
+          SizedBox(width: compact ? 7 : 9),
           Flexible(
             child: Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -159,49 +158,52 @@ class _MenuButton extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: compact ? 8 : 9),
-          if (!compact) ...[
-            Container(width: 1, height: 20, color: const Color(0x2EFFFFFF)),
-            const SizedBox(width: 10),
-          ],
+          SizedBox(width: compact ? 7 : 9),
           Semantics(
             label: badgeLabel,
             excludeSemantics: true,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Coin(size: compact ? 13 : 15),
-                SizedBox(width: compact ? 4 : 6),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    badge,
-                    style: textStyle.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: _MemberColors.gold,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+            child: Container(
+              height: compact ? 24 : 26,
+              padding: EdgeInsets.only(
+                left: compact ? 7 : 8,
+                right: compact ? 8 : 10,
+              ),
+              decoration: const ShapeDecoration(
+                color: AppColors.brandSoft,
+                shape: StadiumBorder(),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomPaint(
+                    size: Size.square(compact ? 13 : 15),
+                    painter: const _CoinsPainter(),
+                  ),
+                  SizedBox(width: compact ? 4 : 5),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      badge,
+                      style: textStyle.copyWith(
+                        fontSize: 14.4,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.brandDark,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          SizedBox(width: compact ? 2 : 6),
-          CustomPaint(
-            size: Size.square(compact ? 14 : 16),
-            painter: const _ArrowPainter(),
-          ),
+          if (!compact) ...[
+            const SizedBox(width: 7),
+            const CustomPaint(size: Size.square(16), painter: _ArrowPainter()),
+          ],
         ],
       ),
     );
   }
-}
-
-abstract final class _MemberColors {
-  static const navyLight = Color(0xFF24335A);
-  static const navyEdge = Color(0xFF0B1222);
-  static const gold = Color(0xFFF3D998);
-  static const warnDot = Color(0xFFFB923C);
 }
 
 class _Avatar extends StatelessWidget {
@@ -219,10 +221,9 @@ class _Avatar extends StatelessWidget {
           width: size,
           height: size,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0x1FFFFFFF),
-            border: Border.all(color: const Color(0x2EFFFFFF)),
+            color: AppColors.brand,
           ),
           child: const CustomPaint(
             size: Size.square(18),
@@ -239,8 +240,8 @@ class _Avatar extends StatelessWidget {
               height: 10,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _MemberColors.warnDot,
-                border: Border.all(color: const Color(0xFF1B2745), width: 2),
+                color: const Color(0xFFF97316),
+                border: Border.all(color: AppColors.surface, width: 2),
               ),
             ),
           ),
@@ -249,34 +250,33 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _Coin extends StatelessWidget {
-  const _Coin({required this.size});
-
-  final double size;
+class _CoinsPainter extends CustomPainter {
+  const _CoinsPainter();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: Color(0xFFD9B469),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFBEEC6), Color(0xFFDCB566)],
-          ),
-          border: Border.all(color: const Color(0x667A5414)),
-        ),
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final paint =
+        Paint()
+          ..color = AppColors.brandDark
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round;
+    final back =
+        Path()
+          ..moveTo(18.09, 10.37)
+          ..arcToPoint(
+            const Offset(10.34, 18),
+            radius: const Radius.circular(6),
+            largeArc: true,
+          );
+    canvas
+      ..drawCircle(const Offset(8.5, 8.5), 6, paint)
+      ..drawPath(back, paint);
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PersonPainter extends CustomPainter {
@@ -317,7 +317,7 @@ class _ArrowPainter extends CustomPainter {
         ..lineTo(12, 15)
         ..lineTo(17.5, 9.5),
       Paint()
-        ..color = const Color(0xA6FFFFFF)
+        ..color = AppColors.muted
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4
         ..strokeCap = StrokeCap.round
