@@ -112,72 +112,221 @@ class _MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = TextStyle(
+      fontFamily: AppTheme.fontFamily,
+      fontSize: compact ? 15.2 : 16,
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+      color: Colors.white,
+    );
     return Container(
       constraints: BoxConstraints(minHeight: compact ? 36 : 40),
-      padding: EdgeInsets.fromLTRB(
-        compact ? 10 : 12,
-        compact ? 5 : 7,
-        compact ? 4 : 6,
-        compact ? 5 : 7,
-      ),
+      padding: EdgeInsets.fromLTRB(compact ? 3 : 4, 3, compact ? 8 : 11, 3),
       decoration: const ShapeDecoration(
-        color: AppColors.surface,
-        shape: StadiumBorder(side: BorderSide(color: AppColors.border)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_MemberColors.navyLight, AppColors.ink],
+        ),
+        shape: StadiumBorder(side: BorderSide(color: _MemberColors.navyEdge)),
+        shadows: [
+          BoxShadow(
+            color: Color(0x2E0F172A),
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
+          BoxShadow(
+            color: Color(0x240F172A),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.person, size: 20, color: AppColors.ink),
-          const SizedBox(width: 6),
+          _Avatar(size: compact ? 28 : 30, warn: warn),
+          SizedBox(width: compact ? 6 : 9),
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: compact ? 15.2 : 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: textStyle,
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: compact ? 8 : 9),
+          if (!compact) ...[
+            Container(width: 1, height: 20, color: const Color(0x2EFFFFFF)),
+            const SizedBox(width: 10),
+          ],
           Semantics(
             label: badgeLabel,
             excludeSemantics: true,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 26),
-              height: 22,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: ShapeDecoration(
-                color: warn ? AppColors.attentionSoft : AppColors.brandSoft,
-                shape: StadiumBorder(
-                  side:
-                      warn
-                          ? const BorderSide(color: Color(0xFFFED7AA))
-                          : BorderSide.none,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Coin(size: compact ? 13 : 15),
+                SizedBox(width: compact ? 4 : 6),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    badge,
+                    style: textStyle.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: _MemberColors.gold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
-              ),
-              child: Text(
-                badge,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: warn ? AppColors.attention : AppColors.brandDark,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              ],
             ),
           ),
-          const Icon(Icons.arrow_drop_down, color: AppColors.ink),
+          SizedBox(width: compact ? 2 : 6),
+          CustomPaint(
+            size: Size.square(compact ? 14 : 16),
+            painter: const _ArrowPainter(),
+          ),
         ],
       ),
     );
   }
+}
+
+abstract final class _MemberColors {
+  static const navyLight = Color(0xFF24335A);
+  static const navyEdge = Color(0xFF0B1222);
+  static const gold = Color(0xFFF3D998);
+  static const warnDot = Color(0xFFFB923C);
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.size, required this.warn});
+
+  final double size;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0x1FFFFFFF),
+            border: Border.all(color: const Color(0x2EFFFFFF)),
+          ),
+          child: const CustomPaint(
+            size: Size.square(18),
+            painter: _PersonPainter(),
+          ),
+        ),
+        if (warn)
+          Positioned(
+            top: -1,
+            right: -1,
+            child: Container(
+              key: const Key('account-warn-dot'),
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _MemberColors.warnDot,
+                border: Border.all(color: const Color(0xFF1B2745), width: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Coin extends StatelessWidget {
+  const _Coin({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFFD9B469),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFBEEC6), Color(0xFFDCB566)],
+          ),
+          border: Border.all(color: const Color(0x667A5414)),
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonPainter extends CustomPainter {
+  const _PersonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final paint =
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round;
+    final shoulders =
+        Path()
+          ..moveTo(4.75, 20)
+          ..cubicTo(5.35, 16.7, 8.15, 14.75, 12, 14.75)
+          ..cubicTo(15.85, 14.75, 18.65, 16.7, 19.25, 20);
+    canvas
+      ..drawCircle(const Offset(12, 7.75), 3.75, paint)
+      ..drawPath(shoulders, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas.drawPath(
+      Path()
+        ..moveTo(6.5, 9.5)
+        ..lineTo(12, 15)
+        ..lineTo(17.5, 9.5),
+      Paint()
+        ..color = const Color(0xA6FFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _SummaryEntry extends PopupMenuEntry<AccountMenuAction> {

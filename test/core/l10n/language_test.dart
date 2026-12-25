@@ -36,4 +36,17 @@ void main() {
     );
     expect(AppFormats.sortable(time), '2026-12-07 14:05');
   });
+
+  test('short times drop the year only for the current year', () {
+    final time = DateTime(2026, 12, 7, 14, 5);
+    for (final (language, short, past) in [
+      (AppLanguage.th, '7 ธ.ค. 14:05', '7 ธ.ค. 2569'),
+      (AppLanguage.en, '7 Dec 14:05', '7 Dec 2026'),
+      (AppLanguage.zhHans, '12月7日 14:05', '2026年12月7日'),
+    ]) {
+      final formats = AppFormats(language);
+      expect(formats.shortDateTime(time, now: DateTime(2026, 12, 31)), short);
+      expect(formats.shortDateTime(time, now: DateTime(2027)), past);
+    }
+  });
 }

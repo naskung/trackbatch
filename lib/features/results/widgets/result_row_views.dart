@@ -18,6 +18,42 @@ const _numberStyle = TextStyle(
 
 const _actionsWidth = 80.0;
 const _orderWidth = 52.0;
+const _fullTimeWidth = 144.0;
+const _shortTimeWidth = 96.0;
+
+bool _fitsFullTimes(double width, {required bool showSource}) =>
+    width >= (showSource ? 1050 : 950);
+
+class _TimeCell extends StatelessWidget {
+  const _TimeCell({
+    required this.time,
+    required this.full,
+    required this.formats,
+  });
+
+  final DateTime? time;
+  final bool full;
+  final AppFormats formats;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = this.time;
+    return SizedBox(
+      width: full ? _fullTimeWidth : _shortTimeWidth,
+      child: Text(
+        time == null
+            ? context.l10n.noValue
+            : full
+            ? formats.dateTime(time)
+            : formats.shortDateTime(time),
+        style: Theme.of(context).textTheme.bodySmall,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
 
 class ResultsTableHeader extends StatelessWidget {
   const ResultsTableHeader({super.key, required this.showSource});
@@ -44,25 +80,37 @@ class ResultsTableHeader extends StatelessWidget {
         color: AppColors.neutralSoft,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _orderWidth,
-            child: Text(
-              l10n.columnNo,
-              style: style,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          cell(l10n.columnTrackingNumber, 18),
-          cell(l10n.columnRecipient, 16),
-          cell(l10n.columnCarrier, 12),
-          cell(l10n.columnStatus, 26),
-          cell(l10n.columnEventTime, 12),
-          cell(l10n.columnCheckedAt, 12),
-          if (showSource) cell(l10n.columnSource, 14),
-          const SizedBox(width: _actionsWidth),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final fullTimes = _fitsFullTimes(
+            constraints.maxWidth,
+            showSource: showSource,
+          );
+          Widget timeCell(String text) => SizedBox(
+            width: fullTimes ? _fullTimeWidth : _shortTimeWidth,
+            child: Text(text, style: style, overflow: TextOverflow.ellipsis),
+          );
+          return Row(
+            children: [
+              SizedBox(
+                width: _orderWidth,
+                child: Text(
+                  l10n.columnNo,
+                  style: style,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              cell(l10n.columnTrackingNumber, 18),
+              cell(l10n.columnRecipient, 16),
+              cell(l10n.columnCarrier, 12),
+              cell(l10n.columnStatus, 26),
+              timeCell(l10n.columnEventTime),
+              timeCell(l10n.columnCheckedAt),
+              if (showSource) cell(l10n.columnSource, 14),
+              const SizedBox(width: _actionsWidth),
+            ],
+          );
+        },
       ),
     );
   }
@@ -111,150 +159,142 @@ class ResultTableRow extends StatelessWidget {
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: _orderWidth,
-                child: Text(
-                  '$order',
-                  style: muted?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(row.entry.trackingNumber, style: _numberStyle),
-                    Text(l10n.rowOrigin(row), style: muted),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 16,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.md),
-                  child: Text(
-                    row.entry.recipient ?? l10n.noValue,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 12,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          CarrierLogo(carrier: row.carrier, size: 24),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              l10n.carrierDisplay(
-                                row.carrier,
-                                row.entry.carrierLabel,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (onChooseCarrier case final choose?)
-                        ChooseCarrierLink(onPressed: choose),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 26,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      StatusBadge(label: label, tone: tone),
-                      if (detail.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            detail,
-                            style: muted,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 12,
-                child: Text(
-                  eventTime == null
-                      ? l10n.noValue
-                      : formats.dateTime(eventTime),
-                  style: muted,
-                ),
-              ),
-              Expanded(
-                flex: 12,
-                child: Text(
-                  checkedAt == null
-                      ? l10n.noValue
-                      : formats.dateTime(checkedAt),
-                  style: muted,
-                ),
-              ),
-              if (showSource)
-                Expanded(
-                  flex: 14,
-                  child: Text(
-                    l10n.sourceName(row.source),
-                    style: muted,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              SizedBox(
-                width: _actionsWidth,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    if (onCheckInSite != null)
-                      SizedBox(
-                        width: _actionsWidth / 2,
-                        child: IconButton(
-                          tooltip: l10n.checkInSiteButton,
-                          icon: const Icon(Icons.travel_explore, size: 18),
-                          onPressed: onCheckInSite,
-                        ),
-                      ),
-                    SizedBox(
-                      width: _actionsWidth / 2,
-                      child: IconButton(
-                        tooltip: l10n.openCarrierWebsite,
-                        icon: const Icon(Icons.open_in_new, size: 18),
-                        onPressed:
-                            carrierUrlFor(
-                                      row.carrier,
-                                      row.entry.trackingNumber,
-                                    ) ==
-                                    null
-                                ? null
-                                : onOpenCarrier,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final fullTimes = _fitsFullTimes(
+                constraints.maxWidth,
+                showSource: showSource,
+              );
+              return Row(
+                children: [
+                  SizedBox(
+                    width: _orderWidth,
+                    child: Text(
+                      '$order',
+                      style: muted?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                  Expanded(
+                    flex: 18,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(row.entry.trackingNumber, style: _numberStyle),
+                        Text(l10n.rowOrigin(row), style: muted),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 16,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.md),
+                      child: Text(
+                        row.entry.recipient ?? l10n.noValue,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 12,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              CarrierLogo(carrier: row.carrier, size: 24),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  l10n.carrierDisplay(
+                                    row.carrier,
+                                    row.entry.carrierLabel,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (onChooseCarrier case final choose?)
+                            ChooseCarrierLink(onPressed: choose),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 26,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          StatusBadge(label: label, tone: tone),
+                          if (detail.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                detail,
+                                style: muted,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _TimeCell(time: eventTime, full: fullTimes, formats: formats),
+                  _TimeCell(time: checkedAt, full: fullTimes, formats: formats),
+                  if (showSource)
+                    Expanded(
+                      flex: 14,
+                      child: Text(
+                        l10n.sourceName(row.source),
+                        style: muted,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  SizedBox(
+                    width: _actionsWidth,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (onCheckInSite != null)
+                          SizedBox(
+                            width: _actionsWidth / 2,
+                            child: IconButton(
+                              tooltip: l10n.checkInSiteButton,
+                              icon: const Icon(Icons.travel_explore, size: 18),
+                              onPressed: onCheckInSite,
+                            ),
+                          ),
+                        SizedBox(
+                          width: _actionsWidth / 2,
+                          child: IconButton(
+                            tooltip: l10n.openCarrierWebsite,
+                            icon: const Icon(Icons.open_in_new, size: 18),
+                            onPressed:
+                                carrierUrlFor(
+                                          row.carrier,
+                                          row.entry.trackingNumber,
+                                        ) ==
+                                        null
+                                    ? null
+                                    : onOpenCarrier,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

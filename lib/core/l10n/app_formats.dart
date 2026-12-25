@@ -19,6 +19,18 @@ class AppFormats {
     };
   }
 
+  String shortDateTime(DateTime value, {DateTime? now}) {
+    final local = value.toLocal();
+    if (local.year != (now ?? DateTime.now()).year) return date(local);
+    final locale = language.intlLocale;
+    final time = DateFormat('HH:mm', locale).format(local);
+    return switch (language) {
+      AppLanguage.th ||
+      AppLanguage.en => '${DateFormat('d MMM', locale).format(local)} $time',
+      AppLanguage.zhHans => '${DateFormat('M月d日', locale).format(local)} $time',
+    };
+  }
+
   String date(DateTime value) {
     final locale = language.intlLocale;
     return switch (language) {

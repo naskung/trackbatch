@@ -900,6 +900,7 @@ try {
       const realQuota = await admin.$eval("[data-provider-quota]", (node) => ({ left: Number(node.dataset.providerQuota), text: node.textContent.replace(/\s+/g, " ") }));
       assert(realQuota.left > 0 && realQuota.text.includes(format(siteTh["admin.dash.provider_quota_used"], { used: String(200 - realQuota.left), total: "200" })), `the dashboard should show the real 17TRACK balance: ${JSON.stringify(realQuota)}`);
       assert(await admin.$("[data-profit] [data-cost-missing] a[href$='/settings#costs']"), "the profit card should ask the owner for the cost per number");
+      assert(await admin.$("[data-provider-quota] a[data-buy-quota][target=_blank][href^='https://admin.17track.net/']"), "the quota tile should link to the 17TRACK account");
 
       for (const viewport of [viewports.desktop, viewports.mobile]) {
         await admin.setViewport(viewport);

@@ -68,6 +68,7 @@ void main() {
       ),
       size: mobileSize,
     );
+    expect(find.byKey(const Key('account-warn-dot')), findsOneWidget);
     await tester.tap(inHeader(find.byType(AccountMenu)));
     await tester.pumpAndSettle();
     for (final shown in [
@@ -206,6 +207,7 @@ void main() {
       repository: memberRepository(const MemberSummary(credits: 50)),
       size: desktopSize,
     );
+    expect(find.byKey(const Key('account-warn-dot')), findsNothing);
     browser.picker.next = [fixtureFile('synthetic_bill.pdf')];
     await tapVisible(tester, find.text(l10n.pickFilesButton));
     await tester.tap(inHeader(find.byType(AccountMenu)));
