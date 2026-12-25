@@ -899,6 +899,7 @@ try {
       assert(await admin.$("[data-server-tile]"), "owner dashboard should show the server tile");
       const realQuota = await admin.$eval("[data-provider-quota]", (node) => ({ left: Number(node.dataset.providerQuota), text: node.textContent.replace(/\s+/g, " ") }));
       assert(realQuota.left > 0 && realQuota.text.includes(format(siteTh["admin.dash.provider_quota_used"], { used: String(200 - realQuota.left), total: "200" })), `the dashboard should show the real 17TRACK balance: ${JSON.stringify(realQuota)}`);
+      assert(await admin.$("[data-profit] [data-cost-missing] a[href$='/settings#costs']"), "the profit card should ask the owner for the cost per number");
 
       for (const viewport of [viewports.desktop, viewports.mobile]) {
         await admin.setViewport(viewport);
@@ -924,6 +925,8 @@ try {
       await admin.$eval("input[name=packages]", (input) => (input.value = "10:20"));
       await admin.$eval("input[name=credit_pool]", (input) => (input.value = "100"));
       await admin.$eval("input[name=promptpay_account]", (input) => (input.value = "000-0-00000-0"));
+      await admin.$eval("input[name=number_cost]", (input) => (input.value = "0.80"));
+      await admin.$eval("input[name=other_costs]", (input) => (input.value = "5"));
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
       assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "settings were not saved");
 
@@ -1218,13 +1221,17 @@ try {
         revenueBars: document.querySelectorAll("[data-chart=revenue] .bar-mark").length,
         sources: document.querySelector("[data-chart=sources] .legend")?.textContent.replace(/\s+/g, " "),
         poolAlert: document.querySelector("[data-chart=pool] [data-chart-alert]")?.textContent.trim(),
+        profit: Number(document.querySelector("[data-profit]")?.dataset.profit),
+        profitText: document.querySelector("[data-profit] .profit-figure")?.textContent.replace(/\s+/g, " ").trim(),
+        costMissing: document.querySelectorAll("[data-cost-missing]").length,
         styles: document.querySelectorAll("[style]").length,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
         dashboard.charts === "visitors,split,checks,pool,revenue,sources" && dashboard.days === 30 && dashboard.revenueBars === 1 &&
           dashboard.sources.includes(siteTh["account.source.transfer"]) && dashboard.sources.includes(format(siteTh["admin.dash.n_credits"], { n: "10" })) &&
-          dashboard.poolAlert === pool.alert && dashboard.styles === 0 && dashboard.overflow <= 0,
+          dashboard.poolAlert === pool.alert && dashboard.profit === 4500 && dashboard.costMissing === 0 &&
+          dashboard.profitText === `${siteTh["admin.profit.gain"]} ${format(siteTh["price.baht"], { n: "45" })}` && dashboard.styles === 0 && dashboard.overflow <= 0,
         `the dashboard charts: ${JSON.stringify(dashboard)}`,
       );
       await admin.hover("[data-chart=revenue] .bar-mark");
