@@ -816,7 +816,7 @@ $ curl https://track-batch.com/track/
 - ปัญหา: ปุ่มแบบแรกล้น 8 px ที่จอ 320 px (เทสต์จับได้ 3 ข้อ) แก้โดยย่อระยะและตัดเส้นคั่นบนมือถือ
 - เทสต์: `result_table_times_test.dart` (ใหม่ ใช้ฟอนต์จริง 3 ภาษา), `language_test.dart`, `account_menu_test.dart`; `e2e/run.mjs` ตรวจปุ่มซื้อโควตา
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 277 ข้าม 2, `fvm flutter build web ...` ✓ Built build/web, E2E แบ่ง 5 ส่วนผ่าน 23 จาก 24 ข้อ ข้อ "members" ไม่ผ่านเพราะโค้ดถ่ายภาพชั่วคราวเรียก `sleep` ที่ไม่มี รันด้วย `run.mjs` จริงแล้วผ่าน หลังเพิ่มปุ่มซื้อรันข้อที่ใช้หลังบ้าน 4 ข้อซ้ำผ่านทั้งหมด ข้อ real bill ข้าม
-- ยังไม่ได้ commit และยังไม่ขึ้นเว็บจริง
+- ขึ้นเว็บจริงแล้ว 2026-12-26 01:35 เวอร์ชัน `2026.12.26-0134` (commit `22fee1c`)
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
