@@ -842,110 +842,124 @@ try {
     }
   });
 
+  const nearbyLabels = JSON.parse(await readFile(path.join(apiDir, "internal/web/locales/th.json"), "utf8"));
+  const tileImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const openNearby = async (base, viewport, permissions, tilesWork = () => true) => {
+    const context = await browser.createBrowserContext();
+    await context.overridePermissions(base, permissions);
+    const page = await context.newPage();
+    await page.setViewport(viewports[viewport]);
+    await page.setGeolocation({ latitude: 13.765123, longitude: 100.647389 });
+    await page.setCookie({ name: "tb_consent", value: "declined", domain: "127.0.0.1", path: "/" });
+    const maps = [];
+    const tiles = [];
+    const others = [];
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.origin === "https://tile.openstreetmap.org") {
+        tiles.push({ url, referer: request.headers().referer });
+        if (tilesWork()) {
+          request.respond({ status: 200, contentType: "image/png", body: tileImage });
+        } else {
+          request.abort();
+        }
+        return;
+      }
+      if (url.origin === "https://www.google.com") {
+        maps.push({ url, referer: request.headers().referer });
+        request.respond({ status: 200, contentType: "text/html; charset=utf-8", body: `<body style="margin:0;background:#dbeafe"><p>${url.searchParams.get("q").replace(/[<&]/g, "")}</p>` });
+        return;
+      }
+      if (url.protocol !== "data:") {
+        others.push(`${request.method()} ${request.url()} ${request.postData() || ""}`);
+      }
+      request.continue();
+    });
+    await page.goto(`${base}/nearby`, { waitUntil: "networkidle0" });
+    const press = async (selector) => {
+      await page.$eval(selector, (node) => node.scrollIntoView({ block: "center" }));
+      await page.click(selector);
+    };
+    const shown = async (title, count) => {
+      await page.waitForFunction(
+        (wanted) => document.querySelector("[data-nearby-title]").textContent === wanted
+          && document.querySelector(".nearby-frame.is-current")
+          && !document.querySelector(".nearby-stage.is-loading")
+          && !document.querySelector("[data-nearby-locate]").disabled,
+        { timeout: 10000 },
+        title,
+      ).catch(async () => {
+        throw new Error(`${viewport} waited for "${title}" but saw "${await page.$eval("[data-nearby-title]", (node) => node.textContent)}"`);
+      });
+      assert(maps.length === count, `${viewport} "${title}": expected ${count} map loads, got ${maps.length}`);
+      const view = await page.evaluate(() => ({
+        current: document.querySelectorAll(".nearby-frame.is-current").length,
+        visible: [...document.querySelectorAll(".nearby-frame")].filter((node) => getComputedStyle(node).visibility === "visible").length,
+        frames: document.querySelectorAll(".nearby-frame").length,
+        top: Math.round(document.querySelector("[data-nearby-map]").getBoundingClientRect().top),
+        header: Math.round(document.querySelector(".site-header").getBoundingClientRect().bottom),
+        height: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        src: document.querySelector(".nearby-frame.is-current").src,
+        link: document.querySelector("[data-nearby-open]").href,
+      }));
+      assert(view.current === 1 && view.visible === 1, `${viewport} one map should show: ${JSON.stringify(view)}`);
+      assert(view.frames <= 6, `${viewport} too many maps kept: ${view.frames}`);
+      assert(view.top >= view.header - 1 && view.top < view.height / 2, `${viewport} the map should come into view: ${JSON.stringify(view)}`);
+      assert(view.overflow <= 0, `${viewport} the page overflows by ${view.overflow}px`);
+      return { q: new URL(view.src).searchParams.get("q"), link: new URL(view.link).searchParams.get("query") };
+    };
+    return { context, page, maps, tiles, others, errors, press, shown };
+  };
+
   await scenario("couriers near me: the Google map waits for the visitor, opened maps are reused, and the place goes only to Google", async () => {
     const mapsKey = "test-maps-embed-key-000";
     const near = await startServer("nearby", { GOOGLE_MAPS_EMBED_KEY: mapsKey });
-    const labels = JSON.parse(await readFile(path.join(apiDir, "internal/web/locales/th.json"), "utf8"));
-    const openNearby = async (base, viewport, permissions) => {
-      const context = await browser.createBrowserContext();
-      await context.overridePermissions(base, permissions);
-      const page = await context.newPage();
-      await page.setViewport(viewports[viewport]);
-      await page.setGeolocation({ latitude: 13.765123, longitude: 100.647389 });
-      await page.setCookie({ name: "tb_consent", value: "declined", domain: "127.0.0.1", path: "/" });
-      const maps = [];
-      const others = [];
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-      await page.setRequestInterception(true);
-      page.on("request", (request) => {
-        const url = new URL(request.url());
-        if (url.origin === "https://www.google.com") {
-          maps.push({ url, referer: request.headers().referer });
-          request.respond({ status: 200, contentType: "text/html; charset=utf-8", body: `<body style="margin:0;background:#dbeafe"><p>${url.searchParams.get("q").replace(/[<&]/g, "")}</p>` });
-          return;
-        }
-        others.push(`${request.method()} ${request.url()} ${request.postData() || ""}`);
-        request.continue();
-      });
-      await page.goto(`${base}/nearby`, { waitUntil: "networkidle0" });
-      const press = async (selector) => {
-        await page.$eval(selector, (node) => node.scrollIntoView({ block: "center" }));
-        await page.click(selector);
-      };
-      const shown = async (title, count) => {
-        await page.waitForFunction(
-          (wanted) => document.querySelector("[data-nearby-title]").textContent === wanted
-            && document.querySelector(".nearby-frame.is-current")
-            && !document.querySelector(".nearby-stage.is-loading")
-            && !document.querySelector("[data-nearby-locate]").disabled,
-          { timeout: 10000 },
-          title,
-        ).catch(async () => {
-          throw new Error(`${viewport} waited for "${title}" but saw "${await page.$eval("[data-nearby-title]", (node) => node.textContent)}"`);
-        });
-        assert(maps.length === count, `${viewport} "${title}": expected ${count} map loads, got ${maps.length}`);
-        const view = await page.evaluate(() => ({
-          current: document.querySelectorAll(".nearby-frame.is-current").length,
-          visible: [...document.querySelectorAll(".nearby-frame")].filter((node) => getComputedStyle(node).visibility === "visible").length,
-          frames: document.querySelectorAll(".nearby-frame").length,
-          top: Math.round(document.querySelector("[data-nearby-map]").getBoundingClientRect().top),
-          header: Math.round(document.querySelector(".site-header").getBoundingClientRect().bottom),
-          height: window.innerHeight,
-          overflow: document.documentElement.scrollWidth - window.innerWidth,
-          src: document.querySelector(".nearby-frame.is-current").src,
-          link: document.querySelector("[data-nearby-open]").href,
-        }));
-        assert(view.current === 1 && view.visible === 1, `${viewport} one map should show: ${JSON.stringify(view)}`);
-        assert(view.frames <= 6, `${viewport} too many maps kept: ${view.frames}`);
-        assert(view.top >= view.header - 1 && view.top < view.height / 2, `${viewport} the map should come into view: ${JSON.stringify(view)}`);
-        assert(view.overflow <= 0, `${viewport} the page overflows by ${view.overflow}px`);
-        return { q: new URL(view.src).searchParams.get("q"), link: new URL(view.link).searchParams.get("query") };
-      };
-      return { context, page, maps, others, errors, press, shown };
-    };
     try {
       for (const viewport of ["mobile", "desktop"]) {
-        const { context, page, maps, others, errors, press, shown } = await openNearby(near.base, viewport, ["geolocation"]);
-        const nearArea = (area) => labels["nearby.map.near"].replace("{area}", area);
-        const me = nearArea("เขตบางกะปิ กรุงเทพมหานคร");
+        const { context, page, maps, tiles, others, errors, press, shown } = await openNearby(near.base, viewport, ["geolocation"]);
+        const nearArea = (area) => nearbyLabels["nearby.map.near"].replace("{area}", area);
+        const me = nearArea("แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร");
         assert(maps.length === 0 && !(await page.$("iframe")), "the map should wait for the visitor");
 
         await press("[data-nearby-locate]");
-        await shown(`${labels["nearby.courier.all"]} · ${me}`, 1);
+        await shown(`${nearbyLabels["nearby.courier.all"]} · ${me}`, 1);
         const first = maps[0].url;
         assert(first.pathname === "/maps/embed/v1/search", `map address ${first.pathname}`);
         assert(first.searchParams.get("key") === mapsKey && first.searchParams.get("language") === "th", "the map should get the key and the language");
-        assert(first.searchParams.get("q") === "จุดส่งพัสดุ near เขตบางกะปิ กรุงเทพมหานคร", `the map should search by area name: ${first.searchParams.get("q")}`);
+        assert(first.searchParams.get("q") === "จุดส่งพัสดุ near แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร", `the map should search by area name: ${first.searchParams.get("q")}`);
         assert(maps.every(({ url }) => [...url.searchParams.keys()].sort().join() === "key,language,q"), `the map should not get coordinates: ${first}`);
         assert(maps[0].referer === `${near.base}/`, `Google should see only the site address: ${maps[0].referer}`);
 
         await press('[data-nearby-courier="flash"]');
-        await shown(`${labels["carrier.flash"]} · ${me}`, 2);
+        await shown(`${nearbyLabels["carrier.flash"]} · ${me}`, 2);
         assert((await page.$eval('[data-nearby-courier="flash"]', (node) => node.getAttribute("aria-pressed"))) === "true", "the chosen courier should be marked");
         await press('[data-nearby-courier="all"]');
-        await shown(`${labels["nearby.courier.all"]} · ${me}`, 2);
+        await shown(`${nearbyLabels["nearby.courier.all"]} · ${me}`, 2);
         await press("[data-nearby-locate]");
-        await shown(`${labels["nearby.courier.all"]} · ${me}`, 2);
+        await shown(`${nearbyLabels["nearby.courier.all"]} · ${me}`, 2);
         await page.screenshot({ path: path.join(out, `nearby-${viewport}.png`), fullPage: true });
 
         await press('[data-nearby-courier="jt"]');
-        await shown(`${labels["carrier.jt"]} · ${me}`, 3);
+        await shown(`${nearbyLabels["carrier.jt"]} · ${me}`, 3);
         await page.type("[data-nearby-area]", "  บางแค   กรุงเทพ ");
         await page.keyboard.press("Enter");
-        const typed = await shown(`${labels["carrier.jt"]} · ${nearArea("บางแค กรุงเทพ")}`, 4);
+        const typed = await shown(`${nearbyLabels["carrier.jt"]} · ${nearArea("บางแค กรุงเทพ")}`, 4);
         assert(typed.q === "J&T Express near บางแค กรุงเทพ" && typed.link === typed.q, `typed area search: ${JSON.stringify(typed)}`);
         await press("[data-nearby-locate]");
-        await shown(`${labels["carrier.jt"]} · ${me}`, 4);
+        await shown(`${nearbyLabels["carrier.jt"]} · ${me}`, 4);
 
         let loads = 4;
         for (const code of ["thailandpost", "kex", "spx", "lex"]) {
           await press(`[data-nearby-courier="${code}"]`);
-          await shown(`${labels[`nearby.courier.${code}`] || labels[`carrier.${code}`]} · ${me}`, ++loads);
+          await shown(`${nearbyLabels[`nearby.courier.${code}`] || nearbyLabels[`carrier.${code}`]} · ${me}`, ++loads);
         }
         await press('[data-nearby-courier="flash"]');
-        await shown(`${labels["carrier.flash"]} · ${me}`, ++loads);
+        await shown(`${nearbyLabels["carrier.flash"]} · ${me}`, ++loads);
 
         const leaked = others.filter((entry) => /13\.7|100\.6|%E0%B8%9A%E0%B8%B2%E0%B8%87|บางแค/.test(entry));
         assert(leaked.length === 0, `the place reached our server: ${leaked.join(" | ")}`);
@@ -958,13 +972,14 @@ try {
         ]) {
           await page.setGeolocation({ latitude, longitude });
           await press("[data-nearby-locate]");
-          await shown(`${labels["carrier.flash"]} · ${nearArea(area)}`, ++loads);
+          await shown(`${nearbyLabels["carrier.flash"]} · ${nearArea(area)}`, ++loads);
         }
         await page.setGeolocation({ latitude: 1.3521, longitude: 103.8198 });
         await press("[data-nearby-locate]");
         await page.waitForSelector("[data-nearby-error]:not([hidden])", { timeout: 10000 });
-        assert((await page.$eval("[data-nearby-error]", (node) => node.textContent)) === labels["nearby.error.outside"], "a place outside Thailand should say what to do");
+        assert((await page.$eval("[data-nearby-error]", (node) => node.textContent)) === nearbyLabels["nearby.error.outside"], "a place outside Thailand should say what to do");
         assert(others.every((entry) => entry.split(" ")[1].startsWith(near.base)), `unexpected requests: ${others.join(" | ")}`);
+        assert(tiles.length === 0 && !others.some((entry) => entry.includes("/leaflet/")), "the pin map should wait until the visitor wants to place a pin");
         const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie + location.href);
         assert(!/13\.7|บางแค/.test(kept) && kept.endsWith("/nearby"), `the place was stored: ${kept}`);
         assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
@@ -974,11 +989,11 @@ try {
       const denied = await openNearby(near.base, "mobile", []);
       await denied.press('[data-nearby-courier="flash"]');
       await denied.page.waitForSelector("[data-nearby-error]:not([hidden])", { timeout: 20000 });
-      assert((await denied.page.$eval("[data-nearby-error]", (node) => node.textContent)) === labels["nearby.error.denied"], "a refused location should say what to do");
+      assert((await denied.page.$eval("[data-nearby-error]", (node) => node.textContent)) === nearbyLabels["nearby.error.denied"], "a refused location should say what to do");
       assert(denied.maps.length === 0, "a refused location should not load a map");
       await denied.page.type("[data-nearby-area]", "บางแค");
       await denied.page.keyboard.press("Enter");
-      await denied.shown(`${labels["carrier.flash"]} · ${labels["nearby.map.near"].replace("{area}", "บางแค")}`, 1);
+      await denied.shown(`${nearbyLabels["carrier.flash"]} · ${nearbyLabels["nearby.map.near"].replace("{area}", "บางแค")}`, 1);
       assert(await denied.page.$eval("[data-nearby-error]", (node) => node.hidden), "the message should go away after a typed area");
       await denied.context.close();
     } finally {
@@ -994,11 +1009,141 @@ try {
     await links.context.close();
   });
 
+  await scenario("couriers near me: a pin the visitor places picks the area when the device is wrong", async () => {
+    const near = await startServer("nearby-pin", { GOOGLE_MAPS_EMBED_KEY: "test-maps-embed-key-000" });
+    try {
+      for (const viewport of ["mobile", "desktop"]) {
+        let working = true;
+        const { context, page, maps, tiles, others, errors, press, shown } = await openNearby(near.base, viewport, ["geolocation"], () => working);
+        const nearArea = (area) => nearbyLabels["nearby.map.near"].replace("{area}", area);
+        const all = nearbyLabels["nearby.courier.all"];
+        const read = (selector) => page.$eval(selector, (node) => (node.closest("[hidden]") ? null : node.textContent));
+        const picking = async (area) => {
+          await page.waitForFunction((wanted) => {
+            const text = document.querySelector("[data-nearby-picked]");
+            return !text.closest("[hidden]") && !document.querySelector("[data-nearby-picker-pin][hidden]") && text.textContent === wanted;
+          }, { timeout: 10000 }, area).catch(async () => {
+            throw new Error(`${viewport} the pin should be at "${area}" but is at "${await read("[data-nearby-picked]")}"`);
+          });
+          const view = await page.evaluate(() => {
+            const map = document.querySelector("[data-nearby-picker-map]").getBoundingClientRect();
+            const pin = document.querySelector("[data-nearby-picker-pin]").getBoundingClientRect();
+            const credit = document.querySelector(".leaflet-control-attribution");
+            const box = credit.getBoundingClientRect();
+            const middle = document.elementFromPoint(map.x + map.width / 2, map.y + map.height / 2);
+            return {
+              tip: [Math.round(pin.x + pin.width / 2 - map.x - map.width / 2), Math.round(pin.bottom - map.y - map.height / 2)],
+              onTop: document.querySelector("[data-nearby-picker-map]").contains(middle),
+              credit: credit.textContent,
+              link: credit.querySelector("a").href,
+              creditInside: box.left >= map.left && box.bottom <= map.bottom + 1 && box.width > 60,
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              links: document.querySelector("[data-nearby-links]").hidden,
+            };
+          });
+          assert(Math.abs(view.tip[0]) <= 1 && Math.abs(view.tip[1]) <= 3, `${viewport} the tip of the pin should be the middle of the map: ${view.tip}`);
+          assert(view.onTop, `${viewport} the pin map should cover the Google map`);
+          assert(view.credit === "© OpenStreetMap contributors" && view.link === "https://www.openstreetmap.org/copyright" && view.creditInside, `${viewport} the map credit should be visible: ${JSON.stringify(view)}`);
+          assert(view.overflow <= 0 && view.links, `${viewport} pin view: ${JSON.stringify(view)}`);
+          assert((await read("[data-nearby-title]")) === nearbyLabels["nearby.pin.help"], `${viewport} the heading should say how to place the pin`);
+        };
+
+        await press("[data-nearby-pin]");
+        await picking("ตำบลบางพระ อำเภอศรีราชา ชลบุรี");
+        assert(tiles.length > 0 && maps.length === 0, `${viewport} placing a pin should load only the pin map`);
+        assert(tiles.every(({ url }) => /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname) && !url.search), `tile address ${tiles[0].url}`);
+        assert(tiles.every(({ referer }) => referer === `${near.base}/`), `OpenStreetMap should see the site address: ${tiles[0].referer}`);
+        await press("[data-nearby-pin-cancel]");
+        assert((await read("[data-nearby-title]")) === nearbyLabels["nearby.map.waiting"] && (await read("[data-nearby-picked]")) === null, `${viewport} cancel should go back to the empty map`);
+
+        await page.setGeolocation({ latitude: 13.7563, longitude: 100.5018, accuracy: 25000 });
+        await press("[data-nearby-locate]");
+        const wrong = nearArea("แขวงบวรนิเวศ เขตพระนคร กรุงเทพมหานคร");
+        await shown(`${all} · ${wrong}`, 1);
+        assert((await read("[data-nearby-rough]")) === nearbyLabels["nearby.pin.rough"].replace("{km}", "25"), `${viewport} a rough location should say so`);
+
+        await press("[data-nearby-again]");
+        await picking("แขวงบวรนิเวศ เขตพระนคร กรุงเทพมหานคร");
+        await press('[data-nearby-courier="flash"]');
+        assert(maps.length === 1 && (await read("[data-nearby-picked]")) !== null, `${viewport} choosing a courier should keep the pin map open`);
+        await page.$eval("[data-nearby-picker-map]", (node) => node.scrollIntoView({ block: "center" }));
+        await page.screenshot({ path: path.join(out, `nearby-pin-${viewport}.png`) });
+        const box = await (await page.$("[data-nearby-picker-map]")).boundingBox();
+        const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const pressed = await page.evaluate(() => document.querySelector("[data-nearby-picked]").textContent);
+        await page.mouse.click(middle.x + 90, middle.y - 60);
+        await page.waitForFunction((before) => document.querySelector("[data-nearby-picked]").textContent !== before, { timeout: 5000 }, pressed);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const afterPress = await read("[data-nearby-picked]");
+        await page.focus("[data-nearby-picker-map]");
+        for (let i = 0; i < 12 && (await read("[data-nearby-picked]")) === afterPress; i++) {
+          await page.keyboard.press("ArrowRight");
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const chosen = await read("[data-nearby-picked]");
+        assert(chosen && chosen !== afterPress, `${viewport} the arrow keys should move the pin: ${chosen}`);
+        await press("[data-nearby-pin-confirm]");
+        const result = await shown(`${nearbyLabels["carrier.flash"]} · ${nearArea(chosen)}`, 2);
+        assert(result.q === `Flash Express near ${chosen}` && result.link === result.q, `${viewport} the pin should pick the area: ${JSON.stringify(result)}`);
+        assert((await read("[data-nearby-rough]")) === null, `${viewport} a pin is exact, so the warning should go away`);
+
+        await press("[data-nearby-again]");
+        await picking(chosen);
+        await press("[data-nearby-pin-cancel]");
+        await shown(`${nearbyLabels["carrier.flash"]} · ${nearArea(chosen)}`, 2);
+
+        await page.type("[data-nearby-area]", "อ.แม่สอด ตาก");
+        await page.keyboard.press("Enter");
+        await shown(`${nearbyLabels["carrier.flash"]} · ${nearArea("อ.แม่สอด ตาก")}`, 3);
+        await press("[data-nearby-again]");
+        await page.waitForFunction(() => / อำเภอแม่สอด ตาก$/.test(document.querySelector("[data-nearby-picked]").textContent), { timeout: 5000 });
+
+        for (let i = 0; i < 9; i++) {
+          await page.click(".leaflet-control-zoom-out");
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        await page.focus("[data-nearby-picker-map]");
+        for (let i = 0; i < 8 && !(await page.$eval("[data-nearby-pin-confirm]", (node) => node.disabled)); i++) {
+          await page.keyboard.press("ArrowLeft");
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+        assert((await read("[data-nearby-picked]")) === nearbyLabels["nearby.pin.outside"], `${viewport} a pin outside Thailand should say so`);
+        assert(await page.$eval("[data-nearby-pin-confirm]", (node) => node.disabled), `${viewport} a pin outside Thailand cannot be searched`);
+        await press("[data-nearby-pin-cancel]");
+
+        assert(others.filter((entry) => entry.includes("/leaflet/")).length === 2, "the pin map files should load once");
+        assert(others.filter((entry) => entry.includes("/static/places/")).length === 1, "the list of places should load once");
+        assert(others.every((entry) => entry.split(" ")[1].startsWith(near.base) && !/13\.7|100\.5/.test(entry)), `unexpected requests: ${others.join(" | ")}`);
+        assert(maps.every(({ url }) => [...url.searchParams.keys()].sort().join() === "key,language,q" && !/13\.7|100\.5/.test(decodeURIComponent(url.href))), "Google should not get the coordinates of the pin");
+        const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie + location.href);
+        assert(!/13\.7|แขวง|แม่สอด/.test(kept) && kept.endsWith("/nearby"), `the pin was stored: ${kept}`);
+        assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+        await context.close();
+
+        working = false;
+        const broken = await openNearby(near.base, viewport, [], () => working);
+        await broken.press("[data-nearby-pin]");
+        await broken.page.waitForSelector("[data-nearby-error]:not([hidden])", { timeout: 10000 });
+        assert((await broken.page.$eval("[data-nearby-error]", (node) => node.textContent)) === nearbyLabels["nearby.pin.failed"], "a pin map that does not load should say what to do");
+        assert(await broken.page.$eval("[data-nearby-picker]", (node) => node.hidden), "a broken pin map should close");
+        working = true;
+        await broken.press("[data-nearby-pin]");
+        await broken.page.waitForFunction(() => document.querySelector(".leaflet-tile-loaded") && !document.querySelector("[data-nearby-pin-confirm]").disabled, { timeout: 10000 });
+        assert(await broken.page.$eval("[data-nearby-error]", (node) => node.hidden), "trying again should clear the message");
+        await broken.context.close();
+      }
+    } finally {
+      near.stop();
+    }
+  });
+
   await scenario("visitor counter: site pages and the app send empty heartbeats and the footer shows the counts", async () => {
     const counted = await startServer("visitors");
     try {
       const page = await browser.newPage();
       await page.setViewport(viewports.mobile);
+      await page.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
       const requests = [];
       page.on("request", (request) => requests.push({ url: request.url(), method: request.method(), body: request.postData() }));
       await page.goto(`${counted.base}/`, { waitUntil: "networkidle0" });
