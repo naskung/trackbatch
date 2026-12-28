@@ -1253,6 +1253,49 @@ try {
       assert(mock.calls.googleTokens === 1, "Google token endpoint should be called once with a valid PKCE verifier");
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
       assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
+      for (const viewport of [viewports.mobile, viewports.desktop]) {
+        const front = await visitor.newPage();
+        await front.setViewport(viewport);
+        await front.goto(`${members.base}/`, { waitUntil: "networkidle0" });
+        const signedUp = await front.evaluate(() => ({
+          text: document.querySelector("[data-member-count]")?.textContent.trim(),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }));
+        assert(
+          signedUp.text === format(siteTh["home.hero.members"], { n: "1" }) && signedUp.overflow <= 0,
+          `the home page should show how many people signed up at ${viewport.width}px: ${JSON.stringify(signedUp)}`,
+        );
+        await front.screenshot({ path: path.join(out, `home-members-${viewport.width}.png`) });
+        await front.close();
+      }
+      const countSettings = await staff.newPage();
+      await countSettings.setViewport(viewports.desktop);
+      const homeCount = async () =>
+        (await (await fetch(`${members.base}/`)).text()).match(/data-member-count>[\s\S]*?<\/svg>\s*([^<]+?)\s*<\/p>/)?.[1] ?? "";
+      for (const [show, minimum, adjust, state, count] of [
+        [true, "5", "0", "waiting", ""],
+        [true, "5", "4", "on", "5"],
+        [false, "5", "4", "off", ""],
+        [true, "1", "-1", "waiting", ""],
+        [true, "1", "0", "on", "1"],
+      ]) {
+        await countSettings.goto(`${members.base}/trackbatch-admin/settings`, { waitUntil: "networkidle0" });
+        await countSettings.$eval("input[name=show_members]", (box, on) => (box.checked = on), show);
+        await countSettings.$eval("input[name=members_min]", (input, value) => (input.value = value), minimum);
+        await countSettings.$eval("input[name=members_adjust]", (input, value) => (input.value = value), adjust);
+        await Promise.all([countSettings.waitForNavigation({ waitUntil: "networkidle0" }), countSettings.click("form[action$='/settings'] button[type=submit]")]);
+        const shown = { state: await countSettings.$eval("[data-members-state]", (node) => node.dataset.membersState), home: await homeCount() };
+        const wanted = { state, home: count && format(siteTh["home.hero.members"], { n: count }) };
+        assert(JSON.stringify(shown) === JSON.stringify(wanted), `member count with ${show}/${minimum}/${adjust}: ${JSON.stringify(shown)}, want ${JSON.stringify(wanted)}`);
+        if (adjust === "4" && show) {
+          for (const viewport of [viewports.mobile, viewports.desktop]) {
+            await countSettings.setViewport(viewport);
+            assert(!(await countSettings.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `settings overflow at ${viewport.width}px`);
+            await (await countSettings.$("#members-count")).screenshot({ path: path.join(out, `admin-members-count-${viewport.width}.png`) });
+          }
+        }
+      }
+      await countSettings.close();
       await visitor.overridePermissions(members.base, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
       await account.bringToFront();
       await account.$eval(".member-panel [data-copy]", (node) => node.scrollIntoView({ block: "center" }));
