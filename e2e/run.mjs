@@ -1966,6 +1966,48 @@ try {
       await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/settings'] button[type=submit]")]);
       assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.saved"]), "settings were not saved");
 
+      const guest = await visitor.newPage();
+      const guestErrors = [];
+      guest.on("pageerror", (error) => guestErrors.push(error.message));
+      guest.on("console", (message) => message.type() === "error" && guestErrors.push(message.text()));
+      const startLine = format(siteTh["home.hero.price"], { price: "100", n: "50" });
+      const startNote = format(siteTh["account.start_custom"], { price: "100", n: "50" });
+      for (const viewport of [viewports.mobile, viewports.desktop]) {
+        await guest.setViewport(viewport);
+        for (const [route, name, wanted] of [["/", "home", startLine], ["/account", "account", startNote]]) {
+          await guest.goto(`${shop.base}${route}`, { waitUntil: "networkidle0" });
+          const start = await guest.evaluate(() => ({
+            text: document.querySelector("[data-start-price]")?.textContent.trim(),
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          }));
+          assert(start.text === wanted && start.overflow <= 0, `${route} at ${viewport.width}px should show the starting price: ${JSON.stringify(start)}`);
+          await guest.$eval("[data-start-price]", (node) => node.scrollIntoView({ block: "center" }));
+          await guest.screenshot({ path: path.join(out, `promo-${name}-${viewport.width}.png`) });
+        }
+      }
+      for (const route of ["/", "/guide", "/account", "/track/"]) {
+        await guest.goto(`${shop.base}${route}`, { waitUntil: "networkidle0" });
+        const share = await guest.evaluate(() => ({
+          url: document.querySelector('meta[property="og:url"]')?.content,
+          canonical: document.querySelector("link[rel=canonical]")?.href,
+          title: document.querySelector('meta[property="og:title"]')?.content,
+          image: document.querySelector('meta[property="og:image"]')?.content,
+        }));
+        const picture = await fetch(share.image);
+        assert(
+          share.url === `${shop.base}${route}` && share.canonical === share.url && share.title.includes(siteTh["site.name"]) &&
+            picture.ok && picture.headers.get("content-type") === "image/png",
+          `${route} should carry share tags: ${JSON.stringify(share)}`,
+        );
+      }
+      const robots = await (await fetch(`${shop.base}/robots.txt`)).text();
+      assert(robots.includes(`Sitemap: ${shop.base}/sitemap.xml`) && !robots.includes("admin"), `robots.txt: ${robots}`);
+      const sitemap = await (await fetch(`${shop.base}/sitemap.xml`)).text();
+      const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+      assert(listed.length === 7 && listed.includes(`${shop.base}/account`) && listed.includes(`${shop.base}/track/`), `sitemap: ${listed.join()}`);
+      assert(guestErrors.length === 0, `console errors: ${guestErrors.join(" | ")}`);
+      await guest.close();
+
       const account = await visitor.newPage();
       await account.setViewport(viewports.mobile);
       await account.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
