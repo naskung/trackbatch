@@ -863,6 +863,7 @@ $ curl https://track-batch.com/track/
 - `e2e/make_share_image.mjs` ใหม่: สร้าง `../api-trackbatch/internal/web/static/share.png` (1200×630) จากข้อความไทย ฟอนต์ และสไตล์ของหน้าแรก ใช้เลขสมมติเท่านั้น
 - `e2e/run.mjs` ข้อ "custom pack": คนที่ยังไม่เข้าสู่ระบบเห็นราคาเริ่มต้น 100 บาทในหน้าแรกและหน้าเติมเครดิตทั้งสองจอโดยไม่ล้น, หน้าแรก คู่มือ บัญชี และ `/track/` มีแท็กแชร์และรูปโหลดได้, `robots.txt` กับ `sitemap.xml` ถูกต้อง, ไม่มีข้อผิดพลาดในหน้า (ฝั่ง Go ดูข้อ 81 ของ `../api-trackbatch/docs/WORK_LOG.md`)
 - ผล: E2E ผ่าน 26/26 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม) โค้ด Flutter ไม่มีการแก้ จึงไม่ได้รัน `fvm flutter analyze` และ `fvm flutter test`
+- ขึ้นเว็บจริงแล้ว 2026-12-28 เวอร์ชัน `2026.12.28-1044` (commit `c3f7961`) ก่อนขึ้นรัน `fvm flutter analyze` (No issues found) และ `fvm flutter test` ผ่าน 316 ข้าม 2 เปิด `/track/` บนเว็บจริงไม่มีข้อผิดพลาด
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
