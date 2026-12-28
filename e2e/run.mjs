@@ -2047,6 +2047,34 @@ try {
       await admin.goto(`${shop.base}/trackbatch-admin/credits`, { waitUntil: "networkidle0" });
       const row = await admin.$eval("[data-transfer]", (node) => node.textContent.replace(/\s+/g, " "));
       assert(row.includes(code) && row.includes("700") && row.includes(format(siteTh["price.baht"], { n: "1,246" })), `staff should see 700 credits for 1,246 baht: ${row}`);
+      await account.goto(`${shop.base}/account`, { waitUntil: "networkidle0" });
+      const hasDelete = await account.evaluate(() => Boolean(document.querySelector("form[action*=delete]")) || document.body.innerText.includes("ลบบัญชี"));
+      assert(!hasDelete, "customers must not find a delete button on the account page");
+      const memberPage = `${shop.base}/trackbatch-admin/members/${code.replace("-", "")}`;
+      for (const viewport of [viewports.mobile, viewports.desktop]) {
+        await admin.setViewport(viewport);
+        await admin.goto(memberPage, { waitUntil: "networkidle0" });
+        assert(!(await admin.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `member page overflows at ${viewport.width}px`);
+        await (await admin.$("#delete")).screenshot({ path: path.join(out, `admin-delete-member-${viewport.width}.png`) });
+      }
+      const dialogs = [];
+      const onDialog = (dialog) => {
+        dialogs.push(dialog.message());
+        return dialog.accept();
+      };
+      admin.on("dialog", onDialog);
+      await admin.type("#delete input[name=confirm]", "WRONG234");
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("#delete button[type=submit]")]);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.err.confirm_code"]), "a wrong code must not delete the member");
+      await account.reload({ waitUntil: "networkidle0" });
+      assert(await account.$("[data-member-code]"), "the member should still be signed in after a wrong code");
+      await admin.type("#delete input[name=confirm]", code);
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("#delete button[type=submit]")]);
+      admin.off("dialog", onDialog);
+      assert((await admin.$eval(".flash", (node) => node.textContent)).includes(siteTh["admin.ok.member_deleted"]), "the owner should delete the member");
+      assert(dialogs.length === 2 && dialogs.every((message) => message.includes(code)), `each deletion should ask once more: ${dialogs.join(" | ")}`);
+      await account.reload({ waitUntil: "networkidle0" });
+      assert(!(await account.$("[data-member-code]")) && (await account.$("[data-signin]")), "a deleted member should be signed out");
       assert(!shop.log().includes(ownerPassword), "the owner password found in server log");
     } finally {
       await staff.close();

@@ -865,6 +865,11 @@ $ curl https://track-batch.com/track/
 - ผล: E2E ผ่าน 26/26 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม) โค้ด Flutter ไม่มีการแก้ จึงไม่ได้รัน `fvm flutter analyze` และ `fvm flutter test`
 - ขึ้นเว็บจริงแล้ว 2026-12-28 เวอร์ชัน `2026.12.28-1044` (commit `c3f7961`) ก่อนขึ้นรัน `fvm flutter analyze` (No issues found) และ `fvm flutter test` ผ่าน 316 ข้าม 2 เปิด `/track/` บนเว็บจริงไม่มีข้อผิดพลาด
 
+## 79. E2E ของการลบบัญชีจากหลังบ้าน (2026-12-28)
+
+- `e2e/run.mjs` ข้อ "custom pack": หน้าบัญชีของลูกค้าไม่มีปุ่มลบ, เจ้าของพิมพ์รหัสผิดแล้วไม่ลบ, พิมพ์ถูกแล้วลบและลูกค้าออกจากระบบ, หน้าสมาชิกไม่ล้นจอที่ 390 และ 1280 px (ฝั่ง Go ดูข้อ 82 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- ผล: E2E ผ่าน 26/26 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม) โค้ด Flutter ไม่มีการแก้ จึงไม่ได้รัน `fvm flutter analyze` และ `fvm flutter test`
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
