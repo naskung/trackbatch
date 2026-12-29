@@ -8,6 +8,12 @@ const web = path.resolve(process.env.TRACKBATCH_API_DIR || path.join(here, "../.
 const chrome = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const text = JSON.parse(await readFile(path.join(web, "locales/th.json"), "utf8"));
 
+const home = await readFile(path.join(web, "templates/home.html"), "utf8");
+const iconSource = home.match(/\{\{define "status-icon"\}\}(<svg[^>]*>)([\s\S]*?)<\/svg>\{\{end\}\}/);
+const [delivered, transit, attention] = iconSource[2].split(/\{\{-[^}]*\}\}/).map((part) => part.trim()).filter(Boolean);
+const icons = { delivered, transit, attention };
+const icon = (tone) => `${iconSource[1]}${icons[tone]}</svg>`;
+
 let css = await readFile(path.join(web, "static/site.css"), "utf8");
 for (const [match, file] of css.matchAll(/url\(["']?(?:\/static\/)?(fonts\/[^"')]+)["']?\)/g)) {
   const font = await readFile(path.join(web, "static", file.split("?")[0]));
@@ -45,7 +51,7 @@ body { display: grid; grid-template-columns: 610px 1fr; gap: 40px; align-items: 
   <div class="mock-head"><span class="mock-file-icon">PDF</span><span class="mock-file"><strong>${text["home.mock.file"]}</strong><span>${text["home.mock.meta"]}</span></span></div>
   <div class="mock-stats">${count("delivered", 17)}${count("transit", 8)}${count("attention", 2)}</div>
   <div class="mock-bar"><span class="bar-delivered"></span><span class="bar-transit"></span><span class="bar-attention"></span></div>
-  <ul class="mock-rows">${rows.map(([carrier, number, tone]) => `<li><span class="mock-carrier">${carrier}</span><code>${number}</code><span class="mock-status status-${tone}">${text[`home.mock.${tone}`]}</span></li>`).join("")}</ul>
+  <ul class="mock-rows">${rows.map(([carrier, number, tone]) => `<li><span class="mock-carrier">${carrier}</span><code>${number}</code><span class="mock-status status-${tone}">${icon(tone)}${text[`home.mock.${tone}`]}</span></li>`).join("")}</ul>
 </div></div>
 </body></html>`;
 

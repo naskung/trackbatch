@@ -20,7 +20,7 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | --- | --- | --- |
 | `AppButton` | ปุ่มทุกแบบในแอป | `label`, `onPressed` (null = ปิด), `icon`, `variant` (`primary`, `secondary`, `text`, `danger`), `busy` (แสดงวงหมุนและปิดปุ่ม), `expand` (เต็มความกว้าง) |
 | `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `monospace` (เลขพัสดุ), `textCapitalization` |
-| `StatusBadge` | ป้ายสถานะสั้น ๆ | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
+| `StatusBadge` | ป้ายสถานะสั้น ๆ มีไอคอนตามความหมาย (`progress` เป็นวงหมุน) ที่อื่นที่แสดงสถานะใช้ `StatusBadge.iconFor(tone)` และ `StatusBadge.colorsFor(tone)` ให้ไอคอนและสีตรงกัน | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
 | `CarrierLogo` | โลโก้จริงของขนส่งจาก `assets/carriers/<code>.png` (`CarrierBadges.logoAsset`) มุมโค้ง โหลดไม่ได้ใช้ป้ายตัวอักษรสีจาก `CarrierBadges` แทน `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
 
@@ -79,7 +79,8 @@ ErrorBox(
 | `results/widgets/result_row_views.dart` | `StatusBadge`, `CarrierLogo` |
 | `results/widgets/carrier_choice.dart` | `CarrierPicker` |
 | `bill_import/widgets/typed_number_bar.dart` | `AppTextField`, `CarrierDropdown`, `AppButton` |
-| `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา) |
+| `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา), ไอคอนและสีของ `StatusBadge` ในตัวกรองสถานะ |
+| `results/widgets/summary_strip.dart` | ไอคอนและสีของ `StatusBadge` |
 | `results/widgets/parcel_detail_view.dart` | `CarrierLogo`, `AppButton`, `ErrorBox` |
 | `results/widgets/carrier_links.dart` | `CarrierLogo`, `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข, เปิดหน้าค้นหาทางการ) |
 | `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState` |

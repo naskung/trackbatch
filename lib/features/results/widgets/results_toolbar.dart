@@ -9,6 +9,7 @@ import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/results_filter.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_text_field.dart';
+import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 class ResultsToolbar extends StatefulWidget {
   const ResultsToolbar({
@@ -136,7 +137,10 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
               for (final group in StatusGroup.values)
                 DropdownMenuItem(
                   value: group.name,
-                  child: Text(l10n.groupLabel(group)),
+                  child: _StatusOption(
+                    label: l10n.groupLabel(group),
+                    tone: l10n.groupTone(group),
+                  ),
                 ),
             ],
             onChanged:
@@ -165,6 +169,25 @@ class _ResultsToolbarState extends State<ResultsToolbar> {
           onSelectionChanged:
               (selection) => widget.onViewSelected(selection.first),
         ),
+      ],
+    );
+  }
+}
+
+class _StatusOption extends StatelessWidget {
+  const _StatusOption({required this.label, required this.tone});
+
+  final String label;
+  final BadgeTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (_, accent) = StatusBadge.colorsFor(tone);
+    return Row(
+      children: [
+        Icon(StatusBadge.iconFor(tone), size: 18, color: accent),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
   }

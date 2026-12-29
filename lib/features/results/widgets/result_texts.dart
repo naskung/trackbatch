@@ -53,6 +53,13 @@ extension ResultTexts on AppLocalizations {
     StatusGroup.notChecked => summaryNotChecked,
   };
 
+  BadgeTone groupTone(StatusGroup group) => switch (group) {
+    StatusGroup.delivered => BadgeTone.success,
+    StatusGroup.inTransit => BadgeTone.info,
+    StatusGroup.needsReview => BadgeTone.warning,
+    StatusGroup.notChecked => BadgeTone.neutral,
+  };
+
   (String, BadgeTone) rowStatus(ResultRow row) {
     switch (row.phase) {
       case RowPhase.needsReview:

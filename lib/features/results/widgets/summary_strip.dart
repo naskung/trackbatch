@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 class SummaryStrip extends StatelessWidget {
   const SummaryStrip({super.key, required this.summary});
@@ -11,38 +13,32 @@ class SummaryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final counts = {
+      StatusGroup.delivered: summary.delivered,
+      StatusGroup.inTransit: summary.inTransit,
+      StatusGroup.needsReview: summary.needsReview,
+      StatusGroup.notChecked: summary.notChecked,
+    };
     final items = [
-      (l10n.summaryTotal, summary.total, AppColors.ink, AppColors.neutralSoft),
       (
-        l10n.summaryDelivered,
-        summary.delivered,
-        AppColors.delivered,
-        AppColors.deliveredSoft,
+        l10n.summaryTotal,
+        summary.total,
+        null,
+        (AppColors.neutralSoft, AppColors.ink),
       ),
-      (
-        l10n.summaryInTransit,
-        summary.inTransit,
-        AppColors.transit,
-        AppColors.transitSoft,
-      ),
-      (
-        l10n.summaryNeedsAttention,
-        summary.needsReview,
-        AppColors.attention,
-        AppColors.attentionSoft,
-      ),
-      (
-        l10n.summaryNotChecked,
-        summary.notChecked,
-        AppColors.muted,
-        AppColors.neutralSoft,
-      ),
+      for (final MapEntry(key: group, value: count) in counts.entries)
+        (
+          l10n.groupLabel(group),
+          count,
+          StatusBadge.iconFor(l10n.groupTone(group)),
+          StatusBadge.colorsFor(l10n.groupTone(group)),
+        ),
     ];
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final (label, count, color, background) in items)
+        for (final (label, count, icon, (background, color)) in items)
           Semantics(
             label: '$label $count',
             excludeSemantics: true,
@@ -59,6 +55,10 @@ class SummaryStrip extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 18, color: color),
+                      const SizedBox(width: AppSpacing.xs + 2),
+                    ],
                     Text(
                       '$count',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(

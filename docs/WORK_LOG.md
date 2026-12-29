@@ -870,6 +870,16 @@ $ curl https://track-batch.com/track/
 - `e2e/run.mjs` ข้อ "custom pack": หน้าบัญชีของลูกค้าไม่มีปุ่มลบ, เจ้าของพิมพ์รหัสผิดแล้วไม่ลบ, พิมพ์ถูกแล้วลบและลูกค้าออกจากระบบ, หน้าสมาชิกไม่ล้นจอที่ 390 และ 1280 px (ฝั่ง Go ดูข้อ 82 ของ `../api-trackbatch/docs/WORK_LOG.md`)
 - ผล: E2E ผ่าน 26/26 (5 ส่วนพร้อมกัน ข้อ real bill ข้าม) โค้ด Flutter ไม่มีการแก้ จึงไม่ได้รัน `fvm flutter analyze` และ `fvm flutter test`
 
+## 80. ไอคอนในป้ายสถานะ (2026-12-29)
+
+- ที่มา: เจ้าของเว็บอยากให้สถานะมีไอคอนแบบในรูปตัวอย่าง (ถูกในวงกลม, รถส่งของ, เครื่องหมายตกใจในวงกลม) เดิมทุกสถานะเป็นจุดสีเหมือนกัน แยกได้ด้วยสีและข้อความเท่านั้น
+- `StatusBadge.iconFor(tone)` ใหม่: ส่งถึงแล้ว = ถูกในวงกลมทึบ, กำลังส่ง = รถ, ต้องตรวจ = ! ในวงกลม, ไม่สำเร็จ = กากบาทในวงกลม, ยังไม่เช็ก = นาฬิกา ส่วนกำลังเช็กยังเป็นวงหมุน
+- ใช้ใน: ป้ายในตารางและรายการมือถือ, กล่องนับจำนวน (`SummaryStrip`), ตัวเลือกในตัวกรองสถานะ (`groupTone` ใหม่ใน `result_texts.dart`) หน้ารายละเอียดเปลี่ยนไอคอนของไม่สำเร็จจาก ! เป็นกากบาท เพื่อไม่ให้ซ้ำกับต้องตรวจ
+- `e2e/make_share_image.mjs`: อ่านไอคอนจาก `templates/home.html` ของฝั่ง Go แล้วสร้าง `share.png` ใหม่ (ข้อ 83 ของ `../api-trackbatch/docs/WORK_LOG.md`)
+- ไฟล์: `lib/shared/widgets/atoms/status_badge.dart`, `lib/features/results/widgets/{summary_strip,results_toolbar,result_texts,parcel_detail_view}.dart`, `test/widgets/status_badge_test.dart` (ใหม่ 4 ข้อ), `e2e/make_share_image.mjs`, `docs/SHARED_WIDGETS.md`
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 320 ข้าม 2, build ผ่าน, E2E ผ่าน 26/26 (6 ส่วนพร้อมกัน ข้อ real bill ข้าม) ดูภาพหน้าจอภาษาไทยที่ 390 และ 1280 px กับภาษาอังกฤษที่ 900 px แล้ว ไม่ล้น
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

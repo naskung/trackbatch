@@ -415,7 +415,7 @@ class _StatusCard extends StatelessWidget {
     BadgeTone.success => Icons.check_rounded,
     BadgeTone.info => Icons.local_shipping_outlined,
     BadgeTone.warning => Icons.priority_high_rounded,
-    BadgeTone.danger => Icons.error_outline_rounded,
+    BadgeTone.danger => Icons.close_rounded,
     BadgeTone.neutral => Icons.schedule_rounded,
     BadgeTone.progress => Icons.sync_rounded,
   };

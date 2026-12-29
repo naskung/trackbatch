@@ -18,6 +18,15 @@ class StatusBadge extends StatelessWidget {
     BadgeTone.progress => (AppColors.brandSoft, AppColors.brandDark),
   };
 
+  static IconData iconFor(BadgeTone tone) => switch (tone) {
+    BadgeTone.success => Icons.check_circle_rounded,
+    BadgeTone.info => Icons.local_shipping_outlined,
+    BadgeTone.warning => Icons.error_outline_rounded,
+    BadgeTone.danger => Icons.cancel_outlined,
+    BadgeTone.neutral => Icons.schedule_rounded,
+    BadgeTone.progress => Icons.sync_rounded,
+  };
+
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = colorsFor(tone);
@@ -37,19 +46,17 @@ class StatusBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (tone == BadgeTone.progress) ...[
+              if (tone == BadgeTone.progress)
                 SizedBox.square(
-                  dimension: 10,
+                  dimension: 12,
                   child: CircularProgressIndicator(
                     strokeWidth: 1.6,
                     color: foreground,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.xs + 2),
-              ] else ...[
-                Icon(Icons.circle, size: 8, color: foreground),
-                const SizedBox(width: AppSpacing.xs + 2),
-              ],
+                )
+              else
+                Icon(iconFor(tone), size: 16, color: foreground),
+              const SizedBox(width: AppSpacing.xs + 2),
               Flexible(
                 child: Text(
                   label,
