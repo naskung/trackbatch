@@ -75,6 +75,7 @@ void main() {
         l10n.navHome,
         l10n.navNearby,
         l10n.navGuide,
+        l10n.navArticles,
         l10n.navPrivacy,
         l10n.navSignIn,
       ]) {
@@ -162,6 +163,22 @@ void main() {
     expect(browser.links.navigated, [Uri.base.resolve('/nearby')]);
     await tapVisible(tester, within(SiteFooter, find.text(l10n.navNearby)));
     expect(browser.links.navigated, hasLength(2));
+    expect(browser.links.opened, isEmpty);
+  });
+
+  testWidgets('the articles link leaves for the site page', (tester) async {
+    final browser = FakeBrowser();
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repositoryWith(const SiteInfo()),
+    );
+    await tapVisible(tester, within(SiteHeader, find.text(l10n.navArticles)));
+    await tapVisible(tester, within(SiteFooter, find.text(l10n.navArticles)));
+    expect(browser.links.navigated, [
+      Uri.base.resolve('/articles'),
+      Uri.base.resolve('/articles'),
+    ]);
     expect(browser.links.opened, isEmpty);
   });
 

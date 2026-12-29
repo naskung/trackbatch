@@ -34,11 +34,11 @@ class SiteHeader extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final side = SiteLayout.sideOf(width);
     final compact = width <= SiteLayout.compactWidth;
-    final tight = width <= SiteLayout.tightHeaderWidth;
-    final gap = tight ? 12.0 : 20.0;
     final member = this.member;
     final onAccountAction = this.onAccountAction;
     final hasMember = member != null && onAccountAction != null;
+    final tight = hasMember || width <= SiteLayout.tightHeaderWidth;
+    final gap = tight ? 12.0 : 20.0;
     final twoRows =
         width <=
         SiteLayout.twoRowHeaderWidth(
@@ -50,6 +50,7 @@ class SiteHeader extends StatelessWidget {
         (SitePage.home, l10n.navHome),
         (SitePage.nearby, l10n.navNearby),
         (SitePage.guide, l10n.navGuide),
+        (SitePage.articles, l10n.navArticles),
         (SitePage.privacy, l10n.navPrivacy),
       ])
         _NavLink(

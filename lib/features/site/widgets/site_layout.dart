@@ -3,7 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 
-enum SitePage { home, nearby, guide, privacy, terms, account, cookies, track }
+enum SitePage {
+  home,
+  nearby,
+  guide,
+  articles,
+  privacy,
+  terms,
+  account,
+  cookies,
+  track,
+}
 
 abstract final class SiteLayout {
   static const containerWidth = 1120.0;
@@ -24,10 +34,10 @@ abstract final class SiteLayout {
   }) =>
       width >=
       switch ((member, longLabels)) {
-        (true, true) => 1110,
-        (true, false) => 1040,
-        (false, true) => 950,
-        (false, false) => 900,
+        (true, true) => double.infinity,
+        (true, false) => 1110,
+        (false, true) => 1020,
+        (false, false) => 970,
       };
 
   static double twoRowHeaderWidth({
@@ -35,10 +45,10 @@ abstract final class SiteLayout {
     required bool member,
   }) =>
       member
-          ? 949
+          ? 1019
           : account
-          ? 799
-          : 720;
+          ? 859
+          : 739;
 
   static const brandMinWidth = 96.0;
 

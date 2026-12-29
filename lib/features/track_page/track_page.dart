@@ -173,6 +173,7 @@ class _TrackPageState extends State<TrackPage> {
       SitePage.home => '/',
       SitePage.nearby => '/nearby',
       SitePage.guide => '/guide',
+      SitePage.articles => '/articles',
       SitePage.privacy => '/privacy',
       SitePage.terms => '/terms',
       SitePage.account => '/account',

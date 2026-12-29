@@ -134,6 +134,7 @@ class SiteFooter extends StatelessWidget {
                   (SitePage.track, l10n.navStart),
                   (SitePage.nearby, l10n.navNearby),
                   (SitePage.guide, l10n.navGuide),
+                  (SitePage.articles, l10n.navArticles),
                   (SitePage.privacy, l10n.navPrivacy),
                   (SitePage.terms, l10n.navTerms),
                   (SitePage.cookies, l10n.footerCookies),

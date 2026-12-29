@@ -37,14 +37,13 @@ void main() {
     final text = lookupAppLocalizations(language.locale);
     final long = language == AppLanguage.en;
     for (final (member, twoRows, cta) in [
-      (false, 799.0, long ? 950.0 : 900.0),
-      (true, 949.0, long ? 1110.0 : 1040.0),
+      (false, 859.0, long ? 1020.0 : 970.0),
+      (true, 1019.0, long ? double.infinity : 1110.0),
     ]) {
       for (final width in {
         twoRows,
         twoRows + 1,
-        cta - 1,
-        cta,
+        if (cta.isFinite) ...[cta - 1, cta],
         1159.0,
         1160.0,
         1280.0,
@@ -78,6 +77,7 @@ void main() {
             text.navHome,
             text.navNearby,
             text.navGuide,
+            text.navArticles,
             text.navPrivacy,
           ]) {
             final link = tester.getRect(within(SiteHeader, find.text(label)));

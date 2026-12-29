@@ -124,6 +124,12 @@ abstract class AppLocalizations {
   /// **'คู่มือ'**
   String get navGuide;
 
+  /// No description provided for @navArticles.
+  ///
+  /// In th, this message translates to:
+  /// **'บทความ'**
+  String get navArticles;
+
   /// No description provided for @navPrivacy.
   ///
   /// In th, this message translates to:

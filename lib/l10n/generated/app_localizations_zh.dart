@@ -21,6 +21,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navGuide => '使用指南';
 
   @override
+  String get navArticles => '文章';
+
+  @override
   String get navPrivacy => '隐私';
 
   @override

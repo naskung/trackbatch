@@ -781,6 +781,31 @@ try {
 
     await page.goto(`${plain.base}/track/`, { waitUntil: "networkidle0" });
     await page.waitForSelector("flt-semantics", { timeout: 30000 });
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "networkidle0" }),
+      click(page, th.navArticles, { exact: true }),
+    ]);
+    assert(new URL(page.url()).pathname === "/articles", `menu went to ${page.url()}`);
+    const cards = await page.$$eval(".article-card", (nodes) => nodes.map((node) => node.getAttribute("href")));
+    assert(cards.length >= 3, `the list shows ${cards.length} articles`);
+    for (const viewport of ["mobile", "desktop"]) {
+      await page.setViewport(viewports[viewport]);
+      for (const card of cards) {
+        await page.goto(`${plain.base}/articles`, { waitUntil: "networkidle0" });
+        await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click(`.article-card[href="${card}"]`)]);
+        const seen = await page.evaluate(() => ({
+          path: location.pathname,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          broken: [...document.querySelectorAll(".article-toc a")].filter((link) => !document.querySelector(link.hash)).length,
+          entries: document.querySelectorAll(".article-toc a").length,
+        }));
+        assert(seen.path === card && !seen.overflow && seen.entries >= 4 && seen.broken === 0, `${viewport} ${card}: ${JSON.stringify(seen)}`);
+        await page.screenshot({ path: path.join(out, `article-${card.split("/").pop()}-${viewport}.png`), fullPage: true });
+      }
+    }
+
+    await page.goto(`${plain.base}/track/`, { waitUntil: "networkidle0" });
+    await page.waitForSelector("flt-semantics", { timeout: 30000 });
     await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
     await waitForText(page, "synthetic_bill.pdf");
     await click(page, th.navHome, { exact: true });
@@ -2004,7 +2029,10 @@ try {
       assert(robots.includes(`Sitemap: ${shop.base}/sitemap.xml`) && !robots.includes("admin"), `robots.txt: ${robots}`);
       const sitemap = await (await fetch(`${shop.base}/sitemap.xml`)).text();
       const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-      assert(listed.length === 7 && listed.includes(`${shop.base}/account`) && listed.includes(`${shop.base}/track/`), `sitemap: ${listed.join()}`);
+      assert(
+        listed.length === 11 && ["/account", "/articles", "/articles/delivery-failed", "/articles/cod-follow-up", "/articles/tracking-number-formats", "/track/"].every((route) => listed.includes(`${shop.base}${route}`)),
+        `sitemap: ${listed.join()}`,
+      );
       assert(guestErrors.length === 0, `console errors: ${guestErrors.join(" | ")}`);
       await guest.close();
 

@@ -880,6 +880,16 @@ $ curl https://track-batch.com/track/
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 320 ข้าม 2, build ผ่าน, E2E ผ่าน 26/26 (6 ส่วนพร้อมกัน ข้อ real bill ข้าม) ดูภาพหน้าจอภาษาไทยที่ 390 และ 1280 px กับภาษาอังกฤษที่ 900 px แล้ว ไม่ล้น
 - ขึ้นเว็บจริงแล้ว 2026-12-29 เวอร์ชัน `2026.12.29-2034` (commit `5b6e4f8`) ก่อนขึ้นรัน `fvm flutter analyze` (No issues found) และ `fvm flutter test` ผ่าน 320 ข้าม 2 เปิด `/track/` บนเว็บจริงแล้วใส่บิลสมมติที่ 390 และ 1280 px (ไม่ได้กดเช็กสถานะ) ไม่มีข้อผิดพลาด
 
+## 81. ลิงก์ "บทความ" บนหัวเว็บและท้ายหน้า (2026-12-29)
+
+- ที่มา: เว็บมีหน้า `/articles` แล้ว (ข้อ 84 ของ `../api-trackbatch/docs/WORK_LOG.md`) หัวและท้ายหน้าของแอปต้องเหมือนหน้าเว็บ
+- `SitePage.articles` และข้อความ `navArticles` สามภาษา ลิงก์อยู่ระหว่างคู่มือกับความเป็นส่วนตัว
+- เมนู 5 ลิงก์ไม่พอดีแถวเดียวในบางความกว้าง จึงแก้ `SiteLayout.headerHasCta` (970, อังกฤษ 1020, สมาชิก 1110, สมาชิกอังกฤษไม่แสดง) และ `twoRowHeaderWidth` (739, มีปุ่มบัญชี 859, สมาชิก 1019) สมาชิกใช้ช่องไฟแคบทุกความกว้าง ตรงกับ `site.css`
+- `e2e/run.mjs`: ข้อ "site menu" กดลิงก์บทความจากหน้าเว็บและเปิดทั้ง 3 เรื่องที่ 390 และ 1280 px (ไม่ล้นจอ สารบัญชี้ไปหัวข้อที่มีจริง) ข้อ "custom pack" นับ sitemap ใหม่จาก 7 เป็น 11 หน้า
+- ไฟล์: `lib/features/site/widgets/{site_layout,site_header,site_footer}.dart`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb` และไฟล์ที่สร้าง, `test/widgets/{site_header_width,site_chrome}_test.dart`, `e2e/run.mjs`
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 319 ข้าม 2, build ผ่าน, E2E รอบแรกผ่าน 25/26 ตกที่จำนวนหน้าใน sitemap แก้เทสต์แล้วรันส่วนนั้นใหม่ผ่าน 2/2 รวมผ่าน 26/26 (6 ส่วนพร้อมกัน ข้อ real bill ข้าม)
+- ยังไม่ได้ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text
