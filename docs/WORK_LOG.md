@@ -878,7 +878,7 @@ $ curl https://track-batch.com/track/
 - `e2e/make_share_image.mjs`: อ่านไอคอนจาก `templates/home.html` ของฝั่ง Go แล้วสร้าง `share.png` ใหม่ (ข้อ 83 ของ `../api-trackbatch/docs/WORK_LOG.md`)
 - ไฟล์: `lib/shared/widgets/atoms/status_badge.dart`, `lib/features/results/widgets/{summary_strip,results_toolbar,result_texts,parcel_detail_view}.dart`, `test/widgets/status_badge_test.dart` (ใหม่ 4 ข้อ), `e2e/make_share_image.mjs`, `docs/SHARED_WIDGETS.md`
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 320 ข้าม 2, build ผ่าน, E2E ผ่าน 26/26 (6 ส่วนพร้อมกัน ข้อ real bill ข้าม) ดูภาพหน้าจอภาษาไทยที่ 390 และ 1280 px กับภาษาอังกฤษที่ 900 px แล้ว ไม่ล้น
-- ยังไม่ได้ขึ้นเว็บจริง
+- ขึ้นเว็บจริงแล้ว 2026-12-29 เวอร์ชัน `2026.12.29-2034` (commit `5b6e4f8`) ก่อนขึ้นรัน `fvm flutter analyze` (No issues found) และ `fvm flutter test` ผ่าน 320 ข้าม 2 เปิด `/track/` บนเว็บจริงแล้วใส่บิลสมมติที่ 390 และ 1280 px (ไม่ได้กดเช็กสถานะ) ไม่มีข้อผิดพลาด
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
