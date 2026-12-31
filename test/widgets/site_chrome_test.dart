@@ -314,6 +314,33 @@ void main() {
     }
   }
 
+  testWidgets('choosing on the cookie bar sends a heartbeat right away', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    browser.site.choice = null;
+    final choices = <ConsentChoice?>[];
+    await pumpTrackApp(
+      tester,
+      browser: browser,
+      repository: repositoryWith(const SiteInfo()),
+      presence: PresenceReporter(
+        client: MockClient((request) async {
+          expect(request.body, isEmpty);
+          choices.add(browser.site.choice);
+          return http.Response('{"online":1,"visitors":1}', 200);
+        }),
+        baseUri: Uri.parse('https://example.test/track/'),
+        isVisible: () => true,
+      ),
+    );
+    expect(choices, isEmpty);
+
+    await tester.tap(within(ConsentBar, find.text(l10n.consentAccept)));
+    await tester.pumpAndSettle();
+    expect(choices, [ConsentChoice.accepted]);
+  });
+
   testWidgets('the cookie bar links to the cookie section', (tester) async {
     final browser = FakeBrowser();
     browser.site.choice = null;

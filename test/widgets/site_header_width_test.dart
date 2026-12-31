@@ -1,8 +1,10 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
+import 'package:trackbatch/features/site/widgets/account_menu.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/l10n/generated/app_localizations.dart';
@@ -94,6 +96,73 @@ void main() {
           );
         });
       }
+    }
+
+    for (final (width, shown, limit) in [
+      (320.0, 'Maximiliana-Alexandrina', 168.0),
+      (360.0, 'Maximiliana-Alexandrina', 168.0),
+      (390.0, 'Maximiliana-Alexandrina', 168.0),
+      (640.0, 'Maximiliana-Alexandrina', 168.0),
+      (641.0, 'Maximiliana-Alexandrina Testerongsakul', 168.0),
+      (1019.0, 'Maximiliana-Alexandrina Testerongsakul', 168.0),
+      (1020.0, 'Maximiliana-Alexandrina', 84.0),
+      (1159.0, 'Maximiliana-Alexandrina', 84.0),
+      (1160.0, 'Maximiliana-Alexandrina Testerongsakul', 140.0),
+      (1280.0, 'Maximiliana-Alexandrina Testerongsakul', 140.0),
+    ]) {
+      testWidgets('a very long Google name never pushes the header at '
+          '${width.toInt()} px in ${language.code}', (tester) async {
+        final browser = FakeBrowser()..language.code = language.code;
+        await pumpTrackApp(
+          tester,
+          browser: browser,
+          repository: repositoryWith(
+            const SiteInfo(
+              membersEnabled: true,
+              signedIn: true,
+              member: MemberSummary(
+                credits: 12345,
+                name: 'Maximiliana-Alexandrina Testerongsakul',
+              ),
+            ),
+          ),
+          size: Size(width, 800),
+        );
+        expect(tester.takeException(), isNull);
+        final name = tester.getRect(within(SiteHeader, find.text(shown)));
+        expect(name.width, lessThanOrEqualTo(limit));
+        final button = tester.getRect(
+          within(SiteHeader, find.byType(AccountMenu)),
+        );
+        final brand = tester.getRect(
+          within(SiteHeader, find.text(text.appTitle)),
+        );
+        final menu = tester.getRect(
+          within(SiteHeader, find.byTooltip(text.languageLabel)),
+        );
+        expect(button.left, greaterThan(brand.right));
+        expect(button.right, lessThanOrEqualTo(width - 20));
+        if (width >= 360) {
+          expect(
+            tester
+                .renderObject<RenderParagraph>(
+                  within(SiteHeader, find.text(text.appTitle)),
+                )
+                .didExceedMaxLines,
+            isFalse,
+          );
+          expect(name.width, greaterThan(20));
+        }
+        if (width > 1019) {
+          final last = tester.getRect(
+            within(SiteHeader, find.text(text.navPrivacy)),
+          );
+          expect(last.right, lessThanOrEqualTo(menu.left));
+          expect(button.center.dy, closeTo(menu.center.dy, 2));
+        } else {
+          expect(button.center.dy, closeTo(brand.center.dy, 2));
+        }
+      });
     }
   }
 }

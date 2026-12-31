@@ -13,11 +13,15 @@ class AccountMenu extends StatelessWidget {
     required this.formats,
     required this.compact,
     required this.onSelected,
+    this.nameInFull = true,
+    this.maxNameWidth = 168,
   });
 
   final MemberSummary member;
   final AppFormats formats;
   final bool compact;
+  final bool nameInFull;
+  final double maxNameWidth;
   final ValueChanged<AccountMenuAction> onSelected;
 
   @override
@@ -65,6 +69,9 @@ class AccountMenu extends StatelessWidget {
           ],
       child: _MenuButton(
         label: l10n.navAccount,
+        name: nameInFull ? member.name : member.firstName,
+        maxNameWidth: maxNameWidth,
+        picture: member.picture,
         badge: credits,
         badgeLabel: '${l10n.accountMenuBalance}: $credits',
         warn: warnings.isNotEmpty,
@@ -98,6 +105,9 @@ class AccountMenu extends StatelessWidget {
 class _MenuButton extends StatelessWidget {
   const _MenuButton({
     required this.label,
+    required this.name,
+    required this.maxNameWidth,
+    required this.picture,
     required this.badge,
     required this.badgeLabel,
     required this.warn,
@@ -105,6 +115,9 @@ class _MenuButton extends StatelessWidget {
   });
 
   final String label;
+  final String name;
+  final double maxNameWidth;
+  final String? picture;
   final String badge;
   final String badgeLabel;
   final bool warn;
@@ -144,17 +157,21 @@ class _MenuButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Avatar(size: compact ? 28 : 32, warn: warn),
+          _Avatar(size: compact ? 28 : 32, warn: warn, picture: picture),
           SizedBox(width: compact ? 7 : 9),
           Flexible(
             child: Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: textStyle,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxNameWidth),
+                child: Text(
+                  name.isEmpty ? label : name,
+                  semanticsLabel: name.isEmpty ? null : '$label: $name',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle,
+                ),
               ),
             ),
           ),
@@ -207,29 +224,55 @@ class _MenuButton extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.size, required this.warn});
+  const _Avatar({
+    required this.size,
+    required this.warn,
+    required this.picture,
+  });
 
   final double size;
   final bool warn;
+  final String? picture;
 
   @override
   Widget build(BuildContext context) {
+    final picture = this.picture;
+    final icon = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.brand,
+      ),
+      child: const CustomPaint(
+        size: Size.square(18),
+        painter: _PersonPainter(),
+      ),
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.brand,
+        if (picture == null)
+          icon
+        else
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surface,
+              boxShadow: [BoxShadow(color: AppColors.border, spreadRadius: 1)],
+            ),
+            child: ClipOval(
+              child: Image.network(
+                Uri.base.resolve(picture).toString(),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stack) => icon,
+              ),
+            ),
           ),
-          child: const CustomPaint(
-            size: Size.square(18),
-            painter: _PersonPainter(),
-          ),
-        ),
         if (warn)
           Positioned(
             top: -1,
@@ -390,6 +433,19 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (member.name.isNotEmpty) ...[
+            Text(
+              member.name,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           Text(
             l10n.accountMenuBalance,
             style: const TextStyle(

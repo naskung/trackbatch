@@ -5,7 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
-import { startMockProviders, stripeWebhookSecret } from "./mock_providers.mjs";
+import { googleName, startMockProviders, stripeWebhookSecret } from "./mock_providers.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -349,7 +349,7 @@ function assertPrivacy(requests, numbers) {
   }
 }
 
-const appPaths = [/^\/track\//, /^\/api\/(meta|presence|tracking\/check)$/, /^\/chat\/messages$/, /^\/media\/sponsor\/\d+$/];
+const appPaths = [/^\/track\//, /^\/api\/(meta|presence|tracking\/check)$/, /^\/chat\/messages$/, /^\/account\/picture$/, /^\/media\/sponsor\/\d+$/];
 
 function assertAppRequests(requests, base) {
   const origin = new URL(base).origin;
@@ -826,6 +826,68 @@ try {
     await page.close();
   });
 
+  await scenario("home page: the bill story waits until it is seen, ends on the full card and keeps still for reduced motion", async () => {
+    const story = (page) => page.$eval("[data-story]", (node) => {
+      const opacity = (query) => [...node.querySelectorAll(query)].filter((item) => item.offsetParent).map((item) => Number(getComputedStyle(item).opacity));
+      const moves = node.getAnimations({ subtree: true });
+      return {
+        waiting: node.classList.contains("story-wait"),
+        paused: moves.filter((move) => move.playState === "paused").length,
+        moving: moves.filter((move) => move.playState !== "finished").length,
+        length: Math.max(0, ...moves.map((move) => move.effect.getComputedTiming().endTime)),
+        rows: opacity(".mock-rows code").length,
+        shown: opacity(".mock-rows code, .mock-status, .mock-stat b, .mock-head, .mock-toast"),
+        hidden: opacity(".mock-sheet, .mock-wait, .mock-press"),
+      };
+    });
+    const complete = (state, rows) => state.rows === rows && state.shown.length === rows * 2 + 5 && state.shown.every((value) => value === 1) && state.hidden.every((value) => value === 0);
+    await Promise.all(Object.keys(languages).flatMap((lang) => Object.keys(viewports).flatMap((viewport) => ["play", "still"].map(async (mode) => {
+      const context = await browser.createBrowserContext();
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+      await page.setViewport({ ...viewports[viewport], height: viewport === "mobile" ? 700 : 900 });
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: mode === "still" ? "reduce" : "no-preference" }]);
+      const host = new URL(plain.base).hostname;
+      await page.setCookie({ name: "tb_lang", value: lang, domain: host, path: "/" }, { name: "tb_consent", value: "declined", domain: host, path: "/" });
+      await page.goto(`${plain.base}/`, { waitUntil: "networkidle0" });
+      const where = `${lang} ${viewport} ${mode}`;
+      const rows = viewport === "mobile" ? 3 : 5;
+      const first = await story(page);
+      if (mode === "still") {
+        assert(first.moving === 0 && complete(first, rows), `${where}: the full card should show at once: ${JSON.stringify(first)}`);
+      } else {
+        assert(first.length > 0 && first.length <= 5000, `${where}: the story should end within five seconds: ${first.length}`);
+        if (viewport === "mobile") {
+          assert(first.waiting && first.paused > 0, `${where}: the story should wait below the fold: ${JSON.stringify(first)}`);
+          await page.$eval("[data-story]", (node) => node.scrollIntoView({ block: "center" }));
+        }
+        await page.waitForFunction(() => {
+          const node = document.querySelector("[data-story]");
+          return !node.classList.contains("story-wait") && node.getAnimations({ subtree: true }).every((move) => move.playState === "finished");
+        }, { timeout: 15000 });
+        const last = await story(page);
+        assert(complete(last, rows), `${where}: the story should end on the full card: ${JSON.stringify(last)}`);
+      }
+      const layout = await page.evaluate(async () => {
+        for (const image of document.querySelectorAll("main img[src*='/static/carriers/']")) {
+          image.loading = "eager";
+          await image.decode();
+        }
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          cut: [...document.querySelectorAll(".step-shot")].filter((shot) => shot.scrollHeight > shot.clientHeight || shot.scrollWidth > shot.clientWidth).length,
+          shots: document.querySelectorAll(".step-shot").length,
+          tiles: document.querySelectorAll(".carrier-tile img").length,
+        };
+      });
+      assert(layout.overflow <= 0 && layout.cut === 0 && layout.shots === 4 && layout.tiles === 9, `${where}: layout ${JSON.stringify(layout)}`);
+      assert(errors.length === 0, `${where}: console errors ${errors.join(" | ")}`);
+      await context.close();
+    }))));
+  });
+
   await scenario("cookie consent: decline keeps the language for the session only, accept remembers it", async () => {
     for (const viewport of ["mobile", "desktop"]) {
       const context = await browser.createBrowserContext();
@@ -1163,10 +1225,12 @@ try {
     }
   });
 
-  await scenario("visitor counter: site pages and the app send empty heartbeats and the footer shows the counts", async () => {
-    const counted = await startServer("visitors");
+  await scenario("visitor counter: site pages and the app send empty heartbeats, the footer shows the counts and the dashboard tells new from returning", async () => {
+    const counted = await startServer("visitors", { TRUST_PROXY_HEADERS: "true" });
+    const staff = await browser.createBrowserContext();
+    const visitor = await browser.createBrowserContext();
     try {
-      const page = await browser.newPage();
+      const page = await visitor.newPage();
       await page.setViewport(viewports.mobile);
       await page.setCookie({ name: "tb_lang", value: "th", domain: "127.0.0.1", path: "/" });
       const requests = [];
@@ -1188,8 +1252,56 @@ try {
       assertPrivacy(requests, []);
       const stats = await (await fetch(`${counted.base}/api/presence`, { method: "POST" })).json();
       assert(stats.online === 1 && stats.visitors === 1, `one visitor should be counted once: ${JSON.stringify(stats)}`);
+
+      const seen = async () => (await page.cookies(`${counted.base}/`)).find((cookie) => cookie.name === "tb_seen");
+      assert(!(await seen()), "no first-visit cookie may exist before the visitor accepts");
+      await waitForText(page, th.consentAccept);
+      await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/presence"), { timeout: 10000 }), click(page, th.consentAccept, { exact: true })]);
+      const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const first = await seen();
+      assert(first?.value === today && first.httpOnly && !first.session, `accepting should keep only the first visit date: ${JSON.stringify(first)}`);
+
+      const beat = (ip, cookie) => fetch(`${counted.base}/api/presence`, { method: "POST", headers: { "X-Forwarded-For": ip, ...(cookie && { Cookie: cookie }) } });
+      const back = await beat("203.0.113.5", "tb_consent=accepted; tb_seen=2026-01-01");
+      assert(!back.headers.get("set-cookie"), "a returning visitor keeps the first date");
+      await beat("203.0.113.6", "tb_consent=declined");
+      await beat("203.0.113.7");
+
+      execFileSync(adminBinary, ["add-user", "-username", "e2e-visitors", "-role", "owner"], {
+        cwd: out,
+        input: "e2e visitors password\n",
+        env: { PATH: process.env.PATH, HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, DATABASE_PATH: counted.dbPath },
+      });
+      const admin = await staff.newPage();
+      await admin.setViewport(viewports.desktop);
+      await admin.goto(`${counted.base}/trackbatch-admin/`, { waitUntil: "networkidle0" });
+      await admin.type("input[name=username]", "e2e-visitors");
+      await admin.type("input[name=password]", "e2e visitors password");
+      await Promise.all([admin.waitForNavigation({ waitUntil: "networkidle0" }), admin.click("form[action$='/login'] button[type=submit]")]);
+      const people = (n) => format(siteTh["admin.dash.n_people"], { n: String(n) });
+      for (const viewport of ["mobile", "desktop"]) {
+        await admin.setViewport(viewports[viewport]);
+        await admin.goto(`${counted.base}/trackbatch-admin/?days=7`, { waitUntil: "networkidle0" });
+        const chart = await admin.evaluate(() => ({
+          legend: [...document.querySelectorAll("[data-chart=newcomers] .legend-value")].map((node) => node.textContent),
+          today: [...document.querySelectorAll("[data-chart=newcomers] [data-today] dd")].map((node) => node.textContent),
+          marks: [...document.querySelectorAll("[data-chart=newcomers] .stack-day:last-of-type .stack-mark")].map((node) => node.classList[1]).join(),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }));
+        assert(chart.legend.join() === [people(1), people(1), people(2)].join() && chart.today.join() === [people(1), people(1)].join() && chart.marks === "s1,s2,rest,rest" && chart.overflow <= 0, `${viewport} new and returning chart: ${JSON.stringify(chart)}`);
+        await (await admin.$("[data-chart=newcomers]")).screenshot({ path: path.join(out, `backoffice-newcomers-${viewport}.png`) });
+      }
+      await admin.hover("[data-chart=newcomers] .stack-day:last-of-type .stack-mark");
+      const readout = await admin.$eval("[data-chart=newcomers] [data-chart-readout]", (node) => node.textContent);
+      assert(readout.includes(format(siteTh["admin.dash.kind_value"], { name: siteTh["admin.dash.kind_returning"], value: people(1) })), `hovering a day should name each group: ${readout}`);
+
+      await page.goto(`${counted.base}/privacy#cookies`, { waitUntil: "networkidle0" });
+      await Promise.all([page.waitForNavigation(), page.click('.consent-panel button[value="declined"]')]);
+      assert(!(await seen()), "declining should delete the first-visit cookie");
       await page.close();
     } finally {
+      await staff.close();
+      await visitor.close();
       counted.stop();
     }
   });
@@ -1203,6 +1315,7 @@ try {
       GOOGLE_CLIENT_SECRET: "e2e-secret",
       GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
       GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+      GOOGLE_PICTURE_ORIGIN: mockBase,
       STRIPE_SECRET_KEY: "sk_test_e2e",
       STRIPE_WEBHOOK_SECRET: stripeWebhookSecret,
       STRIPE_BASE_URL: `${mockBase}/stripe`,
@@ -1276,6 +1389,17 @@ try {
       assert(account.url().endsWith("/account"), `the header button should open the account page: ${account.url()}`);
       await Promise.all([account.waitForNavigation({ waitUntil: "networkidle0" }), account.click("[data-signin]")]);
       assert(mock.calls.googleTokens === 1, "Google token endpoint should be called once with a valid PKCE verifier");
+      assert(mock.calls.googleScopes.join() === "openid profile" && mock.calls.googlePictures === 1, `the sign-in should ask for the name and picture only and fetch the picture once: ${mock.calls.googleScopes} ${mock.calls.googlePictures}`);
+      const shownMember = await account.$eval("[data-header-account]", async (node) => {
+        const image = node.querySelector("[data-member-picture]");
+        await image.decode();
+        return { name: node.querySelector("[data-member-name]").textContent.replace(/\s+/g, " ").trim(), src: image.getAttribute("src"), width: image.naturalWidth, menu: document.querySelector("[data-menu-name]").textContent };
+      });
+      assert(
+        shownMember.name === `${siteTh["nav.account"]}: ${googleName}` && shownMember.menu === googleName && shownMember.src.startsWith("/account/picture?v=") && shownMember.width === 48,
+        `the header should show the Google name and picture: ${JSON.stringify(shownMember)}`,
+      );
+      const memberPicture = shownMember.src;
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
       assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
       for (const viewport of [viewports.mobile, viewports.desktop]) {
@@ -1388,7 +1512,8 @@ try {
       assert(balance.includes("10"), `balance after paying: ${balance}`);
 
       const { page, requests, errors } = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
-      await findText(page, th.navAccount);
+      await findText(page, `${th.navAccount}: ${googleName.split(" ")[0]}`);
+      assert(requests.some((request) => request.main && request.url === `${members.base}${memberPicture}`), "the app should show the member picture from our own address");
       await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
       await findText(page, "TH10001SYN0001");
       await waitForText(page, format(th.meteredCreditsLeft, { count: 10 }));
@@ -1407,6 +1532,7 @@ try {
         `three numbers cost a credit each and the rejected one gives its credit back: ${JSON.stringify(meta.account)} ${JSON.stringify(meta.quota.metered)}`,
       );
       const anonymous = await (await fetch(`${members.base}/api/meta`)).json();
+      assert(!anonymous.site.member && !JSON.stringify(anonymous).includes(googleName) && (await fetch(`${members.base}${memberPicture}`)).status === 404, "the name and picture belong to the signed-in browser only");
       assert(!anonymous.account.signedIn && anonymous.quota.metered.available === 0, `visitors without credits get no free checks: ${JSON.stringify(anonymous.quota.metered)}`);
 
       await admin.goto(`${members.base}/trackbatch-admin/credits?code=${code}`, { waitUntil: "networkidle0" });
@@ -1443,7 +1569,7 @@ try {
       });
       assert(
         menuPanel.height > 0 && menuPanel.left >= 0 && menuPanel.right <= menuPanel.width &&
-          menuPanel.text.includes(format(siteTh["account.warn_low"], { n: "12" })) && menuPanel.links === "/account,/account#topup,/account#transfer",
+          menuPanel.text.includes(googleName) && menuPanel.text.includes(format(siteTh["account.warn_low"], { n: "12" })) && menuPanel.links === "/account,/account#topup,/account#transfer",
         `the header account menu panel: ${JSON.stringify(menuPanel)}`,
       );
       await account.screenshot({ path: path.join(out, "account-menu-mobile.png") });
@@ -1590,6 +1716,7 @@ try {
       await admin.goto(`${members.base}/trackbatch-admin/`, { waitUntil: "networkidle0" });
       const dashboard = await admin.evaluate(() => ({
         charts: [...document.querySelectorAll("[data-chart]")].map((node) => node.dataset.chart).join(),
+        newcomers: document.querySelectorAll("[data-chart=newcomers] .stack-day").length,
         days: document.querySelectorAll("[data-chart=visitors] .bar-day").length,
         revenueBars: document.querySelectorAll("[data-chart=revenue] .bar-mark").length,
         sources: document.querySelector("[data-chart=sources] .legend")?.textContent.replace(/\s+/g, " "),
@@ -1601,7 +1728,7 @@ try {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       assert(
-        dashboard.charts === "visitors,split,checks,pool,revenue,sources" && dashboard.days === 30 && dashboard.revenueBars === 1 &&
+        dashboard.charts === "visitors,split,newcomers,checks,pool,revenue,sources" && dashboard.days === 30 && dashboard.newcomers === 30 && dashboard.revenueBars === 1 &&
           dashboard.sources.includes(siteTh["account.source.transfer"]) && dashboard.sources.includes(format(siteTh["admin.dash.n_credits"], { n: "10" })) &&
           dashboard.poolAlert === pool.alert && dashboard.profit === 4500 && dashboard.costMissing === 0 &&
           dashboard.profitText === `${siteTh["admin.profit.gain"]} ${format(siteTh["price.baht"], { n: "45" })}` && dashboard.styles === 0 && dashboard.overflow <= 0,
@@ -1647,6 +1774,7 @@ try {
 
       const menuApp = await openTrack(browser, members.base, { viewport: "mobile", context: visitor });
       await click(menuApp.page, th.navAccount);
+      await waitForText(menuApp.page, googleName);
       await waitForText(menuApp.page, format(th.accountMenuCredits, { credits: "22" }));
       await waitForText(menuApp.page, format(th.accountMenuCheckable, { credits: "22" }));
       await waitForText(menuApp.page, th.accountMenuTransfer);
@@ -1656,12 +1784,14 @@ try {
       await Promise.all([menuApp.page.waitForNavigation({ waitUntil: "networkidle0" }), click(menuApp.page, th.accountMenuSignOut)]);
       assert(menuApp.page.url().endsWith("/account?notice=signed_out"), `signing out from the app menu: ${menuApp.page.url()}`);
       assert(menuApp.errors.length === 0, `console errors in the app menu: ${menuApp.errors.join(" | ")}`);
+      const signedOutPicture = await menuApp.page.evaluate((url) => fetch(url).then((response) => response.status), memberPicture);
+      assert(signedOutPicture === 404 && !(await menuApp.page.$("[data-member-picture]")), `signing out should drop the name and picture: ${signedOutPicture}`);
 
       assertPrivacy(requests, syntheticNumbers);
       assertAppRequests(requests, members.base);
       const log = members.log();
       assert(!syntheticNumbers.some((number) => log.includes(number)), "tracking numbers found in server log");
-      assert(!log.includes(ownerPassword) && !log.includes("สอบถามการเติมเครดิตครับ"), "passwords or chat text found in server log");
+      assert(!log.includes(ownerPassword) && !log.includes("สอบถามการเติมเครดิตครับ") && !log.includes(googleName), "passwords, names or chat text found in server log");
       assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     } finally {
       await staff.close();
@@ -1684,6 +1814,7 @@ try {
       GOOGLE_CLIENT_SECRET: "e2e-secret",
       GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
       GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+      GOOGLE_PICTURE_ORIGIN: mockBase,
     }));
     const ownerPassword = "e2e paid owner password";
     const staff = await browser.createBrowserContext();
@@ -1967,6 +2098,7 @@ try {
       GOOGLE_CLIENT_SECRET: "e2e-secret",
       GOOGLE_AUTH_URL: `${mockBase}/google/auth`,
       GOOGLE_TOKEN_URL: `${mockBase}/google/token`,
+      GOOGLE_PICTURE_ORIGIN: mockBase,
     }));
     const ownerPassword = "e2e custom owner password";
     const staff = await browser.createBrowserContext();

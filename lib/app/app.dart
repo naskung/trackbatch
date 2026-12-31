@@ -62,6 +62,7 @@ class TrackBatchApp extends StatelessWidget {
                 home: TrackPage(
                   maxFileMb: dependencies.maxFileMb,
                   presence: dependencies.presence?.stats,
+                  onConsentSaved: dependencies.presence?.ping,
                 ),
               ),
         ),

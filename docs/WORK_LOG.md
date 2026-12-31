@@ -888,7 +888,30 @@ $ curl https://track-batch.com/track/
 - `e2e/run.mjs`: ข้อ "site menu" กดลิงก์บทความจากหน้าเว็บและเปิดทั้ง 3 เรื่องที่ 390 และ 1280 px (ไม่ล้นจอ สารบัญชี้ไปหัวข้อที่มีจริง) ข้อ "custom pack" นับ sitemap ใหม่จาก 7 เป็น 11 หน้า
 - ไฟล์: `lib/features/site/widgets/{site_layout,site_header,site_footer}.dart`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb` และไฟล์ที่สร้าง, `test/widgets/{site_header_width,site_chrome}_test.dart`, `e2e/run.mjs`
 - ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 319 ข้าม 2, build ผ่าน, E2E รอบแรกผ่าน 25/26 ตกที่จำนวนหน้าใน sitemap แก้เทสต์แล้วรันส่วนนั้นใหม่ผ่าน 2/2 รวมผ่าน 26/26 (6 ส่วนพร้อมกัน ข้อ real bill ข้าม)
-- ยังไม่ได้ขึ้นเว็บจริง
+- ขึ้นเว็บจริงแล้ว 2026-12-29 เวอร์ชัน `2026.12.29-2230` (commit `42bfcee`) ก่อนขึ้นรัน `fvm flutter analyze` (No issues found) และ `fvm flutter test` ผ่าน 319 ข้าม 2 หลังขึ้น `main.dart.js` บนเว็บตรงกับไฟล์ที่ build และเปิด `/track/` ที่ 390 และ 1280 px ไม่ล้นจอ ไม่มีข้อผิดพลาด
+
+## 82. แถบคุกกี้บอกเรื่องนับคนใหม่กับคนเดิม (2026-12-31)
+
+- ที่มา: หลังบ้านมีกราฟคนใหม่และคนเดิม (ข้อ 85 ของ `../api-trackbatch/docs/WORK_LOG.md`) ซึ่งใช้คุกกี้ `tb_seen` ที่เซิร์ฟเวอร์ตั้งเมื่อยอมรับคุกกี้
+- `consentBody` และ `consentBodyAds` สามภาษาตรงกับหน้าเว็บ
+- `TrackPage.onConsentSaved` ส่งสัญญาณผู้เข้าชมทันทีหลังเลือกในแถบคุกกี้ ไม่ต้องรอรอบ 1 นาที สัญญาณยังไม่มี body
+- `e2e/run.mjs`: ข้อ "visitor counter" ตรวจว่าไม่มี `tb_seen` ก่อนยอมรับ, ยอมรับในแอปแล้วได้วันที่วันนี้, กราฟในหลังบ้านแยกคนใหม่ คนเดิม ไม่ทราบถูกทั้งมือถือและคอม, ไม่ยอมรับแล้วคุกกี้ถูกลบ ข้อ "members" ตรวจลำดับกราฟใหม่
+- ไฟล์: `lib/app/app.dart`, `lib/features/track_page/track_page.dart`, `lib/l10n/app_{th,en,zh}.arb` และไฟล์ที่สร้าง, `test/widgets/site_chrome_test.dart`, `e2e/run.mjs`
+- ผล: `fvm flutter analyze` No issues found, `fvm flutter test` ผ่าน 320 ข้าม 2, `fvm flutter build web ...` ✓ Built build/web, E2E ผ่านครบ 26/26 ข้อ (แบ่ง 6 ส่วนพร้อมกัน รอบแรกข้อ "visitor counter" ล้มและข้อ "typed numbers" ยังไม่ได้รัน แก้เทสต์แล้วรันสองข้อนี้ใหม่ผ่าน ข้อ real bill ข้าม)
+- ยังไม่ได้ commit และยังไม่ได้ขึ้นเว็บจริง
+
+## 83. E2E ของภาพเคลื่อนไหวหน้าแรก (2026-12-31)
+
+- `e2e/run.mjs`: สถานการณ์ "home page: the bill story waits until it is seen, ends on the full card and keeps still for reduced motion" ตรวจ 3 ภาษา ทั้งมือถือและคอม ว่าภาพรอจนเลื่อนมาเห็น จบใน 5 วินาทีด้วยการ์ดครบทุกแถว ปิดภาพเคลื่อนไหวแล้วเห็นการ์ดเต็มทันที หน้าไม่ล้น โลโก้ขนส่งโหลดครบ 9 ไฟล์ (รายละเอียดหน้าแรกอยู่ใน `../api-trackbatch/docs/WORK_LOG.md` ข้อ 86)
+- ตัวแอปไม่เปลี่ยน ผล: E2E 27/27 ผ่าน (ข้าม "real bill")
+
+## 84. ชื่อและรูปจาก Google บนปุ่มบัญชี (2026-12-31)
+
+- `MemberSummary.name`, `picture`, `firstName` (รับรูปเฉพาะ `/account/picture?…`) `AccountMenu` แสดงรูปและชื่อ ชื่อเต็มอยู่บนสุดของเมนู ไม่มีรูปหรือโหลดไม่ได้ใช้รูปคนเดิม `SiteLayout.memberNameInFull`, `memberNameWidth` ให้ความกว้างตรงกับ `site.css`
+- `SiteLayout.brandMinWidth` ขึ้นกับจอและภาษา: เดิมชื่อสมาชิกยาวทำให้ชื่อเว็บถูกตัดบนมือถือ แต่หน้าเว็บของ Go ไม่ตัด
+- E2E: `/account/picture` อยู่ใน `appPaths` สถานการณ์สมาชิกตรวจ scope, ชื่อกับรูปบนหน้าเว็บและในแอป, คนอื่นเปิดรูปไม่ได้, ออกจากระบบแล้วหาย, ชื่อไม่อยู่ในบันทึกเซิร์ฟเวอร์ mock มีชื่อสมมุติ `Somchai Tester` และรูปสังเคราะห์
+- ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 353 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 27/27 ผ่าน (ข้าม "real bill") รอบแรกล้มหนึ่งข้อเพราะตัวทดสอบเปิดรูปหลังออกจากระบบ (404 ตามที่ควร) ก่อนนับ error ใน console จึงย้ายลำดับ
+- ค้าง: ต้องขึ้นพร้อมเซิร์ฟเวอร์ (ข้อ 87 ใน `../api-trackbatch/docs/WORK_LOG.md`)
 
 ## ผลการทดสอบล่าสุด (2026-12-20)
 

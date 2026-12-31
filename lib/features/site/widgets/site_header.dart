@@ -69,6 +69,8 @@ class SiteHeader extends StatelessWidget {
         member: member,
         formats: AppFormats(language),
         compact: compact,
+        nameInFull: SiteLayout.memberNameInFull(width),
+        maxNameWidth: SiteLayout.memberNameWidth(width),
         onSelected: onAccountAction,
       ),
       final label? => _AccountButton(
@@ -117,7 +119,13 @@ class SiteHeader extends StatelessWidget {
                     constraints: BoxConstraints(
                       maxWidth: math.max(
                         0,
-                        width - side * 2 - 10 - SiteLayout.brandMinWidth,
+                        width -
+                            side * 2 -
+                            10 -
+                            SiteLayout.brandMinWidth(
+                              width,
+                              longLabels: language == AppLanguage.en,
+                            ),
                       ),
                     ),
                     child: account,

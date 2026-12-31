@@ -150,11 +150,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get consentBody =>
-      '本站使用 Cookie 和浏览器存储来记住你选择的语言。如果拒绝，网站仍可正常使用，只是语言设置在关闭浏览器后就会失效。';
+      '本站使用 Cookie 和浏览器存储来记住你选择的语言，并统计新访客和回访者的人数。如果拒绝，网站仍可正常使用，只是语言设置在关闭浏览器后就会失效。';
 
   @override
   String get consentBodyAds =>
-      '本站使用 Cookie 来记住你选择的语言，并允许 Google 在网站页面上展示广告。如果拒绝，网站仍可正常使用，但不会展示 Google 广告，语言设置在关闭浏览器后就会失效。';
+      '本站使用 Cookie 来记住你选择的语言、统计新访客和回访者的人数，并允许 Google 在网站页面上展示广告。如果拒绝，网站仍可正常使用，但不会展示 Google 广告，语言设置在关闭浏览器后就会失效。';
 
   @override
   String get consentMore => '了解详情';

@@ -57,10 +57,16 @@ import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
 import 'package:trackbatch/shared/widgets/composites/empty_state.dart';
 
 class TrackPage extends StatefulWidget {
-  const TrackPage({super.key, required this.maxFileMb, this.presence});
+  const TrackPage({
+    super.key,
+    required this.maxFileMb,
+    this.presence,
+    this.onConsentSaved,
+  });
 
   final int maxFileMb;
   final ValueListenable<PresenceStats?>? presence;
+  final VoidCallback? onConsentSaved;
 
   @override
   State<TrackPage> createState() => _TrackPageState();
@@ -132,6 +138,7 @@ class _TrackPageState extends State<TrackPage> {
     _services.sitePreferences.saveConsent(choice);
     _services.languagePreference.save(context.read<LanguageCubit>().state.code);
     setState(() => _consent = choice);
+    widget.onConsentSaved?.call();
   }
 
   void _closeAd(ZoneInfo zone) {

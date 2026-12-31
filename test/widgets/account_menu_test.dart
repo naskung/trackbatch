@@ -103,6 +103,56 @@ void main() {
     expect(browser.links.posted, [Uri.base.resolve('/account/logout')]);
   });
 
+  testWidgets('the button and the menu show the Google name, and the picture '
+      'comes from our own site', (tester) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        const MemberSummary(
+          credits: 50,
+          name: 'Somchai Tester',
+          picture: '/account/picture?v=abc',
+        ),
+      ),
+      size: desktopSize,
+    );
+    expect(tester.takeException(), isNull);
+    final name = inHeader(find.text('Somchai Tester'));
+    expect(name, findsOneWidget);
+    expect(inHeader(find.text(l10n.navAccount)), findsNothing);
+    expect(
+      tester.widget<Text>(name).semanticsLabel,
+      '${l10n.navAccount}: Somchai Tester',
+    );
+    final picture =
+        tester.widget<Image>(inHeader(find.byType(Image))).image
+            as NetworkImage;
+    expect(picture.url, Uri.base.resolve('/account/picture?v=abc').toString());
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text('Somchai Tester'), findsNWidgets(2));
+    expect(find.text(l10n.navAccount), findsOneWidget);
+  });
+
+  testWidgets('a phone shows the first name only and keeps the full name in '
+      'the menu', (tester) async {
+    await pumpTrackApp(
+      tester,
+      browser: FakeBrowser(),
+      repository: memberRepository(
+        const MemberSummary(credits: 50, name: 'Somchai Tester'),
+      ),
+      size: mobileSize,
+    );
+    expect(inHeader(find.text('Somchai')), findsOneWidget);
+    expect(inHeader(find.byType(Image)), findsNothing);
+    expect(find.text('Somchai Tester'), findsNothing);
+    await tester.tap(inHeader(find.byType(AccountMenu)));
+    await tester.pumpAndSettle();
+    expect(find.text('Somchai Tester'), findsOneWidget);
+  });
+
   testWidgets('an empty account warns and offers no transfer report when the '
       'shop takes no transfers', (tester) async {
     await pumpTrackApp(
@@ -225,6 +275,37 @@ void main() {
     await tester.tap(find.text(l10n.leavePageButton));
     await tester.pumpAndSettle();
     expect(browser.links.posted, [Uri.base.resolve('/account/logout')]);
+  });
+
+  test('the member block reads the Google name and takes a picture only from '
+      'our own address', () {
+    final member =
+        MemberSummary.fromJson({
+          'credits': 15,
+          'name': ' Somchai Tester ',
+          'picture': '/account/picture?v=abc',
+        })!;
+    expect(member.name, 'Somchai Tester');
+    expect(member.firstName, 'Somchai');
+    expect(member.picture, '/account/picture?v=abc');
+    expect(member.withCredits(3).name, 'Somchai Tester');
+    expect(member.withCredits(3).picture, '/account/picture?v=abc');
+    for (final foreign in [
+      'https://lh3.googleusercontent.com/a/photo',
+      '//example.test/account/picture?v=abc',
+      '/media/sponsor/1',
+      7,
+      null,
+    ]) {
+      expect(
+        MemberSummary.fromJson({'credits': 1, 'picture': foreign})!.picture,
+        isNull,
+        reason: '$foreign',
+      );
+    }
+    final unnamed = MemberSummary.fromJson({'credits': 1})!;
+    expect(unnamed.name, isEmpty);
+    expect(unnamed.firstName, isEmpty);
   });
 
   test('the member block keeps live credits and orders warnings', () {

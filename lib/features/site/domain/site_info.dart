@@ -128,6 +128,8 @@ enum CreditWarning { empty, low, expiring }
 class MemberSummary extends Equatable {
   const MemberSummary({
     required this.credits,
+    this.name = '',
+    this.picture,
     this.lowCredits = 20,
     this.expiringCredits = 0,
     this.expiresOn,
@@ -143,7 +145,10 @@ class MemberSummary extends Equatable {
       return null;
     }
     int whole(String key) => (json[key] as num?)?.toInt() ?? 0;
+    final picture = _text(json['picture']);
     return MemberSummary(
+      name: _text(json['name']).trim(),
+      picture: picture.startsWith('/account/picture?') ? picture : null,
       credits: whole('credits'),
       lowCredits: whole('lowCredits'),
       expiringCredits: whole('expiringCredits'),
@@ -157,6 +162,8 @@ class MemberSummary extends Equatable {
   }
 
   final int credits;
+  final String name;
+  final String? picture;
   final int lowCredits;
   final int expiringCredits;
   final DateTime? expiresOn;
@@ -171,6 +178,8 @@ class MemberSummary extends Equatable {
           ? this
           : MemberSummary(
             credits: live,
+            name: name,
+            picture: picture,
             lowCredits: lowCredits,
             expiringCredits: expiringCredits,
             expiresOn: expiresOn,
@@ -180,6 +189,8 @@ class MemberSummary extends Equatable {
             creditsOnly: creditsOnly,
             paidOnly: paidOnly,
           );
+
+  String get firstName => name.split(' ').first;
 
   List<CreditWarning> get warnings => [
     if (credits <= 0)
@@ -193,6 +204,8 @@ class MemberSummary extends Equatable {
   @override
   List<Object?> get props => [
     credits,
+    name,
+    picture,
     lowCredits,
     expiringCredits,
     expiresOn,

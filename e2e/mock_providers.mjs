@@ -51,8 +51,12 @@ const mockAdSense = `(function () {
 })();
 `;
 
+const mockPicture = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAAeElEQVR42u3WwQ2AMAwEwRRAgfT/pImjAgQhZ2OZXaWAeUS2x7Fvpd4ABAgQIECAEkG67gOQ7koF6VlJIM0UDtJ8gAABAtQbVG5SV9xlFbd9xXuIExaQB+T90S3mUK3VobeFgLSWGSRHNpB8dQTJHaB/gRQToAXQCY0opvB8g2yWAAAAAElFTkSuQmCC", "base64");
+
+export const googleName = "Somchai Tester";
+
 export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } = {}) {
-  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [], googleTokens: 0, stripeSessions: [], stripeWebhooks: [], adsense: [] };
+  const calls = { thailandpost: [], seventeen: [], seventeenRefs: [], googleTokens: 0, googlePictures: 0, googleScopes: [], stripeSessions: [], stripeWebhooks: [], adsense: [] };
   const googleCodes = new Map();
   const stripeSessions = new Map();
   const flashKey = 100235;
@@ -84,12 +88,18 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
     }
     if (url.pathname === "/google/auth") {
       const q = url.searchParams;
+      calls.googleScopes.push(q.get("scope"));
       const code = crypto.randomBytes(12).toString("hex");
       googleCodes.set(code, { nonce: q.get("nonce"), challenge: q.get("code_challenge"), clientId: q.get("client_id"), redirect: q.get("redirect_uri") });
       const target = new URL(q.get("redirect_uri"));
       target.searchParams.set("code", code);
       target.searchParams.set("state", q.get("state"));
       return redirect(response, target.toString());
+    }
+    if (url.pathname === "/google/picture") {
+      calls.googlePictures++;
+      response.writeHead(200, { "Content-Type": "image/png" });
+      return response.end(mockPicture);
     }
     if (url.pathname === "/google/token" && request.method === "POST") {
       const form = new URLSearchParams(raw);
@@ -101,7 +111,7 @@ export function startMockProviders({ port = 0, googleSubject = "e2e-member-1" } 
       }
       calls.googleTokens++;
       const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-      const claims = { iss: "https://accounts.google.com", aud: entry.clientId, sub: googleSubject, exp: Math.floor(Date.now() / 1000) + 3600, nonce: entry.nonce };
+      const claims = { iss: "https://accounts.google.com", aud: entry.clientId, sub: googleSubject, exp: Math.floor(Date.now() / 1000) + 3600, nonce: entry.nonce, name: googleName, picture: `${self}/google/picture` };
       return send(response, 200, { id_token: `${part({ alg: "RS256" })}.${part(claims)}.mock-signature`, token_type: "Bearer" });
     }
     if (url.pathname === "/stripe/v1/checkout/sessions" && request.method === "POST") {

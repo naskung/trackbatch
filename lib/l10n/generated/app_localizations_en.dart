@@ -153,11 +153,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentBody =>
-      'This site uses a cookie and browser storage to remember your language. If you decline, everything still works, but your language is only remembered until you close the browser.';
+      'This site uses a cookie and browser storage to remember your language and to count new and returning visitors. If you decline, everything still works, but your language is only remembered until you close the browser.';
 
   @override
   String get consentBodyAds =>
-      'This site uses cookies to remember your language and to let Google show ads on its pages (never on the tracking page). If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.';
+      'This site uses cookies to remember your language, to count new and returning visitors, and to let Google show ads on its pages (never on the tracking page). If you decline, everything still works, but no Google ads are shown and your language is only remembered until you close the browser.';
 
   @override
   String get consentMore => 'Learn more';

@@ -50,7 +50,24 @@ abstract final class SiteLayout {
           ? 859
           : 739;
 
-  static const brandMinWidth = 96.0;
+  static bool memberNameInFull(double width) =>
+      width > tightHeaderWidth ||
+      (width > compactWidth &&
+          width <= twoRowHeaderWidth(account: true, member: true));
+
+  static double memberNameWidth(double width) =>
+      width <= twoRowHeaderWidth(account: true, member: true)
+          ? 168
+          : width <= tightHeaderWidth
+          ? 84
+          : 140;
+
+  static double brandMinWidth(double width, {required bool longLabels}) =>
+      width < 360
+          ? 96
+          : longLabels
+          ? 144
+          : 120;
 
   static double sideOf(double width) =>
       math.max(20, (width - containerWidth) / 2);
