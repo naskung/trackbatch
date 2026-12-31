@@ -1230,4 +1230,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get backToTop => 'ขึ้นบนสุด';
+
+  @override
+  String billAlreadyAdded(String fileName) {
+    return '“$fileName” ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ ถ้าต้องการอ่านใหม่ ให้ลบบิลเดิมออกก่อน';
+  }
+
+  @override
+  String billSameAsAdded(String fileName, String addedName) {
+    return '“$fileName” เป็นบิลเดียวกับ “$addedName” ที่ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ';
+  }
 }

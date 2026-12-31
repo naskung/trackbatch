@@ -14,6 +14,12 @@ PickedFile fixtureFile(String name, {String? as}) {
   return PickedFile(name: as ?? name, size: bytes.length, bytes: bytes);
 }
 
+PickedFile resavedFixture(String name, {String? as}) {
+  final bytes = Uint8List.fromList(fixtureBytes(name));
+  bytes[bytes.length - 1] ^= 1;
+  return PickedFile(name: as ?? name, size: bytes.length, bytes: bytes);
+}
+
 PdfDocumentText pdfFixtureText(String pdfName) {
   final json = jsonDecode(
     File('test/fixtures/$pdfName.json').readAsStringSync(),

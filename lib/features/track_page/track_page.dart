@@ -13,6 +13,7 @@ import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/l10n/language_cubit.dart';
+import 'package:trackbatch/core/theme/app_motion.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_bloc.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
@@ -55,6 +56,11 @@ import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/widgets/check_actions_bar.dart';
 import 'package:trackbatch/features/tracking/widgets/service_banner.dart';
+import 'package:trackbatch/shared/motion/list_motion.dart';
+import 'package:trackbatch/shared/motion/list_motion_item.dart';
+import 'package:trackbatch/shared/motion/scroll_glide.dart';
+import 'package:trackbatch/shared/widgets/atoms/reveal.dart';
+import 'package:trackbatch/shared/widgets/atoms/smooth_size.dart';
 import 'package:trackbatch/shared/widgets/composites/back_to_top_button.dart';
 import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
 import 'package:trackbatch/shared/widgets/composites/empty_state.dart';
@@ -76,14 +82,23 @@ class TrackPage extends StatefulWidget {
   State<TrackPage> createState() => _TrackPageState();
 }
 
-class _TrackPageState extends State<TrackPage> {
+class _TrackPageState extends State<TrackPage> with TickerProviderStateMixin {
   StreamSubscription<Object?>? _drops;
   StreamSubscription<ServiceInfoState>? _serviceInfo;
   StreamSubscription<BillImportState>? _entries;
+  StreamSubscription<TrackingCheckState>? _checks;
   AppLifecycleListener? _lifecycle;
   final _scroll = ScrollController();
   final _farDown = ValueNotifier(false);
+  late final _glide = ScrollGlide(vsync: this, controller: _scroll);
+  late final _motion = ListMotion(vsync: this);
   final _groupKeys = <String, GlobalKey>{};
+  final _sourceKeys = <String, GlobalKey>{};
+  final _noticesKey = GlobalKey();
+  final _progressKey = GlobalKey();
+  final _resultsKey = GlobalKey();
+  BillImportState? _beforeReading;
+  var _shownFresh = false;
   ConsentChoice? _consent;
   final _closedAds = <String>{};
 
@@ -98,16 +113,20 @@ class _TrackPageState extends State<TrackPage> {
       (files) => bloc.add(BillFilesAdded(files)),
     );
     final tracking = context.read<TrackingCheckBloc>();
-    final filter = context.read<ResultsFilterCubit>();
     _entries = bloc.stream.listen((state) {
       tracking.add(
         TrackingKeysKept(
           state.entries.map((entry) => entry.trackingKey).nonNulls.toSet(),
         ),
       );
-      if (state.sources.length < 2 &&
-          filter.state.view == ResultsView.combined) {
-        filter.selectView(ResultsView.bySource);
+      _followReading(state);
+    });
+    var running = tracking.state.isRunning;
+    _checks = tracking.stream.listen((state) {
+      final started = state.isRunning && !running;
+      running = state.isRunning;
+      if (started && (state.progress?.total ?? 0) > 1) {
+        _glideTo(_progressKey, unless: _resultsKey);
       }
     });
     final service = context.read<ServiceInfoCubit>();
@@ -141,10 +160,47 @@ class _TrackPageState extends State<TrackPage> {
     _drops?.cancel();
     _serviceInfo?.cancel();
     _entries?.cancel();
+    _checks?.cancel();
     _lifecycle?.dispose();
+    _glide.dispose();
+    _motion.dispose();
     _scroll.dispose();
     _farDown.dispose();
     super.dispose();
+  }
+
+  void _followReading(BillImportState state) {
+    final before = _beforeReading;
+    if (before == null) {
+      if (state.isReading) {
+        _beforeReading = state;
+        _shownFresh = false;
+      }
+      return;
+    }
+    final told = !listEquals(state.notices, before.notices);
+    final known = {for (final source in before.sources) source.id};
+    final fresh =
+        state.sources.where((source) => !known.contains(source.id)).firstOrNull;
+    if (fresh != null && !told && !_shownFresh) {
+      _shownFresh = true;
+      _glideTo(_keyOfSource(fresh.id), above: 56);
+    }
+    if (!state.isReading) {
+      if (told && state.notices.isNotEmpty) {
+        _glideTo(_noticesKey, above: 80, unless: _noticesKey);
+      }
+      _beforeReading = null;
+    }
+  }
+
+  void _glideTo(GlobalKey target, {double above = 12, GlobalKey? unless}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || (unless != null && _glide.isVisible(unless))) {
+        return;
+      }
+      _glide.to(target, above: above, still: AppMotion.still(context));
+    });
   }
 
   void _onScroll() {
@@ -171,14 +227,15 @@ class _TrackPageState extends State<TrackPage> {
   GlobalKey _keyOfGroup(String group) =>
       _groupKeys.putIfAbsent(group, GlobalKey.new);
 
+  GlobalKey _keyOfSource(String source) =>
+      _sourceKeys.putIfAbsent(source, GlobalKey.new);
+
   void _showPageOf(String entryId) {
     final filter = context.read<ResultsFilterCubit>();
+    final imports = context.read<BillImportBloc>().state;
     final place = pageOfEntry(
-      buildResultRows(
-        context.read<BillImportBloc>().state,
-        context.read<TrackingCheckBloc>().state,
-      ),
-      filter.state,
+      buildResultRows(imports, context.read<TrackingCheckBloc>().state),
+      filter.state.forBills(imports.sources.length),
       entryId,
     );
     if (place != null) {
@@ -396,6 +453,7 @@ class _TrackPageState extends State<TrackPage> {
       );
       unawaited(_showDetail(entry.id));
     } else {
+      _glideTo(_resultsKey);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(l10n.typedNumbersAdded(added))));
@@ -631,7 +689,12 @@ class _TrackPageState extends State<TrackPage> {
         language: language,
         maxFileMb: widget.maxFileMb,
         scrollController: _scroll,
+        motion: _motion,
         keyOfGroup: _keyOfGroup,
+        keyOfSource: _keyOfSource,
+        noticesKey: _noticesKey,
+        progressKey: _progressKey,
+        resultsKey: _resultsKey,
         onPage: _showPage,
         onPick: _pickFiles,
         onTakePhoto: _takePhoto,
@@ -738,7 +801,12 @@ class _TrackBody extends StatelessWidget {
     required this.language,
     required this.maxFileMb,
     required this.scrollController,
+    required this.motion,
     required this.keyOfGroup,
+    required this.keyOfSource,
+    required this.noticesKey,
+    required this.progressKey,
+    required this.resultsKey,
     required this.onPage,
     required this.footer,
     this.topAd,
@@ -758,7 +826,12 @@ class _TrackBody extends StatelessWidget {
   final AppLanguage language;
   final int maxFileMb;
   final ScrollController scrollController;
+  final ListMotion motion;
   final GlobalKey Function(String group) keyOfGroup;
+  final GlobalKey Function(String source) keyOfSource;
+  final GlobalKey noticesKey;
+  final GlobalKey progressKey;
+  final GlobalKey resultsKey;
   final void Function(String group, int page, {required bool scroll}) onPage;
   final Widget footer;
   final Widget? topAd;
@@ -780,7 +853,9 @@ class _TrackBody extends StatelessWidget {
     final imports = context.watch<BillImportBloc>().state;
     final tracking = context.watch<TrackingCheckBloc>().state;
     final service = context.watch<ServiceInfoCubit>().state;
-    final filter = context.watch<ResultsFilterCubit>().state;
+    final filter = context.watch<ResultsFilterCubit>().state.forBills(
+      imports.sources.length,
+    );
     final exporting = context.select<ExportCubit, bool>(
       (cubit) => cubit.state.status == ExportStatus.exporting,
     );
@@ -844,7 +919,7 @@ class _TrackBody extends StatelessWidget {
             child: ad,
           ),
         );
-        final header = <Widget>[
+        final top = <Widget>[
           const SizedBox(height: AppSpacing.lg),
           if (topAd case final ad?) ...[
             zoneRow(ad, SiteLayout.rowAdWidth),
@@ -869,6 +944,7 @@ class _TrackBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           TypedNumberBar(onSubmit: onTyped),
           ImportNoticesPanel(
+            key: noticesKey,
             notices: imports.notices,
             maxFileMb: maxFileMb,
             onDismiss:
@@ -880,6 +956,8 @@ class _TrackBody extends StatelessWidget {
             const SizedBox(height: AppSpacing.xl),
             zoneRow(ad, SiteLayout.rowAdWidth),
           ],
+        ];
+        final bills = <Widget>[
           if (imports.sources.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
             Text(
@@ -887,112 +965,154 @@ class _TrackBody extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.md),
-            for (final source in imports.sources) ...[
-              SourceCard(
-                source: source,
-                maxFileMb: maxFileMb,
-                summary: StatusSummary.of(
-                  rows.where((row) => row.source.id == source.id),
-                ),
-                onRemove: () {
-                  context.read<BillImportBloc>().add(
-                    BillSourceRemoved(source.id),
-                  );
-                  context.read<ResultsFilterCubit>().sourceRemoved(source.id);
-                },
-                mappingPanel:
-                    source.kind == SourceKind.excel
-                        ? ExcelMappingPanel(
+            SmoothSize(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final source in imports.sources)
+                    Padding(
+                      key: keyOfSource(source.id),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: Reveal(
+                        child: SourceCard(
                           source: source,
-                          onSheetSelected:
-                              (index) => context.read<BillImportBloc>().add(
-                                ExcelSheetSelected(source.id, index),
-                              ),
-                          onMappingChanged:
-                              (mapping) => context.read<BillImportBloc>().add(
-                                ExcelMappingChanged(source.id, mapping),
-                              ),
-                        )
-                        : null,
+                          maxFileMb: maxFileMb,
+                          summary: StatusSummary.of(
+                            rows.where((row) => row.source.id == source.id),
+                          ),
+                          onRemove: () {
+                            context.read<BillImportBloc>().add(
+                              BillSourceRemoved(source.id),
+                            );
+                            context.read<ResultsFilterCubit>().sourceRemoved(
+                              source.id,
+                            );
+                          },
+                          mappingPanel:
+                              source.kind == SourceKind.excel
+                                  ? ExcelMappingPanel(
+                                    source: source,
+                                    onSheetSelected:
+                                        (index) =>
+                                            context.read<BillImportBloc>().add(
+                                              ExcelSheetSelected(
+                                                source.id,
+                                                index,
+                                              ),
+                                            ),
+                                    onMappingChanged:
+                                        (mapping) =>
+                                            context.read<BillImportBloc>().add(
+                                              ExcelMappingChanged(
+                                                source.id,
+                                                mapping,
+                                              ),
+                                            ),
+                                  )
+                                  : null,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            CheckActionsBar(
-              checkCount: checkableCount,
-              meteredCount: meteredKeys.length,
-              retryCount: retryKeys.length,
-              waitingCount: tracking.waitingKeys.length,
-              trackingEnabled: configured,
-              progress: tracking.progress,
-              blocking: tracking.blocking,
-              quota: quota,
-              exporting: exporting,
-              canExport: imports.sources.isNotEmpty && !imports.isReading,
-              onCheck:
-                  () => context.read<TrackingCheckBloc>().add(
-                    TrackingCheckRequested(
-                      keys: checkKeys,
-                      batchSize: batchSize,
+            ),
+            Reveal(
+              delay: const Duration(milliseconds: 90),
+              child: CheckActionsBar(
+                progressKey: progressKey,
+                checkCount: checkableCount,
+                meteredCount: meteredKeys.length,
+                retryCount: retryKeys.length,
+                waitingCount: tracking.waitingKeys.length,
+                trackingEnabled: configured,
+                progress: tracking.progress,
+                blocking: tracking.blocking,
+                quota: quota,
+                exporting: exporting,
+                canExport: imports.sources.isNotEmpty && !imports.isReading,
+                onCheck:
+                    () => context.read<TrackingCheckBloc>().add(
+                      TrackingCheckRequested(
+                        keys: checkKeys,
+                        batchSize: batchSize,
+                      ),
                     ),
-                  ),
-              onCheckMetered:
-                  () => context.read<TrackingCheckBloc>().add(
-                    TrackingCheckRequested(
-                      keys:
-                          recheckDays > 0
-                              ? meteredKeys
-                              : meteredKeys.take(meteredAvailable).toList(),
-                      batchSize: batchSize,
-                      stopOnQuota: recheckDays == 0,
+                onCheckMetered:
+                    () => context.read<TrackingCheckBloc>().add(
+                      TrackingCheckRequested(
+                        keys:
+                            recheckDays > 0
+                                ? meteredKeys
+                                : meteredKeys.take(meteredAvailable).toList(),
+                        batchSize: batchSize,
+                        stopOnQuota: recheckDays == 0,
+                      ),
                     ),
-                  ),
-              onRetry:
-                  () => context.read<TrackingCheckBloc>().add(
-                    TrackingCheckRequested(
-                      keys: retryKeys,
-                      batchSize: batchSize,
+                onRetry:
+                    () => context.read<TrackingCheckBloc>().add(
+                      TrackingCheckRequested(
+                        keys: retryKeys,
+                        batchSize: batchSize,
+                      ),
                     ),
-                  ),
-              onExport:
-                  () => context.read<ExportCubit>().export(
-                    sources: imports.sources,
-                    rows: rows,
-                    labels: exportLabelsFor(l10n),
-                  ),
-              onClear: onClear,
-              onSignIn: () => onOpenAccount(topUp: false),
-              onTopUp: () => onOpenAccount(topUp: true),
-              paidOnly: info?.site.paidOnly ?? false,
-              freeRecheckDays: info?.site.freeRecheckDays ?? 0,
-              recheckFree: recheckDays > 0,
+                onExport:
+                    () => context.read<ExportCubit>().export(
+                      sources: imports.sources,
+                      rows: rows,
+                      labels: exportLabelsFor(l10n),
+                    ),
+                onClear: onClear,
+                onSignIn: () => onOpenAccount(topUp: false),
+                onTopUp: () => onOpenAccount(topUp: true),
+                paidOnly: info?.site.paidOnly ?? false,
+                freeRecheckDays: info?.site.freeRecheckDays ?? 0,
+                recheckFree: recheckDays > 0,
+              ),
             ),
           ],
+        ];
+        final results = <Widget>[
           if (rows.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
-            ResultsToolbar(
-              filter: filter,
-              summary: StatusSummary.of(counted),
-              sources: imports.sources,
-              carriers: {for (final row in rows) row.carrier},
-              onSearch: context.read<ResultsFilterCubit>().search,
-              onSourceSelected: context.read<ResultsFilterCubit>().selectSource,
-              onCarrierSelected:
-                  context.read<ResultsFilterCubit>().selectCarrier,
-              onGroupSelected: context.read<ResultsFilterCubit>().selectGroup,
-              onViewSelected: context.read<ResultsFilterCubit>().selectView,
+            Reveal(
+              delay: const Duration(milliseconds: 180),
+              child: ResultsToolbar(
+                key: resultsKey,
+                filter: filter,
+                summary: StatusSummary.of(counted),
+                sources: imports.sources,
+                carriers: {for (final row in rows) row.carrier},
+                onSearch: context.read<ResultsFilterCubit>().search,
+                onSourceSelected:
+                    context.read<ResultsFilterCubit>().selectSource,
+                onCarrierSelected:
+                    context.read<ResultsFilterCubit>().selectCarrier,
+                onGroupSelected: context.read<ResultsFilterCubit>().selectGroup,
+                onViewSelected: context.read<ResultsFilterCubit>().selectView,
+              ),
             ),
           ] else if (imports.sources.isNotEmpty && !imports.isReading) ...[
             const SizedBox(height: AppSpacing.lg),
-            EmptyState(
-              icon: Icons.search_off,
-              title: l10n.noEntriesTitle,
-              body: l10n.noEntriesBody,
+            Reveal(
+              child: EmptyState(
+                icon: Icons.search_off,
+                title: l10n.noEntriesTitle,
+                body: l10n.noEntriesBody,
+              ),
             ),
           ],
         ];
 
         final groups = _resultGroups(visible, counted, imports.sources, filter);
         final order = _orderOf(rows, filter);
+        motion.show(
+          {
+            for (final group in groups)
+              group.id: [for (final row in group.page.items) row.entry.id],
+          },
+          known: {for (final row in rows) row.entry.id},
+          still: AppMotion.still(context),
+        );
         final compact = SiteLayout.isCompact(context);
         final severalBills = imports.sources.length > 1;
         Widget pageBar(_ResultGroup group, {required bool foot}) => PageBar(
@@ -1014,27 +1134,44 @@ class _TrackBody extends StatelessWidget {
           },
           onPage: (page) => onPage(group.id, page, scroll: foot),
         );
-        Widget rowOf(ResultRow row, {required bool showSource}) => _Bordered(
-          child:
-              desktop
-                  ? ResultTableRow(
-                    row: row,
-                    order: order[row.entry.id] ?? 0,
-                    showSource: showSource,
-                    formats: formats,
-                    onTap: () => onShowDetail(row.entry.id),
-                    onOpenCarrier: () => onOpenCarrier(row),
-                    onCheckInSite: checkInSite(row),
-                    onChooseCarrier: chooseCarrier(row),
-                  )
-                  : ResultListTile(
-                    row: row,
-                    order: order[row.entry.id] ?? 0,
-                    showSource: showSource,
-                    formats: formats,
-                    onTap: () => onShowDetail(row.entry.id),
-                    onChooseCarrier: chooseCarrier(row),
-                  ),
+        Widget rowOf(
+          ResultRow row, {
+          required int index,
+          required bool showSource,
+        }) => ListMotionItem(
+          key: ValueKey(row.entry.id),
+          motion: motion,
+          id: row.entry.id,
+          child: _Bordered(
+            child:
+                desktop
+                    ? ResultTableRow(
+                      row: row,
+                      order: order[row.entry.id] ?? 0,
+                      showSource: showSource,
+                      formats: formats,
+                      onTap: () => onShowDetail(row.entry.id),
+                      onOpenCarrier: () => onOpenCarrier(row),
+                      onCheckInSite: checkInSite(row),
+                      onChooseCarrier: chooseCarrier(row),
+                      changeDelay: AppMotion.stepOf(
+                        index,
+                        AppMotion.statusStep,
+                      ),
+                    )
+                    : ResultListTile(
+                      row: row,
+                      order: order[row.entry.id] ?? 0,
+                      showSource: showSource,
+                      formats: formats,
+                      onTap: () => onShowDetail(row.entry.id),
+                      onChooseCarrier: chooseCarrier(row),
+                      changeDelay: AppMotion.stepOf(
+                        index,
+                        AppMotion.statusStep,
+                      ),
+                    ),
+          ),
         );
         List<Widget> groupSlivers(_ResultGroup group, {required bool first}) {
           final source = group.source;
@@ -1059,16 +1196,19 @@ class _TrackBody extends StatelessWidget {
                             ? split
                                 ? pageBar(group, foot: false)
                                 : null
-                            : SourceGroupHeader(
-                              leading: SourceBadge(source: source, width: 32),
-                              title: l10n.sourceTitle(source),
-                              subtitle: l10n.sourceKindLabel(source),
-                              wide: desktop,
-                              counts:
-                                  severalBills
-                                      ? StatusCounts(summary: group.summary)
-                                      : null,
-                              pager: split ? pageBar(group, foot: false) : null,
+                            : Reveal(
+                              child: SourceGroupHeader(
+                                leading: SourceBadge(source: source, width: 32),
+                                title: l10n.sourceTitle(source),
+                                subtitle: l10n.sourceKindLabel(source),
+                                wide: desktop,
+                                counts:
+                                    severalBills
+                                        ? StatusCounts(summary: group.summary)
+                                        : null,
+                                pager:
+                                    split ? pageBar(group, foot: false) : null,
+                              ),
                             ),
                   ),
                 ),
@@ -1076,27 +1216,44 @@ class _TrackBody extends StatelessWidget {
             ),
             SliverPadding(
               padding: padding,
-              sliver: SliverList.builder(
-                itemCount: headerRows + group.page.items.length,
-                itemBuilder:
-                    (context, index) =>
-                        index < headerRows
-                            ? ClipRRect(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(
-                                  source == null ? AppRadius.medium : 0,
+              sliver: DecoratedSliver(
+                decoration: BoxDecoration(
+                  color:
+                      motion.isEntering(
+                            group.page.items.map((row) => row.entry.id),
+                          )
+                          ? null
+                          : AppColors.surface,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: headerRows + group.page.items.length,
+                  findChildIndexCallback: (key) {
+                    final index = group.page.items.indexWhere(
+                      (row) => ValueKey(row.entry.id) == key,
+                    );
+                    return index < 0 ? null : index + headerRows;
+                  },
+                  itemBuilder:
+                      (context, index) =>
+                          index < headerRows
+                              ? ClipRRect(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(
+                                    source == null ? AppRadius.medium : 0,
+                                  ),
                                 ),
-                              ),
-                              child: _Bordered(
-                                child: ResultsTableHeader(
-                                  showSource: source == null,
+                                child: _Bordered(
+                                  child: ResultsTableHeader(
+                                    showSource: source == null,
+                                  ),
                                 ),
+                              )
+                              : rowOf(
+                                group.page.items[index - headerRows],
+                                index: index - headerRows,
+                                showSource: source == null,
                               ),
-                            )
-                            : rowOf(
-                              group.page.items[index - headerRows],
-                              showSource: source == null,
-                            ),
+                ),
               ),
             ),
             if (split)
@@ -1120,22 +1277,36 @@ class _TrackBody extends StatelessWidget {
         return CustomScrollView(
           controller: scrollController,
           slivers: [
-            SliverPadding(
-              padding: padding,
-              sliver: SliverList.list(children: header),
-            ),
+            for (final (name, children) in [
+              ('top', top),
+              ('bills', bills),
+              ('results', results),
+            ])
+              SliverPadding(
+                key: ValueKey(name),
+                padding: padding,
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ),
             if (rows.isNotEmpty && visible.isEmpty)
               SliverPadding(
                 padding: padding,
                 sliver: SliverToBoxAdapter(
-                  child: EmptyState(
-                    icon: Icons.filter_alt_off_outlined,
-                    title: l10n.noResultsForFilter,
-                    body: l10n.resultsCount(0),
-                    action: TextButton(
-                      onPressed:
-                          context.read<ResultsFilterCubit>().clearFilters,
-                      child: Text(l10n.clearFilters),
+                  child: Reveal(
+                    duration: AppMotion.quick,
+                    child: EmptyState(
+                      icon: Icons.filter_alt_off_outlined,
+                      title: l10n.noResultsForFilter,
+                      body: l10n.resultsCount(0),
+                      action: TextButton(
+                        onPressed:
+                            context.read<ResultsFilterCubit>().clearFilters,
+                        child: Text(l10n.clearFilters),
+                      ),
                     ),
                   ),
                 ),

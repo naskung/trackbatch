@@ -197,9 +197,9 @@ void main() {
     await importFiles(tester, browser, [
       'synthetic_bill.pdf',
     ], l10n.pickFilesButton);
-    expect(
+    await reveal(
+      tester,
       find.text(l10n.trackingPartiallyConfigured(l10n.carrierKex)),
-      findsOneWidget,
     );
     await reveal(tester, find.text(l10n.checkAllButton(5)));
     await tapVisible(tester, find.text('KEXSYN000000001'));
@@ -225,7 +225,10 @@ void main() {
     await tester.pumpAndSettle();
     await reveal(tester, find.text(l10n.checkAllButton(6)));
     expect(
-      find.text(l10n.trackingPartiallyConfigured(l10n.carrierKex)),
+      find.text(
+        l10n.trackingPartiallyConfigured(l10n.carrierKex),
+        skipOffstage: false,
+      ),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
@@ -790,7 +793,8 @@ void main() {
       repository: FakeTrackingRepository(info: configured),
     );
     final l10n = lookupAppLocalizations(AppLanguage.th.locale);
-    FileTypeStack files() => tester.widget(find.byType(FileTypeStack));
+    FileTypeStack files() =>
+        tester.widget(find.byType(FileTypeStack, skipOffstage: false));
     expect(files().spread, isFalse);
     expect(files().cardWidth, 54);
     browser.drop.hoverController.add(true);

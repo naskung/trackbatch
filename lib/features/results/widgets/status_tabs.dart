@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_motion.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
+import 'package:trackbatch/shared/widgets/atoms/change_motion.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 class StatusTabs extends StatelessWidget {
@@ -130,10 +132,9 @@ class _StatusTab extends StatelessWidget {
   final bool tight;
   final VoidCallback? onTap;
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _content(BuildContext context, double chosen) {
     final textTheme = Theme.of(context).textTheme;
-    final strong = selected ? Colors.white : color;
+    final strong = Color.lerp(color, Colors.white, chosen);
     final number = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -141,11 +142,15 @@ class _StatusTab extends StatelessWidget {
           Icon(icon, size: stacked ? 15 : 18, color: strong),
           const SizedBox(width: AppSpacing.xs),
         ],
-        Text(
-          '$count',
-          style: textTheme.titleSmall?.copyWith(
-            color: strong,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        ChangeMotion(
+          value: count,
+          effect: ChangeEffect.bump,
+          child: Text(
+            '$count',
+            style: textTheme.titleSmall?.copyWith(
+              color: strong,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
@@ -155,7 +160,7 @@ class _StatusTab extends StatelessWidget {
       maxLines: 1,
       softWrap: false,
       style: textTheme.bodySmall?.copyWith(
-        color: selected ? Colors.white : AppColors.muted,
+        color: Color.lerp(AppColors.muted, Colors.white, chosen),
         fontSize:
             tight
                 ? 11.5
@@ -165,57 +170,68 @@ class _StatusTab extends StatelessWidget {
         fontWeight: selected ? FontWeight.w600 : null,
       ),
     );
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: onTap != null,
-      selected: selected,
-      label: '$label $count',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: onTap == null ? 0.7 : 1,
-        child: Material(
-          color: selected ? color : background,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.small),
-            side:
-                background == AppColors.surface && !selected
-                    ? const BorderSide(color: AppColors.border)
-                    : BorderSide.none,
+    return Material(
+      color: Color.lerp(background, color, chosen),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.small),
+        side:
+            background == AppColors.surface && !selected
+                ? const BorderSide(color: AppColors.border)
+                : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.small),
+        child: Container(
+          constraints: BoxConstraints(minHeight: stacked ? 50 : 36),
+          padding: EdgeInsets.symmetric(
+            horizontal:
+                tight
+                    ? 3
+                    : stacked
+                    ? StatusTabs._stackedPadding
+                    : AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.small),
-            child: Container(
-              constraints: BoxConstraints(minHeight: stacked ? 50 : 36),
-              padding: EdgeInsets.symmetric(
-                horizontal:
-                    tight
-                        ? 3
-                        : stacked
-                        ? StatusTabs._stackedPadding
-                        : AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child:
-                  stacked
-                      ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [number, name],
-                      )
-                      : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 6,
-                        children: [number, name],
-                      ),
-            ),
-          ),
+          child:
+              stacked
+                  ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [number, name],
+                  )
+                  : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [number, name],
+                  ),
         ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    enabled: onTap != null,
+    selected: selected,
+    label: '$label $count',
+    onTap: onTap,
+    excludeSemantics: true,
+    child: Opacity(
+      opacity: onTap == null ? 0.7 : 1,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: selected ? 1 : 0),
+        duration:
+            AppMotion.still(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        builder: (context, chosen, _) => _content(context, chosen),
+      ),
+    ),
+  );
 }
 
 class StatusCounts extends StatelessWidget {

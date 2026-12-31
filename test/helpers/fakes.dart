@@ -371,6 +371,23 @@ class MemorySitePreferences implements SitePreferences {
   void closeAd(String key) => closedAds.add(key);
 }
 
+class FakeMotionPreference implements MotionPreference {
+  FakeMotionPreference({this.reduced = false});
+
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  bool reduced;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  void set({required bool reduced}) {
+    this.reduced = reduced;
+    _changes.add(reduced);
+  }
+}
+
 class FakeBrowser {
   final picker = FakeFilePicker();
   final drop = FakeDropTarget();
@@ -378,6 +395,7 @@ class FakeBrowser {
   final links = FakeLinkOpener();
   final language = MemoryLanguagePreference();
   final site = MemorySitePreferences();
+  final motion = FakeMotionPreference();
 
   BrowserServices get services => BrowserServices(
     filePicker: picker,
@@ -386,5 +404,6 @@ class FakeBrowser {
     linkOpener: links,
     languagePreference: language,
     sitePreferences: site,
+    motionPreference: motion,
   );
 }

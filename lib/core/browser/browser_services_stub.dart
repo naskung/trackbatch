@@ -12,6 +12,7 @@ BrowserServices createBrowserServices({required int maxFileBytes}) =>
       linkOpener: _NoLinkOpener(),
       languagePreference: _MemoryLanguagePreference(),
       sitePreferences: _MemorySitePreferences(),
+      motionPreference: _FullMotion(),
     );
 
 class _NoFilePicker implements FilePicker {
@@ -61,6 +62,14 @@ class _MemoryLanguagePreference implements LanguagePreference {
 
   @override
   void save(String code) => _code = code;
+}
+
+class _FullMotion implements MotionPreference {
+  @override
+  bool get reduced => false;
+
+  @override
+  Stream<bool> get changes => const Stream.empty();
 }
 
 class _MemorySitePreferences implements SitePreferences {

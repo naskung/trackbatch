@@ -22,6 +22,7 @@ BrowserServices createBrowserServices({required int maxFileBytes}) =>
       linkOpener: _WebLinkOpener(),
       languagePreference: _WebLanguagePreference(),
       sitePreferences: _WebSitePreferences(),
+      motionPreference: _WebMotionPreference(),
     );
 
 Future<List<PickedFile>> _readFiles(web.FileList files, int maxBytes) async {
@@ -45,6 +46,24 @@ Future<List<PickedFile>> _readFiles(web.FileList files, int maxBytes) async {
     );
   }
   return result;
+}
+
+class _WebMotionPreference implements MotionPreference {
+  _WebMotionPreference() {
+    _query.addEventListener(
+      'change',
+      ((web.Event _) => _changes.add(reduced)).toJS,
+    );
+  }
+
+  final _query = web.window.matchMedia('(prefers-reduced-motion: reduce)');
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  bool get reduced => _query.matches;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
 }
 
 class _WebFilePicker implements FilePicker {

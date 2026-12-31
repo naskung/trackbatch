@@ -1199,4 +1199,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backToTop => '回到顶部';
+
+  @override
+  String billAlreadyAdded(String fileName) {
+    return '“$fileName”已经添加过，未重复添加。如需重新读取，请先移除原来的账单。';
+  }
+
+  @override
+  String billSameAsAdded(String fileName, String addedName) {
+    return '“$fileName”与已添加的“$addedName”是同一份账单，未重复添加。';
+  }
 }

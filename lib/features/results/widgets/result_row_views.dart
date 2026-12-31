@@ -8,6 +8,8 @@ import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/result_texts.dart';
 import 'package:trackbatch/shared/widgets/atoms/carrier_logo.dart';
+import 'package:trackbatch/shared/widgets/atoms/change_motion.dart';
+import 'package:trackbatch/shared/widgets/atoms/smooth_size.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 
 const _numberStyle = TextStyle(
@@ -127,6 +129,7 @@ class ResultTableRow extends StatelessWidget {
     required this.onOpenCarrier,
     this.onCheckInSite,
     this.onChooseCarrier,
+    this.changeDelay = Duration.zero,
   });
 
   final ResultRow row;
@@ -137,6 +140,7 @@ class ResultTableRow extends StatelessWidget {
   final VoidCallback onOpenCarrier;
   final VoidCallback? onCheckInSite;
   final VoidCallback? onChooseCarrier;
+  final Duration changeDelay;
 
   @override
   Widget build(BuildContext context) {
@@ -233,23 +237,43 @@ class ResultTableRow extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          StatusBadge(label: label, tone: tone),
-                          if (detail.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                detail,
-                                style: muted,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                          ChangeMotion(
+                            value: (label, tone),
+                            effect: ChangeEffect.pop,
+                            delay: changeDelay,
+                            alignment: Alignment.centerLeft,
+                            child: StatusBadge(label: label, tone: tone),
+                          ),
+                          ChangeMotion(
+                            value: detail,
+                            delay: changeDelay,
+                            child:
+                                detail.isEmpty
+                                    ? const SizedBox.shrink()
+                                    : Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        detail,
+                                        style: muted,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  _TimeCell(time: eventTime, full: fullTimes, formats: formats),
-                  _TimeCell(time: checkedAt, full: fullTimes, formats: formats),
+                  for (final time in [eventTime, checkedAt])
+                    ChangeMotion(
+                      value: time,
+                      delay: changeDelay,
+                      child: _TimeCell(
+                        time: time,
+                        full: fullTimes,
+                        formats: formats,
+                      ),
+                    ),
                   if (showSource)
                     Expanded(
                       flex: 14,
@@ -311,6 +335,7 @@ class ResultListTile extends StatelessWidget {
     required this.formats,
     required this.onTap,
     this.onChooseCarrier,
+    this.changeDelay = Duration.zero,
   });
 
   final ResultRow row;
@@ -319,6 +344,7 @@ class ResultListTile extends StatelessWidget {
   final AppFormats formats;
   final VoidCallback onTap;
   final VoidCallback? onChooseCarrier;
+  final Duration changeDelay;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +386,13 @@ class ResultListTile extends StatelessWidget {
                       children: [
                         Text('$order.', style: textTheme.bodySmall),
                         Text(row.entry.trackingNumber, style: _numberStyle),
-                        StatusBadge(label: label, tone: tone),
+                        ChangeMotion(
+                          value: (label, tone),
+                          effect: ChangeEffect.pop,
+                          delay: changeDelay,
+                          alignment: Alignment.centerLeft,
+                          child: StatusBadge(label: label, tone: tone),
+                        ),
                       ],
                     ),
                     if (recipient != null)
@@ -378,21 +410,39 @@ class ResultListTile extends StatelessWidget {
                       children: [
                         CarrierLogo(carrier: row.carrier, size: 20),
                         const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: Text(meta, style: textTheme.bodySmall)),
+                        Expanded(
+                          child: ChangeMotion(
+                            value: meta,
+                            delay: changeDelay,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(meta, style: textTheme.bodySmall),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    if (detail.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          detail,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.ink,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                    SmoothSize(
+                      child: ChangeMotion(
+                        value: detail,
+                        delay: changeDelay,
+                        child:
+                            detail.isEmpty
+                                ? const SizedBox(width: double.infinity)
+                                : Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    detail,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.ink,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                       ),
+                    ),
                     if (onChooseCarrier case final choose?)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),

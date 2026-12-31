@@ -6,6 +6,7 @@ import 'package:trackbatch/core/browser/picked_file.dart';
 import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_bloc.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/data/file_fingerprint.dart';
 import 'package:trackbatch/features/bill_import/data/pdf/pdf_document_text.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
@@ -21,6 +22,103 @@ BillImportBloc newBloc({Map<String, PdfFailure> failures = const {}}) =>
     );
 
 void main() {
+  group('the same bill twice', () {
+    Future<BillImportState> after(
+      BillImportBloc bloc,
+      List<PickedFile> files,
+    ) async {
+      bloc.add(BillFilesAdded(files));
+      return bloc.stream.firstWhere((s) => !s.isReading);
+    }
+
+    for (final (label, name) in [
+      ('PDF', 'synthetic_bill.pdf'),
+      ('Excel', 'orders_with_carrier.xlsx'),
+    ]) {
+      test('$label: the second one is skipped and explained', () async {
+        final bloc = newBloc();
+        final first = await after(bloc, [fixtureFile(name)]);
+        final entries = first.entries.length;
+        for (final (again, sameAs) in [
+          (fixtureFile(name), name),
+          (fixtureFile(name, as: 'copy-$name'), name),
+          (resavedFixture(name, as: 'saved-$name'), name),
+        ]) {
+          final state = await after(bloc, [again]);
+          expect(state.sources, hasLength(1), reason: again.name);
+          expect(state.entries, hasLength(entries), reason: again.name);
+          expect(state.notices, [
+            ImportNotice(
+              kind: ImportNoticeKind.alreadyAdded,
+              fileName: again.name,
+              sameAs: sameAs,
+            ),
+          ]);
+        }
+        await bloc.close();
+      });
+    }
+
+    test('one drop with the bill twice adds it once', () async {
+      final bloc = newBloc();
+      final state = await after(bloc, [
+        fixtureFile('synthetic_bill.pdf'),
+        fixtureFile('synthetic_bill.pdf'),
+        fixtureFile('orders_with_carrier.xlsx'),
+      ]);
+      expect(state.sources.map((s) => s.kind), [
+        SourceKind.pdf,
+        SourceKind.excel,
+      ]);
+      expect(state.notices, hasLength(1));
+      final later = await after(bloc, [fixtureFile('long_bill.pdf')]);
+      expect(later.sources, hasLength(3));
+      expect(later.notices, isEmpty);
+      await bloc.close();
+    });
+
+    test('a removed bill can be added again', () async {
+      final bloc = newBloc();
+      final first = await after(bloc, [fixtureFile('synthetic_bill.pdf')]);
+      bloc.add(BillSourceRemoved(first.sources.single.id));
+      await bloc.stream.firstWhere((s) => s.sources.isEmpty);
+      final state = await after(bloc, [fixtureFile('synthetic_bill.pdf')]);
+      expect(state.sources, hasLength(1));
+      expect(state.notices, isEmpty);
+      await bloc.close();
+    });
+
+    test('a bill whose rows were removed still counts as added', () async {
+      final bloc = newBloc();
+      final first = await after(bloc, [fixtureFile('synthetic_bill.pdf')]);
+      bloc.add(ParcelEntryRemoved(first.entries.first.id));
+      final state = await after(bloc, [resavedFixture('synthetic_bill.pdf')]);
+      expect(state.sources, hasLength(1));
+      expect(state.entries, hasLength(first.entries.length - 1));
+      await bloc.close();
+    });
+  });
+
+  test('a file fingerprint follows its size, bytes and their order', () {
+    final prints = {
+      for (final bytes in [
+        <int>[],
+        [0],
+        [0, 0],
+        [1, 2, 3],
+        [3, 2, 1],
+        List.filled(5000, 255),
+        [...List.filled(4999, 255), 254],
+      ])
+        fingerprintOf(Uint8List.fromList(bytes)),
+    };
+    expect(prints, hasLength(7));
+    expect(
+      fingerprintOf(fixtureBytes('synthetic_bill.pdf')),
+      fingerprintOf(fixtureBytes('synthetic_bill.pdf')),
+    );
+  });
+
   test(
     'typed numbers go into one source, skip numbers already listed and leave with their last entry',
     () async {

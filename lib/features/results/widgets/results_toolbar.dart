@@ -282,12 +282,12 @@ class _ViewToggle extends StatelessWidget {
       ),
       segments: [
         for (final (value, icon, label) in [
+          (ResultsView.combined, Icons.list, l10n.viewAllInOne),
           (
             ResultsView.bySource,
             Icons.view_agenda_outlined,
             l10n.viewGroupedByBill,
           ),
-          (ResultsView.combined, Icons.list, l10n.viewAllInOne),
         ])
           ButtonSegment(
             value: value,

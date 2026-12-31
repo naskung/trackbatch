@@ -94,17 +94,31 @@ void main() {
       expect(cubit.state.pages, {'b': 2});
     });
 
+    test('several bills start as one list, a single bill keeps its header', () {
+      const filter = ResultsFilter(query: 'TH', pages: {'a': 2});
+      expect(filter.view, ResultsView.combined);
+      expect(filter.forBills(2), filter);
+      expect(filter.forBills(1).view, ResultsView.bySource);
+      expect(filter.forBills(1).query, 'TH');
+      expect(filter.forBills(1).pageOf('a'), 2);
+      const apart = ResultsFilter(view: ResultsView.bySource);
+      expect(apart.forBills(2), apart);
+    });
+
     test('finds the page of a row in the list being shown', () {
-      const bySource = ResultsFilter();
+      const bySource = ResultsFilter(view: ResultsView.bySource);
       expect(pageOfEntry(rows, bySource, 'a25'), (group: 'a', page: 0));
       expect(pageOfEntry(rows, bySource, 'a26'), (group: 'a', page: 1));
       expect(pageOfEntry(rows, bySource, 'b60'), (group: 'b', page: 2));
-      const combined = ResultsFilter(view: ResultsView.combined);
+      const combined = ResultsFilter();
       expect(pageOfEntry(rows, combined, 'b60'), (
         group: ResultsFilter.combinedGroup,
         page: 3,
       ));
-      const flash = ResultsFilter(carrier: Carrier.flash);
+      const flash = ResultsFilter(
+        carrier: Carrier.flash,
+        view: ResultsView.bySource,
+      );
       expect(pageOfEntry(rows, flash, 'b60'), (group: 'b', page: 1));
       expect(pageOfEntry(rows, flash, 'b59'), isNull);
     });

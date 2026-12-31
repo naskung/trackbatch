@@ -1923,6 +1923,18 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'ขึ้นบนสุด'**
   String get backToTop;
+
+  /// No description provided for @billAlreadyAdded.
+  ///
+  /// In th, this message translates to:
+  /// **'“{fileName}” ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ ถ้าต้องการอ่านใหม่ ให้ลบบิลเดิมออกก่อน'**
+  String billAlreadyAdded(String fileName);
+
+  /// No description provided for @billSameAsAdded.
+  ///
+  /// In th, this message translates to:
+  /// **'“{fileName}” เป็นบิลเดียวกับ “{addedName}” ที่ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ'**
+  String billSameAsAdded(String fileName, String addedName);
 }
 
 class _AppLocalizationsDelegate

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_motion.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
+import 'package:trackbatch/shared/widgets/atoms/change_motion.dart';
 import 'package:trackbatch/shared/widgets/atoms/loading_indicator.dart';
+import 'package:trackbatch/shared/widgets/atoms/reveal.dart';
+import 'package:trackbatch/shared/widgets/atoms/smooth_size.dart';
 import 'package:trackbatch/shared/widgets/composites/file_type_stack.dart';
 
 class FileDropZone extends StatelessWidget {
@@ -33,6 +37,7 @@ class FileDropZone extends StatelessWidget {
         final files = FileTypeStack(
           cardWidth: compact ? 26 : 54,
           spread: active,
+          scanning: readingCount > 0,
         );
         final texts = Column(
           mainAxisSize: MainAxisSize.min,
@@ -73,7 +78,10 @@ class FileDropZone extends StatelessWidget {
           ],
         );
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration:
+              AppMotion.still(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
           decoration: BoxDecoration(
             color: active ? AppColors.brandSoft : AppColors.surface,
             gradient:
@@ -91,61 +99,71 @@ class FileDropZone extends StatelessWidget {
             ),
           ),
           padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (compact)
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.lg,
-                  runSpacing: AppSpacing.md,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        files,
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(child: texts),
-                      ],
-                    ),
-                    button,
-                  ],
-                )
-              else ...[
-                Center(child: files),
-                const SizedBox(height: AppSpacing.sm),
-                texts,
-                const SizedBox(height: AppSpacing.lg),
-                Center(child: button),
-              ],
-              if (readingCount > 0) ...[
-                const SizedBox(height: AppSpacing.md),
-                Center(
-                  child: LoadingIndicator(
-                    label: l10n.readingFiles(readingCount),
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                mainAxisAlignment:
-                    compact
-                        ? MainAxisAlignment.start
-                        : MainAxisAlignment.center,
+          child: SmoothSize(
+            child: ChangeMotion(
+              value: compact,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.lock_outline,
-                    size: 14,
-                    color: AppColors.muted,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(l10n.privacyNote, style: textTheme.bodySmall),
+                  if (compact)
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.lg,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            files,
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(child: texts),
+                          ],
+                        ),
+                        button,
+                      ],
+                    )
+                  else ...[
+                    Center(child: files),
+                    const SizedBox(height: AppSpacing.sm),
+                    texts,
+                    const SizedBox(height: AppSpacing.lg),
+                    Center(child: button),
+                  ],
+                  if (readingCount > 0) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Reveal(
+                      child: Center(
+                        child: LoadingIndicator(
+                          label: l10n.readingFiles(readingCount),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    mainAxisAlignment:
+                        compact
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.lock_outline,
+                        size: 14,
+                        color: AppColors.muted,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          l10n.privacyNote,
+                          style: textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         );
       },

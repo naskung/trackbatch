@@ -24,6 +24,9 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
 | `CarrierLogo` | โลโก้จริงของขนส่งจาก `assets/carriers/<code>.png` (`CarrierBadges.logoAsset`) มุมโค้ง โหลดไม่ได้ใช้ป้ายตัวอักษรสีจาก `CarrierBadges` แทน `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
 | `FileTypeCard` | แผ่นชนิดไฟล์มีสี (PDF แดง XLSX เขียว รูปเหลือง เลขที่พิมพ์เองฟ้า) ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อไฟล์อยู่ข้าง ๆ สีต้องตรงกับ `.file-*` ใน `site.css` ของ repo Go | `kind` (`FileCardKind`), `label` (แทนชื่อชนิด เช่น PNG), `width` (ค่าเริ่มต้น 40), `raised` (มีเงา) |
+| `Reveal` | ของที่เพิ่งขึ้นจอ: ค่อย ๆ ชัดและเลื่อนเข้าที่ครั้งเดียว | `child`, `delay`, `duration`, `offset` (จุดเริ่ม ค่าเริ่มต้นต่ำลง 14 px), `turn` (องศาที่เอียงตอนเริ่ม) |
+| `ChangeMotion` | ของที่เปลี่ยนค่าในที่เดิม เช่น ป้ายสถานะ ตัวเลข | `value` (เปลี่ยนแล้วจึงเคลื่อนไหว), `effect` (`fade`, `pop` เด้งเข้า, `bump` ขยายแล้วหด ไม่จาง), `delay` (ระหว่างรอยังเห็นของเดิม), `alignment` |
+| `SmoothSize` | กล่องที่ความสูงเปลี่ยนตามเนื้อหา | `child` |
 
 ```dart
 AppButton(
@@ -47,7 +50,7 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `CarrierPicker` | ตารางปุ่มเลือกขนส่ง (โลโก้ + ชื่อ) 2 คอลัมน์ หรือ 3 คอลัมน์เมื่อกว้าง ≥ 480px แต่ละปุ่มเป็น `Semantics(button, selected, onTap)` | `carriers`, `nameOf`, `onSelected`, `selected` |
 | `CarrierDropdown` | dropdown ขนส่งที่มีโลโก้ (ช่องพิมพ์เลข และหน้าต่างแก้รายการ) | `value`, `carriers`, `nameOf`, `label`, `onChanged` |
 | `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
-| `FileTypeStack` | แผ่น PDF, XLSX, JPG ซ้อนกันแบบภาพขั้นที่ 1 ของหน้าแรก | `cardWidth`, `spread` (กางออกเมื่อลากไฟล์มา) |
+| `FileTypeStack` | แผ่น PDF, XLSX, JPG ซ้อนกันแบบภาพขั้นที่ 1 ของหน้าแรก | `cardWidth`, `spread` (กางออกเมื่อลากไฟล์มา), `scanning` (เส้นสแกนระหว่างอ่านไฟล์) |
 | `PageBar` | ปุ่มเลือกหน้าของรายการยาว (ก่อนหน้า เลขหน้า ถัดไป) พร้อมข้อความช่วงแถว เลขหน้าที่เกินย่อเป็น `…` | `index`, `count`, `rangeLabel`, `previousLabel`, `nextLabel`, `pageLabel`, `onPage`, `layout`: `spread` (ข้อความซ้าย ปุ่มขวา สูงสุด 7 ช่อง), `centered` (มือถือ จัดกลาง สูงสุด 5 ช่อง), `inline` (ต่อท้ายหัวบิลในแถวเดียว), `stepper` (มีแค่ `‹ 1 / 4 ›`) |
 | `BackToTopButton` | ปุ่มลอย "ขึ้นบนสุด" ที่ขึ้นเองเมื่อเลื่อนลงไกล | `visible` (`ValueListenable<bool>`), `label`, `onPressed`, `compact` (มือถือ: วงกลมมีแค่ลูกศร) |
 
@@ -70,6 +73,17 @@ ErrorBox(
   onAction: () => context.read<ServiceInfoCubit>().load(),
 );
 ```
+
+## การเคลื่อนไหว
+
+ระยะเวลาและเส้นโค้งอยู่ที่ `AppMotion` (`lib/core/theme/app_motion.dart`) ใช้ค่าจากที่นี่แทนตัวเลขตรง ๆ ทุกชิ้นต้องตรวจ `AppMotion.still(context)` และแสดงผลสุดท้ายทันทีเมื่อผู้ใช้ลดการเคลื่อนไหว ภาพรวมของหน้าอยู่ใน `ARCHITECTURE.md` หัวข้อ "ภาพเคลื่อนไหวของหน้า `/track/`"
+
+ตัวคุมรายการและการเลื่อนอยู่ใน `lib/shared/motion/`
+
+| คลาส | ใช้เมื่อ | วิธีใช้ |
+| --- | --- | --- |
+| `ListMotion` + `ListMotionItem` | รายการที่แถวเพิ่ม หาย หรือย้ายที่ | สร้าง `ListMotion(vsync:)` หนึ่งตัวต่อรายการ เรียก `show(groups, known:, still:)` ทุกครั้งที่ลำดับเปลี่ยน แล้วห่อแต่ละแถวด้วย `ListMotionItem(motion:, id:, child:)` |
+| `ScrollGlide` | เลื่อนหน้าไปหาชิ้นที่มี `GlobalKey` | `to(key, above:, still:)`, `isVisible(key)` หยุดเองเมื่อผู้ใช้เลื่อน |
 
 ## ตัวอย่างการใช้ในฟีเจอร์
 

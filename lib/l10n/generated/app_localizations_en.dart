@@ -1258,4 +1258,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToTop => 'Back to top';
+
+  @override
+  String billAlreadyAdded(String fileName) {
+    return '“$fileName” is already here, so it was not added again. To read it again, remove the first one.';
+  }
+
+  @override
+  String billSameAsAdded(String fileName, String addedName) {
+    return '“$fileName” is the same bill as “$addedName”, so it was not added again.';
+  }
 }

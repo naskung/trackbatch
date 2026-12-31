@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_event.dart';
@@ -6,8 +7,10 @@ import 'package:trackbatch/features/bill_import/bloc/bill_import_state.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
 import 'package:trackbatch/features/bill_import/data/excel/excel_column_guesser.dart';
 import 'package:trackbatch/features/bill_import/data/excel/excel_entry_builder.dart';
+import 'package:trackbatch/features/bill_import/data/file_fingerprint.dart';
 import 'package:trackbatch/features/bill_import/data/typed_numbers.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 import 'package:trackbatch/features/bill_import/domain/parcel_entry.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 
@@ -65,6 +68,45 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
     ];
   }
 
+  BillSource? _sameFile(String? fingerprint) =>
+      fingerprint == null
+          ? null
+          : state.sources
+              .where((source) => source.fingerprint == fingerprint)
+              .firstOrNull;
+
+  BillSource? _sameBill(SourceKind kind, List<String> numbers) =>
+      numbers.isEmpty
+          ? null
+          : state.sources
+              .where(
+                (source) =>
+                    source.kind == kind && listEquals(source.numbers, numbers),
+              )
+              .firstOrNull;
+
+  void _skipRepeated(
+    String fileName,
+    BillSource added,
+    Emitter<BillImportState> emit,
+  ) {
+    final notice = ImportNotice(
+      kind: ImportNoticeKind.alreadyAdded,
+      fileName: fileName,
+      sameAs: added.fileName,
+    );
+    emit(
+      state.copyWith(
+        notices: [
+          for (final earlier in state.notices)
+            if (earlier != notice) earlier,
+          notice,
+        ],
+        readingCount: state.readingCount - 1,
+      ),
+    );
+  }
+
   Future<void> _onFilesAdded(
     BillFilesAdded event,
     Emitter<BillImportState> emit,
@@ -73,8 +115,22 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
       return;
     }
     final generation = _generation;
-    emit(state.copyWith(readingCount: state.readingCount + event.files.length));
+    emit(
+      state.copyWith(
+        notices: [
+          for (final notice in state.notices)
+            if (notice.kind != ImportNoticeKind.alreadyAdded) notice,
+        ],
+        readingCount: state.readingCount + event.files.length,
+      ),
+    );
     for (final file in event.files) {
+      final bytes = file.bytes;
+      final fingerprint = bytes == null ? null : fingerprintOf(bytes);
+      if (_sameFile(fingerprint) case final added?) {
+        _skipRepeated(file.name, added, emit);
+        continue;
+      }
       final result = await _reader.read(file);
       if (generation != _generation) {
         return;
@@ -98,6 +154,14 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
               kind == SourceKind.image
                   ? _withoutEarlierPhotos(result.parcels)
                   : result.parcels;
+          final numbers = [
+            if (kind == SourceKind.pdf)
+              for (final parcel in result.parcels) parcel.trackingNumber,
+          ];
+          if (_sameBill(kind, numbers) case final added?) {
+            _skipRepeated(file.name, added, emit);
+            continue;
+          }
           final source = BillSource(
             id: _id('s'),
             fileName: file.name,
@@ -107,6 +171,8 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
             notices: notices,
             pageImages: pageImages,
             duplicatesSkipped: result.parcels.length - parcels.length,
+            fingerprint: fingerprint,
+            numbers: numbers,
           );
           emit(
             state.copyWith(
@@ -116,14 +182,26 @@ class BillImportBloc extends Bloc<BillImportEvent, BillImportState> {
             ),
           );
         case ExcelBillRead(:final workbook, :final mapping):
+          final built = _entryBuilder.build(
+            workbook.sheets[mapping.sheetIndex],
+            mapping,
+          );
+          final numbers = [
+            for (final parcel in built.parcels) parcel.trackingNumber,
+          ];
+          if (_sameBill(SourceKind.excel, numbers) case final added?) {
+            _skipRepeated(file.name, added, emit);
+            continue;
+          }
           final source = BillSource(
             id: _id('s'),
             fileName: file.name,
             kind: SourceKind.excel,
             workbook: workbook,
             mapping: mapping,
+            fingerprint: fingerprint,
+            numbers: numbers,
           );
-          final built = _entryBuilder.build(source.sheet!, mapping);
           emit(
             state.copyWith(
               sources: [

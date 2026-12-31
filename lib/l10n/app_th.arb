@@ -989,5 +989,24 @@
       }
     }
   },
-  "backToTop": "ขึ้นบนสุด"
+  "backToTop": "ขึ้นบนสุด",
+  "billAlreadyAdded": "“{fileName}” ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ ถ้าต้องการอ่านใหม่ ให้ลบบิลเดิมออกก่อน",
+  "@billAlreadyAdded": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "billSameAsAdded": "“{fileName}” เป็นบิลเดียวกับ “{addedName}” ที่ใส่ไปแล้ว ระบบจึงไม่เพิ่มซ้ำ",
+  "@billSameAsAdded": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "addedName": {
+        "type": "String"
+      }
+    }
+  }
 }

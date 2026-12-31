@@ -104,11 +104,15 @@ void main() {
       ], size);
       await reveal(tester, toggle);
       expect(find.text(l10n.filterAllBills), findsWidgets);
-      await tapVisible(tester, find.byIcon(Icons.list));
       expect(find.byType(SourceGroupHeader), findsNothing);
       expect(tester.widget<SegmentedButton<ResultsView>>(toggle).selected, {
         ResultsView.combined,
       });
+      await tapVisible(tester, find.byIcon(Icons.view_agenda_outlined));
+      await reveal(tester, find.byType(SourceGroupHeader));
+      expect(find.byType(SourceGroupHeader), findsWidgets);
+      await tapVisible(tester, find.byIcon(Icons.list));
+      expect(find.byType(SourceGroupHeader), findsNothing);
 
       final remove = find.byTooltip(l10n.removeSourceTooltip);
       await reveal(tester, remove);

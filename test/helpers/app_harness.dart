@@ -50,11 +50,10 @@ Finder get pageScrollable =>
         .first;
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
-  if (finder.evaluate().isEmpty) {
-    try {
-      await tester.scrollUntilVisible(finder, 250, scrollable: pageScrollable);
-    } on StateError {
-      await tester.scrollUntilVisible(finder, -250, scrollable: pageScrollable);
+  for (final step in [-250.0, 250.0]) {
+    for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
+      await tester.drag(pageScrollable, Offset(0, step));
+      await tester.pump(const Duration(milliseconds: 50));
     }
   }
   await tester.ensureVisible(finder.first);

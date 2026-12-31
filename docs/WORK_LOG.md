@@ -943,6 +943,19 @@ $ curl https://track-batch.com/track/
 - ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 386 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 28/28 ผ่าน (ข้าม "real bill" รอบแรก 6 ด่านนำเข้าไม่ผ่านเพราะตัวทดสอบใส่จำนวนแถวผิด 10 แทน 11 แก้แล้วรันเฉพาะ 6 ด่านนั้นซ้ำ), ดูภาพ 3 ภาษาที่ 1280, 960, 700, 390, 320 px ทั้งบิลเดียวและหลายบิล ไม่ล้น ไม่มี error ใน console
 - ขึ้นเว็บจริงแล้ว 2026-12-31 เวอร์ชัน `2026.12.31-1412` (รายละเอียดใน `../api-trackbatch/docs/WORK_LOG.md` ข้อ 89)
 
+## 88. หน้าเช็กพัสดุเคลื่อนไหวนุ่มแบบหน้าแรก บิลเดิมไม่ถูกใส่ซ้ำ และเริ่มที่ลิสต์รวม (2026-12-31)
+
+- เหตุผล: เจ้าของเว็บขอให้ตอนใส่ไฟล์ ค้นหา และแสดงรายการนุ่มแบบภาพหน้าแรก เห็นว่า PDF เดียวกันเข้าไปสองครั้งได้ และขอให้ค่าเริ่มต้นเป็นลิสต์รวม
+- ภาพเคลื่อนไหว: ใหม่ `core/theme/app_motion.dart`, `shared/widgets/atoms/{reveal,change_motion,smooth_size}.dart`, `shared/motion/{list_motion,list_motion_item,scroll_glide}.dart` แก้ `track_page.dart`, `file_type_stack.dart`, `file_drop_zone.dart`, `source_card.dart`, `import_notices_panel.dart`, `status_tabs.dart`, `check_actions_bar.dart`, `result_row_views.dart`, `parcel_detail_view.dart` รายละเอียดใน `ARCHITECTURE.md` หัวข้อ "ภาพเคลื่อนไหวของหน้า `/track/`"
+- Flutter web ไม่อ่าน `prefers-reduced-motion` จึงเพิ่ม `MotionPreference` (`core/browser`) และ `_MotionScope` (`app.dart`) คนที่ลดการเคลื่อนไหวเห็นผลสุดท้ายทันที
+- บิลซ้ำ: `file_fingerprint.dart`, `bill_import_bloc.dart`, `bill_source.dart`, `import_notice.dart`, `notice_texts.dart` ไฟล์เดียวกันทุกไบต์ หรือ PDF/Excel ที่เลขเรียงเหมือนกันทั้งหมด ถูกข้ามพร้อมบอกว่าตรงกับไฟล์ไหน (`billAlreadyAdded`, `billSameAsAdded` 3 ภาษา)
+- ลิสต์รวม: `ResultsView` เริ่มที่ `combined` ปุ่ม "ลิสต์รวม" อยู่ก่อน บิลเดียวยังแสดงหัวบิล (`forBills`) แก้ข้อความหน้าแรกและคู่มือใน repo Go ให้ตรง (ข้อ 90)
+- ปัญหาที่เจอ: `AnimatedSize` ที่เวลาเป็น 0 ทำให้ layout ผิดพลาดเมื่อลดการเคลื่อนไหว (`SmoothSize` คืน child ตรง ๆ แทน), เห็นช่องเทาเหนือแถวแรกตอนกรอง (พื้นขาวเป็น `DecoratedSliver`), ชื่อบนแถบสถานะหายวูบตอนเปลี่ยนสี (ให้สีไล่พร้อมกัน), ตัวเลขกะพริบ (`bump` ไม่จาง), ใส่บิลซ้ำรอบสองแล้วหน้าไม่เลื่อนไปหาข้อความ (ล้าง notice ชนิดนี้ทุกครั้งที่เพิ่มไฟล์)
+- เทสต์ใหม่: `test/shared/list_motion_test.dart`, `change_motion_test.dart`, `test/widgets/smooth_results_test.dart` เพิ่มใน `bill_import_bloc_test`, `photo_import_test`, `result_page_test`, `results_toolbar_test`, `track_page_test` และ E2E "a dropped bill glides into view, the same bill is not added twice and several bills start as one list" (คอม มือถือ และมือถือที่ลดการเคลื่อนไหว) `click` ใน `run.mjs` รอจนเป้าหมายหยุดขยับก่อนกด (`settledBox`)
+- ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 408 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 28 ด่านเดิมผ่านครบ ด่านใหม่ไม่ผ่าน 2 รอบแรกเพราะตัวทดสอบอ่านแถวผิดจุดและเร็วเกินไป แก้แล้วผ่าน 3/3 (ข้าม "real bill")
+- วัดความลื่นใน Chrome ที่ 1280 และ 390 px ด้วยบิลสังเคราะห์ 100 ชื่อ: ค่ากลาง 17 ms ต่อภาพ (60 ภาพต่อวินาที) เท่าเดิมเมื่อจำกัด CPU ช้าลง 4 เท่า มีบางภาพเกิน 34 ms ไม่มี error ใน console ดูหน้าจอหลายบิลและบิลซ้ำ 3 ภาษาที่ 1280, 390, 320 px ไม่ล้น
+- ค้าง: ยังไม่ commit และยังไม่ขึ้นเว็บจริง ยังไม่ได้ลองบนมือถือเครื่องจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

@@ -17,15 +17,22 @@ enum ImportNoticeKind {
   imageNoTrackingNumbers,
   ocrUnavailable,
   ocrPageLimit,
+  alreadyAdded,
 }
 
 class ImportNotice extends Equatable {
-  const ImportNotice({required this.kind, required this.fileName, this.page});
+  const ImportNotice({
+    required this.kind,
+    required this.fileName,
+    this.page,
+    this.sameAs,
+  });
 
   final ImportNoticeKind kind;
   final String fileName;
   final int? page;
+  final String? sameAs;
 
   @override
-  List<Object?> get props => [kind, fileName, page];
+  List<Object?> get props => [kind, fileName, page, sameAs];
 }

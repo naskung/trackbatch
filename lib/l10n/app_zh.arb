@@ -303,5 +303,7 @@
   "pagePrevious": "上一页",
   "pageNext": "下一页",
   "pageNumber": "第 {page} 页",
-  "backToTop": "回到顶部"
+  "backToTop": "回到顶部",
+  "billAlreadyAdded": "“{fileName}”已经添加过，未重复添加。如需重新读取，请先移除原来的账单。",
+  "billSameAsAdded": "“{fileName}”与已添加的“{addedName}”是同一份账单，未重复添加。"
 }

@@ -3,6 +3,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/l10n/app_formats.dart';
 import 'package:trackbatch/core/l10n/carrier_names.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
+import 'package:trackbatch/core/theme/app_motion.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/parsed_parcel.dart';
 import 'package:trackbatch/features/bill_import/widgets/entry_photo.dart';
@@ -15,6 +16,9 @@ import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/domain/tracking_result.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/carrier_logo.dart';
+import 'package:trackbatch/shared/widgets/atoms/change_motion.dart';
+import 'package:trackbatch/shared/widgets/atoms/reveal.dart';
+import 'package:trackbatch/shared/widgets/atoms/smooth_size.dart';
 import 'package:trackbatch/shared/widgets/atoms/status_badge.dart';
 import 'package:trackbatch/shared/widgets/composites/error_box.dart';
 
@@ -73,182 +77,196 @@ class ParcelDetailView extends StatelessWidget {
     final photo = EntryPhoto.of(entry, row.source.imageOfPage(entry.page));
     final choose = onChooseCarrier;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            CarrierLogo(carrier: row.carrier, size: 48),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.detailTitle, style: textTheme.bodySmall),
-                  SelectableText(
-                    entry.trackingNumber,
-                    style: textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  Text(
-                    l10n.carrierDisplay(row.carrier, entry.carrierLabel),
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: l10n.closeButton,
-              icon: const Icon(Icons.close),
-              onPressed: onClose,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            if (recipient != null)
-              _Fact(
-                icon: Icons.person_outline_rounded,
-                text: l10n.detailRecipient(recipient),
-                selectable: true,
-              ),
-            _Fact(
-              icon: Icons.description_outlined,
-              text: '${l10n.detailSource}: $source',
-            ),
-            if (row.duplicateCount > 1)
-              _Fact(
-                icon: Icons.content_copy_rounded,
-                text: l10n.issueDuplicate(row.duplicateCount),
-              ),
-            if (entry.flags.contains(EntryFlag.leadingZerosRestored))
-              _Fact(
-                icon: Icons.info_outline_rounded,
-                text: l10n.issueLeadingZerosRestored,
-              ),
-          ],
-        ),
-        if (photo != null) ...[const SizedBox(height: AppSpacing.md), photo],
-        if (row.issues.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          ErrorBox(
-            tone: ErrorBoxTone.warning,
-            message: l10n.entryIssue(row.issues.first, entry),
-            details: [
-              for (final issue in row.issues.skip(1))
-                l10n.entryIssue(issue, entry),
-            ],
-          ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        _StatusCard(
-          row: row,
-          label: label,
-          tone: tone,
-          formats: formats,
-          checkOption: checkOption,
-          freeMeteredOff: freeMeteredOff,
-          paidOnly: paidOnly,
-        ),
-        if (row.pending && checkOption == CheckOption.inSite) ...[
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              AppButton(
-                label:
-                    usingCredits && meteredAvailable > 0
-                        ? l10n.checkInSiteCreditButton
-                        : l10n.checkInSiteButton,
-                icon: Icons.travel_explore,
-                onPressed: onCheckInSite,
-              ),
-              Text(
-                recheckDays > 0
-                    ? l10n.checkInSiteRecheckHint(meteredAvailable, recheckDays)
-                    : usingCredits
-                    ? l10n.checkInSiteCreditHint(meteredAvailable)
-                    : l10n.checkInSiteHint(meteredAvailable),
-                style: textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ],
-        if (row.needsCarrierChoice && choose != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          CarrierChoiceCard(row: row, onChoose: choose),
-        ],
-        if (result != null) ...[
-          const SizedBox(height: AppSpacing.xl),
+    return SmoothSize(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Row(
             children: [
+              CarrierLogo(carrier: row.carrier, size: 48),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(l10n.detailTimeline, style: textTheme.titleSmall),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.detailTitle, style: textTheme.bodySmall),
+                    SelectableText(
+                      entry.trackingNumber,
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      l10n.carrierDisplay(row.carrier, entry.carrierLabel),
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (events.isNotEmpty)
-                Text(
-                  l10n.detailEventCount(events.length),
-                  style: textTheme.bodySmall,
+              IconButton(
+                tooltip: l10n.closeButton,
+                icon: const Icon(Icons.close),
+                onPressed: onClose,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              if (recipient != null)
+                _Fact(
+                  icon: Icons.person_outline_rounded,
+                  text: l10n.detailRecipient(recipient),
+                  selectable: true,
+                ),
+              _Fact(
+                icon: Icons.description_outlined,
+                text: '${l10n.detailSource}: $source',
+              ),
+              if (row.duplicateCount > 1)
+                _Fact(
+                  icon: Icons.content_copy_rounded,
+                  text: l10n.issueDuplicate(row.duplicateCount),
+                ),
+              if (entry.flags.contains(EntryFlag.leadingZerosRestored))
+                _Fact(
+                  icon: Icons.info_outline_rounded,
+                  text: l10n.issueLeadingZerosRestored,
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (events.isEmpty)
-            Text(l10n.detailNoEvents, style: textTheme.bodySmall)
-          else ...[
-            for (var index = 0; index < events.length; index++)
-              _TimelineEntry(
-                event: events[index],
-                formats: formats,
-                accent: accent,
-                first: index == 0,
-                last: index == events.length - 1,
-              ),
-            if (events.length == 1)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(l10n.detailOnlyLatest, style: textTheme.bodySmall),
-              ),
+          if (photo != null) ...[const SizedBox(height: AppSpacing.md), photo],
+          if (row.issues.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            ErrorBox(
+              tone: ErrorBoxTone.warning,
+              message: l10n.entryIssue(row.issues.first, entry),
+              details: [
+                for (final issue in row.issues.skip(1))
+                  l10n.entryIssue(issue, entry),
+              ],
+            ),
           ],
+          const SizedBox(height: AppSpacing.lg),
+          _StatusCard(
+            row: row,
+            label: label,
+            tone: tone,
+            formats: formats,
+            checkOption: checkOption,
+            freeMeteredOff: freeMeteredOff,
+            paidOnly: paidOnly,
+          ),
+          if (row.pending && checkOption == CheckOption.inSite) ...[
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppButton(
+                  label:
+                      usingCredits && meteredAvailable > 0
+                          ? l10n.checkInSiteCreditButton
+                          : l10n.checkInSiteButton,
+                  icon: Icons.travel_explore,
+                  onPressed: onCheckInSite,
+                ),
+                Text(
+                  recheckDays > 0
+                      ? l10n.checkInSiteRecheckHint(
+                        meteredAvailable,
+                        recheckDays,
+                      )
+                      : usingCredits
+                      ? l10n.checkInSiteCreditHint(meteredAvailable)
+                      : l10n.checkInSiteHint(meteredAvailable),
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ],
+          if (row.needsCarrierChoice && choose != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            CarrierChoiceCard(row: row, onChoose: choose),
+          ],
+          if (result != null) ...[
+            const SizedBox(height: AppSpacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(l10n.detailTimeline, style: textTheme.titleSmall),
+                ),
+                if (events.isNotEmpty)
+                  Text(
+                    l10n.detailEventCount(events.length),
+                    style: textTheme.bodySmall,
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (events.isEmpty)
+              Text(l10n.detailNoEvents, style: textTheme.bodySmall)
+            else ...[
+              for (var index = 0; index < events.length; index++)
+                Reveal(
+                  delay: AppMotion.stepOf(
+                    index,
+                    const Duration(milliseconds: 60),
+                  ),
+                  child: _TimelineEntry(
+                    event: events[index],
+                    formats: formats,
+                    accent: accent,
+                    first: index == 0,
+                    last: index == events.length - 1,
+                  ),
+                ),
+              if (events.length == 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    l10n.detailOnlyLatest,
+                    style: textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          CarrierLinks(
+            carrier: row.carrier,
+            trackingNumber: entry.trackingNumber,
+            onOpen: onOpen,
+            onCopy: onCopy,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const Divider(),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              AppButton(
+                label: l10n.editButton,
+                icon: Icons.edit_outlined,
+                variant: AppButtonVariant.text,
+                onPressed: onEdit,
+              ),
+              AppButton(
+                label: l10n.removeButton,
+                icon: Icons.delete_outline,
+                variant: AppButtonVariant.danger,
+                onPressed: onRemove,
+              ),
+            ],
+          ),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        CarrierLinks(
-          carrier: row.carrier,
-          trackingNumber: entry.trackingNumber,
-          onOpen: onOpen,
-          onCopy: onCopy,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        const Divider(),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          children: [
-            AppButton(
-              label: l10n.editButton,
-              icon: Icons.edit_outlined,
-              variant: AppButtonVariant.text,
-              onPressed: onEdit,
-            ),
-            AppButton(
-              label: l10n.removeButton,
-              icon: Icons.delete_outline,
-              variant: AppButtonVariant.danger,
-              onPressed: onRemove,
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
@@ -342,7 +360,8 @@ class _StatusCard extends StatelessWidget {
       },
       _ => '',
     };
-    return Container(
+    return AnimatedContainer(
+      duration: AppMotion.still(context) ? Duration.zero : AppMotion.quick,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: soft,
@@ -351,21 +370,25 @@ class _StatusCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            child:
-                tone == BadgeTone.progress
-                    ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                    : Icon(_iconOf(tone), size: 22, color: Colors.white),
+          ChangeMotion(
+            value: tone,
+            effect: ChangeEffect.pop,
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              child:
+                  tone == BadgeTone.progress
+                      ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                      : Icon(_iconOf(tone), size: 22, color: Colors.white),
+            ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

@@ -303,5 +303,7 @@
   "pagePrevious": "Previous page",
   "pageNext": "Next page",
   "pageNumber": "Page {page}",
-  "backToTop": "Back to top"
+  "backToTop": "Back to top",
+  "billAlreadyAdded": "“{fileName}” is already here, so it was not added again. To read it again, remove the first one.",
+  "billSameAsAdded": "“{fileName}” is the same bill as “{addedName}”, so it was not added again."
 }

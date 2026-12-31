@@ -7,6 +7,7 @@ import 'package:trackbatch/features/bill_import/widgets/notice_texts.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_badge.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
+import 'package:trackbatch/shared/widgets/atoms/reveal.dart';
 
 class SourceCard extends StatelessWidget {
   const SourceCard({
@@ -41,7 +42,13 @@ class SourceCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SourceBadge(source: source),
+                Reveal(
+                  delay: const Duration(milliseconds: 120),
+                  duration: const Duration(milliseconds: 560),
+                  offset: const Offset(0, -34),
+                  turn: -12,
+                  child: SourceBadge(source: source),
+                ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(

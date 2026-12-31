@@ -64,6 +64,8 @@ class BillSource extends Equatable {
     this.removedRows = const {},
     this.pageImages = const {},
     this.duplicatesSkipped = 0,
+    this.fingerprint,
+    this.numbers = const [],
   });
 
   final String id;
@@ -77,6 +79,8 @@ class BillSource extends Equatable {
   final Set<int> removedRows;
   final Map<int, PageImage> pageImages;
   final int duplicatesSkipped;
+  final String? fingerprint;
+  final List<String> numbers;
 
   PageImage? imageOfPage(int? page) => page == null ? null : pageImages[page];
 
@@ -111,6 +115,8 @@ class BillSource extends Equatable {
     removedRows: removedRows ?? this.removedRows,
     pageImages: pageImages,
     duplicatesSkipped: duplicatesSkipped,
+    fingerprint: fingerprint,
+    numbers: numbers,
   );
 
   @override
@@ -126,5 +132,7 @@ class BillSource extends Equatable {
     removedRows,
     pageImages,
     duplicatesSkipped,
+    fingerprint,
+    numbers,
   ];
 }

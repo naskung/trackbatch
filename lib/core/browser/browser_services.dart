@@ -42,6 +42,11 @@ abstract interface class SitePreferences {
   void closeAd(String key);
 }
 
+abstract interface class MotionPreference {
+  bool get reduced;
+  Stream<bool> get changes;
+}
+
 class BrowserServices {
   const BrowserServices({
     required this.filePicker,
@@ -50,6 +55,7 @@ class BrowserServices {
     required this.linkOpener,
     required this.languagePreference,
     required this.sitePreferences,
+    required this.motionPreference,
   });
 
   final FilePicker filePicker;
@@ -58,4 +64,5 @@ class BrowserServices {
   final LinkOpener linkOpener;
   final LanguagePreference languagePreference;
   final SitePreferences sitePreferences;
+  final MotionPreference motionPreference;
 }

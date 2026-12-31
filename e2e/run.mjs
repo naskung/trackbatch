@@ -155,6 +155,19 @@ async function findNode(page, text, { exact = false, selector = "flt-semantics, 
   );
 }
 
+async function settledBox(element) {
+  let box = await element.boundingBox();
+  for (let attempt = 0; box && attempt < 25; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const next = await element.boundingBox();
+    if (next && Math.abs(next.y - box.y) < 0.5 && Math.abs(next.x - box.x) < 0.5 && Math.abs(next.height - box.height) < 0.5) {
+      return next;
+    }
+    box = next;
+  }
+  return box;
+}
+
 async function click(page, text, options) {
   const deadline = Date.now() + 20000;
   let direction = 400;
@@ -165,7 +178,7 @@ async function click(page, text, options) {
     let delta = direction;
     if (element) {
       await element.evaluate((node) => node.scrollIntoView({ block: "center" }));
-      const box = await element.boundingBox();
+      const box = await settledBox(element);
       if (box && box.height > 0) {
         const middle = box.y + box.height / 2;
         if (middle >= 0 && middle <= page.viewport().height) {
@@ -2653,6 +2666,53 @@ try {
       const sheet = inspectWorkbook(await waitForDownload(dir)).long_bill;
       assert(sheet.length === 101 && numbers.every((number, index) => sheet[index + 1][1] === number), `long bill sheet has ${sheet.length} rows`);
       assertPrivacy(requests, numbers);
+      assertAppRequests(requests, live.base);
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+      await page.close();
+    }
+  });
+
+  await scenario("a dropped bill glides into view, the same bill is not added twice and several bills start as one list", async () => {
+    const placesOf = (page, text) => page.evaluate(async (wanted) => {
+      const seen = new Set();
+      const until = performance.now() + 1500;
+      while (performance.now() < until) {
+        const node = [...document.querySelectorAll("flt-semantics")].filter((element) => (element.getAttribute("aria-label") ?? element.textContent).trim() === wanted).at(-1);
+        if (node) {
+          seen.add(Math.round(node.getBoundingClientRect().y));
+        }
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return [...seen];
+    }, text);
+    for (const [viewport, reduced] of [["desktop", false], ["mobile", false], ["mobile", true]]) {
+      const { page, requests, errors } = await openTrack(browser, live.base, { viewport });
+      if (reduced) {
+        await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+        await page.reload({ waitUntil: "networkidle0" });
+        await page.waitForSelector("flt-semantics", { timeout: 30000 });
+      }
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf")]);
+      const places = await placesOf(page, th.sectionBills);
+      assert(places.at(-1) > 60 && places.at(-1) < 200, `the bill should end near the top, not at ${places.at(-1)}`);
+      assert(reduced ? places.length <= 2 : places.length > 5, `${viewport} reduced=${reduced}: the list passed ${places.length} places`);
+
+      await upload(page, th.addMoreFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
+      await waitForText(page, format(th.billAlreadyAdded, { fileName: "synthetic_bill.pdf" }));
+      await scrollDownTo(page, "orders_with_carrier.xlsx");
+      await scrollDownTo(page, `${th.summaryTotal} 11`);
+      const together = () => page.evaluate(() =>
+        [...document.querySelectorAll("flt-semantics")]
+          .map((element) => element.getAttribute("aria-label") ?? (element.querySelector("flt-semantics") ? "" : element.textContent))
+          .some((label) => label.includes("TH10001SYN0001") && label.includes("synthetic_bill.pdf")));
+      await scrollDownTo(page, "TH10001SYN0001");
+      assert(await together(), "several bills should start as one list that names the bill of each row");
+      await click(page, th.viewGroupedByBill, { exact: true });
+      for (let attempt = 0; await together(); attempt += 1) {
+        assert(attempt < 25, `${viewport}: the list by bill should not repeat the bill on each row`);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+      await scrollDownTo(page, "TH10001SYN0001");
       assertAppRequests(requests, live.base);
       assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
       await page.close();

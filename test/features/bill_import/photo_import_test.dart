@@ -245,7 +245,7 @@ void main() {
     bloc.add(
       BillFilesAdded([
         fixtureFile('photo_bill.jpg', as: 'top.jpg'),
-        fixtureFile('photo_bill.jpg', as: 'bottom.jpg'),
+        resavedFixture('photo_bill.jpg', as: 'bottom.jpg'),
         fixtureFile('scanned_bill.pdf'),
       ]),
     );

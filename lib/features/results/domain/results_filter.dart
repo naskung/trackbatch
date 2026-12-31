@@ -3,7 +3,7 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_number.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 
-enum ResultsView { bySource, combined }
+enum ResultsView { combined, bySource }
 
 final _numberQuery = RegExp(
   r'^[A-Za-z0-9\s\-\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]+$',
@@ -18,7 +18,7 @@ class ResultsFilter extends Equatable {
     this.sourceId,
     this.carrier,
     this.group,
-    this.view = ResultsView.bySource,
+    this.view = ResultsView.combined,
     this.pages = const {},
   });
 
@@ -30,6 +30,11 @@ class ResultsFilter extends Equatable {
   final StatusGroup? group;
   final ResultsView view;
   final Map<String, int> pages;
+
+  ResultsFilter forBills(int count) =>
+      count > 1 || view == ResultsView.bySource
+          ? this
+          : copyWith(view: ResultsView.bySource, pages: pages);
 
   int pageOf(String group) => pages[group] ?? 0;
 

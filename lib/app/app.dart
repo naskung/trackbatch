@@ -59,6 +59,11 @@ class TrackBatchApp extends StatelessWidget {
                   for (final option in AppLanguage.values) option.locale,
                 ],
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
+                builder:
+                    (context, child) => _MotionScope(
+                      preference: browser.motionPreference,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                 home: TrackPage(
                   maxFileMb: dependencies.maxFileMb,
                   presence: dependencies.presence?.stats,
@@ -69,6 +74,28 @@ class TrackBatchApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MotionScope extends StatelessWidget {
+  const _MotionScope({required this.preference, required this.child});
+
+  final MotionPreference preference;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<bool>(
+    stream: preference.changes,
+    builder: (context, snapshot) {
+      final media = MediaQuery.of(context);
+      return MediaQuery(
+        data: media.copyWith(
+          disableAnimations:
+              media.disableAnimations || (snapshot.data ?? preference.reduced),
+        ),
+        child: child,
+      );
+    },
+  );
 }
 
 class _NoChatRepository implements ChatRepository {
