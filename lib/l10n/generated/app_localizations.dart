@@ -976,29 +976,23 @@ abstract class AppLocalizations {
   /// **'ค้นหาเลขพัสดุหรือชื่อผู้รับ'**
   String get searchHint;
 
-  /// No description provided for @filterBillLabel.
+  /// No description provided for @searchClear.
   ///
   /// In th, this message translates to:
-  /// **'บิล'**
-  String get filterBillLabel;
+  /// **'ล้างคำค้น'**
+  String get searchClear;
 
-  /// No description provided for @filterCarrierLabel.
+  /// No description provided for @filterAllBills.
   ///
   /// In th, this message translates to:
-  /// **'ขนส่ง'**
-  String get filterCarrierLabel;
+  /// **'ทุกบิล'**
+  String get filterAllBills;
 
-  /// No description provided for @filterStatusLabel.
+  /// No description provided for @filterAllCarriers.
   ///
   /// In th, this message translates to:
-  /// **'สถานะ'**
-  String get filterStatusLabel;
-
-  /// No description provided for @filterAll.
-  ///
-  /// In th, this message translates to:
-  /// **'ทั้งหมด'**
-  String get filterAll;
+  /// **'ทุกขนส่ง'**
+  String get filterAllCarriers;
 
   /// No description provided for @viewGroupedByBill.
   ///

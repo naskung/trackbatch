@@ -40,7 +40,7 @@ import 'package:trackbatch/features/results/widgets/carrier_links.dart';
 import 'package:trackbatch/features/results/widgets/parcel_detail_view.dart';
 import 'package:trackbatch/features/results/widgets/result_row_views.dart';
 import 'package:trackbatch/features/results/widgets/results_toolbar.dart';
-import 'package:trackbatch/features/results/widgets/summary_strip.dart';
+import 'package:trackbatch/features/results/widgets/status_tabs.dart';
 import 'package:trackbatch/features/site/bloc/chat_cubit.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
 import 'package:trackbatch/features/site/widgets/account_menu.dart';
@@ -98,13 +98,18 @@ class _TrackPageState extends State<TrackPage> {
       (files) => bloc.add(BillFilesAdded(files)),
     );
     final tracking = context.read<TrackingCheckBloc>();
-    _entries = bloc.stream.listen(
-      (state) => tracking.add(
+    final filter = context.read<ResultsFilterCubit>();
+    _entries = bloc.stream.listen((state) {
+      tracking.add(
         TrackingKeysKept(
           state.entries.map((entry) => entry.trackingKey).nonNulls.toSet(),
         ),
-      ),
-    );
+      );
+      if (state.sources.length < 2 &&
+          filter.state.view == ResultsView.combined) {
+        filter.selectView(ResultsView.bySource);
+      }
+    });
     final service = context.read<ServiceInfoCubit>();
     final chat = context.read<ChatCubit>();
     _consent = _services.sitePreferences.consent();
@@ -787,6 +792,7 @@ class _TrackBody extends StatelessWidget {
 
     final rows = buildResultRows(imports, tracking);
     final visible = filterRows(rows, filter);
+    final counted = filterRows(rows, filter.copyWith(group: () => null));
     final configured = info?.trackingConfigured ?? false;
     final quota = configured ? tracking.quota ?? info?.quota : null;
     final meteredAvailable = quota?.meteredAvailable ?? 0;
@@ -963,18 +969,9 @@ class _TrackBody extends StatelessWidget {
           ],
           if (rows.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
-            Text(
-              l10n.sectionParcels,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (imports.sources.length > 1 ||
-                filter.view == ResultsView.combined) ...[
-              SummaryStrip(summary: StatusSummary.of(rows)),
-              const SizedBox(height: AppSpacing.md),
-            ],
             ResultsToolbar(
               filter: filter,
+              summary: StatusSummary.of(counted),
               sources: imports.sources,
               carriers: {for (final row in rows) row.carrier},
               onSearch: context.read<ResultsFilterCubit>().search,
@@ -994,10 +991,11 @@ class _TrackBody extends StatelessWidget {
           ],
         ];
 
-        final groups = _resultGroups(visible, imports.sources, filter);
+        final groups = _resultGroups(visible, counted, imports.sources, filter);
         final order = _orderOf(rows, filter);
         final compact = SiteLayout.isCompact(context);
-        Widget pageBar(_ResultGroup group, {required bool scroll}) => PageBar(
+        final severalBills = imports.sources.length > 1;
+        Widget pageBar(_ResultGroup group, {required bool foot}) => PageBar(
           index: group.page.index,
           count: group.page.count,
           rangeLabel: l10n.pageRange(
@@ -1008,8 +1006,13 @@ class _TrackBody extends StatelessWidget {
           previousLabel: l10n.pagePrevious,
           nextLabel: l10n.pageNext,
           pageLabel: l10n.pageNumber,
-          compact: compact,
-          onPage: (page) => onPage(group.id, page, scroll: scroll),
+          layout: switch ((foot, desktop, compact)) {
+            (true, _, true) => PageBarLayout.centered,
+            (false, true, _) when group.source != null => PageBarLayout.inline,
+            (false, false, _) => PageBarLayout.stepper,
+            _ => PageBarLayout.spread,
+          },
+          onPage: (page) => onPage(group.id, page, scroll: foot),
         );
         Widget rowOf(ResultRow row, {required bool showSource}) => _Bordered(
           child:
@@ -1033,7 +1036,7 @@ class _TrackBody extends StatelessWidget {
                     onChooseCarrier: chooseCarrier(row),
                   ),
         );
-        List<Widget> groupSlivers(_ResultGroup group) {
+        List<Widget> groupSlivers(_ResultGroup group, {required bool first}) {
           final source = group.source;
           final split = group.page.isSplit;
           final headerRows = desktop ? 1 : 0;
@@ -1043,30 +1046,31 @@ class _TrackBody extends StatelessWidget {
               sliver: SliverToBoxAdapter(
                 child: KeyedSubtree(
                   key: keyOfGroup(group.id),
-                  child:
-                      source == null
-                          ? Padding(
-                            padding: EdgeInsets.only(
-                              top: AppSpacing.lg,
-                              bottom: split ? AppSpacing.sm : 0,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: first ? AppSpacing.lg : AppSpacing.xl,
+                      bottom:
+                          source == null && split && desktop
+                              ? AppSpacing.sm
+                              : 0,
+                    ),
+                    child:
+                        source == null
+                            ? split
+                                ? pageBar(group, foot: false)
+                                : null
+                            : SourceGroupHeader(
+                              leading: SourceBadge(source: source, width: 32),
+                              title: l10n.sourceTitle(source),
+                              subtitle: l10n.sourceKindLabel(source),
+                              wide: desktop,
+                              counts:
+                                  severalBills
+                                      ? StatusCounts(summary: group.summary)
+                                      : null,
+                              pager: split ? pageBar(group, foot: false) : null,
                             ),
-                            child: split ? pageBar(group, scroll: false) : null,
-                          )
-                          : SourceGroupHeader(
-                            leading: SourceBadge(source: source),
-                            title: l10n.sourceTitle(source),
-                            subtitle: l10n.sourceKindLabel(source),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SummaryStrip(summary: group.summary),
-                                if (split) ...[
-                                  const SizedBox(height: AppSpacing.md),
-                                  pageBar(group, scroll: false),
-                                ],
-                              ],
-                            ),
-                          ),
+                  ),
                 ),
               ),
             ),
@@ -1105,7 +1109,7 @@ class _TrackBody extends StatelessWidget {
                         horizontal: AppSpacing.lg,
                         vertical: AppSpacing.sm,
                       ),
-                      child: pageBar(group, scroll: true),
+                      child: pageBar(group, foot: true),
                     ),
                   ),
                 ),
@@ -1136,7 +1140,8 @@ class _TrackBody extends StatelessWidget {
                   ),
                 ),
               ),
-            for (final group in groups) ...groupSlivers(group),
+            for (final (index, group) in groups.indexed)
+              ...groupSlivers(group, first: index == 0),
             SliverFillRemaining(
               hasScrollBody: false,
               child: Column(
@@ -1179,30 +1184,43 @@ class _TrackBody extends StatelessWidget {
 
   static List<_ResultGroup> _resultGroups(
     List<ResultRow> visible,
+    List<ResultRow> counted,
     List<BillSource> sources,
     ResultsFilter filter,
   ) {
     if (visible.isEmpty) {
       return const [];
     }
-    _ResultGroup group(String id, List<ResultRow> rows, BillSource? source) =>
+    if (filter.view == ResultsView.combined) {
+      const id = ResultsFilter.combinedGroup;
+      return [
         _ResultGroup(
           id: id,
-          source: source,
-          summary: StatusSummary.of(rows),
-          page: ResultPage.of(rows, filter.pageOf(id)),
-        );
-    if (filter.view == ResultsView.combined) {
-      return [group(ResultsFilter.combinedGroup, visible, null)];
+          source: null,
+          summary: StatusSummary.of(counted),
+          page: ResultPage.of(visible, filter.pageOf(id)),
+        ),
+      ];
     }
-    final bySource = <String, List<ResultRow>>{};
-    for (final row in visible) {
-      bySource.putIfAbsent(row.source.id, () => []).add(row);
+    Map<String, List<ResultRow>> bySource(List<ResultRow> rows) {
+      final groups = <String, List<ResultRow>>{};
+      for (final row in rows) {
+        groups.putIfAbsent(row.source.id, () => []).add(row);
+      }
+      return groups;
     }
+
+    final shown = bySource(visible);
+    final all = bySource(counted);
     return [
       for (final source in sources)
-        if (bySource[source.id] case final rows?)
-          group(source.id, rows, source),
+        if (shown[source.id] case final rows?)
+          _ResultGroup(
+            id: source.id,
+            source: source,
+            summary: StatusSummary.of(all[source.id] ?? rows),
+            page: ResultPage.of(rows, filter.pageOf(source.id)),
+          ),
     ];
   }
 }

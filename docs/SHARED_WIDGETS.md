@@ -19,7 +19,7 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | Widget | ใช้เมื่อ | พารามิเตอร์หลัก |
 | --- | --- | --- |
 | `AppButton` | ปุ่มทุกแบบในแอป | `label`, `onPressed` (null = ปิด), `icon`, `variant` (`primary`, `secondary`, `text`, `danger`), `busy` (แสดงวงหมุนและปิดปุ่ม), `expand` (เต็มความกว้าง) |
-| `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `monospace` (เลขพัสดุ), `textCapitalization` |
+| `AppTextField` | ช่องกรอกข้อความ | `controller`, `label`, `hint`, `errorText`, `prefixIcon`, `onChanged`, `onSubmitted`, `onClear` + `clearLabel` (ปุ่มกากบาทล้างข้อความ), `monospace` (เลขพัสดุ), `textCapitalization` |
 | `StatusBadge` | ป้ายสถานะสั้น ๆ มีไอคอนตามความหมาย (`progress` เป็นวงหมุน) ที่อื่นที่แสดงสถานะใช้ `StatusBadge.iconFor(tone)` และ `StatusBadge.colorsFor(tone)` ให้ไอคอนและสีตรงกัน | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
 | `CarrierLogo` | โลโก้จริงของขนส่งจาก `assets/carriers/<code>.png` (`CarrierBadges.logoAsset`) มุมโค้ง โหลดไม่ได้ใช้ป้ายตัวอักษรสีจาก `CarrierBadges` แทน `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
@@ -48,7 +48,7 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `CarrierDropdown` | dropdown ขนส่งที่มีโลโก้ (ช่องพิมพ์เลข และหน้าต่างแก้รายการ) | `value`, `carriers`, `nameOf`, `label`, `onChanged` |
 | `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
 | `FileTypeStack` | แผ่น PDF, XLSX, JPG ซ้อนกันแบบภาพขั้นที่ 1 ของหน้าแรก | `cardWidth`, `spread` (กางออกเมื่อลากไฟล์มา) |
-| `PageBar` | ปุ่มเลือกหน้าของรายการยาว (ก่อนหน้า เลขหน้า ถัดไป) พร้อมข้อความช่วงแถว เลขหน้าที่เกินย่อเป็น `…` | `index`, `count`, `rangeLabel`, `previousLabel`, `nextLabel`, `pageLabel`, `onPage`, `compact` (มือถือ: จัดกลาง สูงสุด 5 ช่อง ไม่อย่างนั้น 7) |
+| `PageBar` | ปุ่มเลือกหน้าของรายการยาว (ก่อนหน้า เลขหน้า ถัดไป) พร้อมข้อความช่วงแถว เลขหน้าที่เกินย่อเป็น `…` | `index`, `count`, `rangeLabel`, `previousLabel`, `nextLabel`, `pageLabel`, `onPage`, `layout`: `spread` (ข้อความซ้าย ปุ่มขวา สูงสุด 7 ช่อง), `centered` (มือถือ จัดกลาง สูงสุด 5 ช่อง), `inline` (ต่อท้ายหัวบิลในแถวเดียว), `stepper` (มีแค่ `‹ 1 / 4 ›`) |
 | `BackToTopButton` | ปุ่มลอย "ขึ้นบนสุด" ที่ขึ้นเองเมื่อเลื่อนลงไกล | `visible` (`ValueListenable<bool>`), `label`, `onPressed`, `compact` (มือถือ: วงกลมมีแค่ลูกศร) |
 
 `PhotoSnippet` ตัดภาพรอบกรอบ (เผื่อบนล่างเท่าความสูงตัวอักษร ซ้ายขวาสองเท่า) แล้วย่อด้วย `FittedBox` ไม่ใช้ `LayoutBuilder` จึงวางใน `AlertDialog` ได้ (dialog วัดขนาดด้วย `IntrinsicWidth`) ในฟีเจอร์ใช้ผ่าน `EntryPhoto.of(entry, image)` (`features/bill_import/widgets/entry_photo.dart`) ซึ่งคืน `null` เมื่อรายการไม่มีรูปหรือกรอบ
@@ -84,8 +84,8 @@ ErrorBox(
 | `results/widgets/result_row_views.dart` | `StatusBadge`, `CarrierLogo` |
 | `results/widgets/carrier_choice.dart` | `CarrierPicker` |
 | `bill_import/widgets/typed_number_bar.dart` | `AppTextField`, `CarrierDropdown`, `AppButton` |
-| `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา), ไอคอนและสีของ `StatusBadge` ในตัวกรองสถานะ |
-| `results/widgets/summary_strip.dart` | ไอคอนและสีของ `StatusBadge` |
+| `results/widgets/results_toolbar.dart` | `AppTextField` (ช่องค้นหา มีปุ่มล้าง), `CarrierLogo` ในตัวเลือกขนส่ง |
+| `results/widgets/status_tabs.dart` (`StatusTabs`, `StatusCounts`) | ไอคอนและสีของ `StatusBadge` |
 | `results/widgets/parcel_detail_view.dart` | `CarrierLogo`, `AppButton`, `ErrorBox` |
 | `results/widgets/carrier_links.dart` | `CarrierLogo`, `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข, เปิดหน้าค้นหาทางการ) |
 | `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState`, `PageBar`, `BackToTopButton` |

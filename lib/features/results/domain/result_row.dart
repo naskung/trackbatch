@@ -131,6 +131,13 @@ class StatusSummary extends Equatable {
   final int needsReview;
   final int notChecked;
 
+  int countOf(StatusGroup group) => switch (group) {
+    StatusGroup.delivered => delivered,
+    StatusGroup.inTransit => inTransit,
+    StatusGroup.needsReview => needsReview,
+    StatusGroup.notChecked => notChecked,
+  };
+
   @override
   List<Object?> get props => [
     total,

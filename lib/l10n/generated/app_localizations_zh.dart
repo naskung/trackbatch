@@ -613,16 +613,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchHint => '搜索单号或收件人';
 
   @override
-  String get filterBillLabel => '账单';
+  String get searchClear => '清除搜索';
 
   @override
-  String get filterCarrierLabel => '快递公司';
+  String get filterAllBills => '全部账单';
 
   @override
-  String get filterStatusLabel => '状态';
-
-  @override
-  String get filterAll => '全部';
+  String get filterAllCarriers => '全部快递';
 
   @override
   String get viewGroupedByBill => '按账单';

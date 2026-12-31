@@ -642,16 +642,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchHint => 'Search tracking number or recipient';
 
   @override
-  String get filterBillLabel => 'Bill';
+  String get searchClear => 'Clear search';
 
   @override
-  String get filterCarrierLabel => 'Carrier';
+  String get filterAllBills => 'All bills';
 
   @override
-  String get filterStatusLabel => 'Status';
-
-  @override
-  String get filterAll => 'All';
+  String get filterAllCarriers => 'All carriers';
 
   @override
   String get viewGroupedByBill => 'By bill';

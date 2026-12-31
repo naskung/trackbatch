@@ -542,10 +542,9 @@
     }
   },
   "searchHint": "ค้นหาเลขพัสดุหรือชื่อผู้รับ",
-  "filterBillLabel": "บิล",
-  "filterCarrierLabel": "ขนส่ง",
-  "filterStatusLabel": "สถานะ",
-  "filterAll": "ทั้งหมด",
+  "searchClear": "ล้างคำค้น",
+  "filterAllBills": "ทุกบิล",
+  "filterAllCarriers": "ทุกขนส่ง",
   "viewGroupedByBill": "แยกตามบิล",
   "viewAllInOne": "ลิสต์รวม",
   "noResultsForFilter": "ไม่มีรายการที่ตรงกับตัวกรอง",

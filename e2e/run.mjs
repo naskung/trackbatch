@@ -448,6 +448,12 @@ try {
         await upload(page, text.pickFilesButton, [path.join(fixtures, "synthetic_bill.pdf"), path.join(fixtures, "orders_with_carrier.xlsx")]);
         await waitForText(page, format(text.skippedRows, { count: 2 }));
         await findText(page, "TH10001SYN0001");
+        await findText(page, text.searchHint);
+        const lastTab = await (await findNode(page, `${text.summaryNotChecked} 11`, { exact: true })).evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          return { left: box.left, right: box.right, width: innerWidth };
+        });
+        assert(lastTab.left > 0 && lastTab.right <= lastTab.width, `every status should fit on the screen: ${JSON.stringify(lastTab)}`);
         await page.screenshot({ path: path.join(out, `${lang}-${viewport}.png`) });
         const dir = path.join(out, `download-${lang}-${viewport}`);
         await downloadTo(page, dir);
@@ -2602,6 +2608,12 @@ try {
         await waitForText(page, format(th.checkFinished, { done: 33, total: 33 }), 60000);
         const sent = new Set(mock.calls.thailandpost.flat().slice(postBefore));
         assert(sent.size === 33 && numbers.filter((number) => number.startsWith("EF")).every((number) => sent.has(number)), `post lookups ${sent.size}`);
+        await scrollDownTo(page, `${th.summaryDelivered} 33`);
+        await click(page, `${th.summaryDelivered} 33`, { exact: true });
+        await scrollDownTo(page, format(th.pageRange, { from: 1, to: 25, total: 33 }));
+        await scrollDownTo(page, numbers[1]);
+        assert(!(await semanticsText(page)).includes(numbers[0]), "the delivered tab should hide numbers that are not delivered");
+        await click(page, `${th.summaryDelivered} 33`, { exact: true });
       }
       await scrollDownTo(page, range(1, 25));
       await scrollDownTo(page, numbers[0]);
@@ -2614,6 +2626,7 @@ try {
       await scrollDownTo(page, numbers[25]);
       assert(!(await semanticsText(page)).includes(numbers[24]), "page 2 should not show row 25");
       await page.screenshot({ path: path.join(out, `long-bill-${viewport}.png`) });
+      await scrollDownTo(page, numbers[49]);
       await click(page, format(th.pageNumber, { page: 4 }), { exact: true });
       await waitForText(page, range(76, 100));
       await scrollDownTo(page, numbers[99]);

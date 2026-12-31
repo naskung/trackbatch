@@ -628,16 +628,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get searchHint => 'ค้นหาเลขพัสดุหรือชื่อผู้รับ';
 
   @override
-  String get filterBillLabel => 'บิล';
+  String get searchClear => 'ล้างคำค้น';
 
   @override
-  String get filterCarrierLabel => 'ขนส่ง';
+  String get filterAllBills => 'ทุกบิล';
 
   @override
-  String get filterStatusLabel => 'สถานะ';
-
-  @override
-  String get filterAll => 'ทั้งหมด';
+  String get filterAllCarriers => 'ทุกขนส่ง';
 
   @override
   String get viewGroupedByBill => 'แยกตามบิล';

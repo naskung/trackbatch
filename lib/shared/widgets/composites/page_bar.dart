@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 
+enum PageBarLayout { spread, centered, inline, stepper }
+
 class PageBar extends StatelessWidget {
   const PageBar({
     super.key,
@@ -11,7 +13,7 @@ class PageBar extends StatelessWidget {
     required this.nextLabel,
     required this.pageLabel,
     required this.onPage,
-    this.compact = false,
+    this.layout = PageBarLayout.spread,
   });
 
   final int index;
@@ -21,7 +23,7 @@ class PageBar extends StatelessWidget {
   final String nextLabel;
   final String Function(int number) pageLabel;
   final ValueChanged<int> onPage;
-  final bool compact;
+  final PageBarLayout layout;
 
   static List<int?> slotsFor(int index, int count, {required int max}) {
     if (count <= max) {
@@ -52,15 +54,50 @@ class PageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).textTheme.bodySmall;
+    final range = Text(rangeLabel, style: muted);
+    final previous = _PageButton(
+      label: previousLabel,
+      onPressed: index == 0 ? null : () => onPage(index - 1),
+      child: const Icon(Icons.chevron_left, size: 22),
+    );
+    final next = _PageButton(
+      label: nextLabel,
+      onPressed: index == count - 1 ? null : () => onPage(index + 1),
+      child: const Icon(Icons.chevron_right, size: 22),
+    );
+    if (layout == PageBarLayout.stepper) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              rangeLabel,
+              style: muted,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          previous,
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: Text(
+                '${index + 1} / $count',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          next,
+        ],
+      );
+    }
+    final centered = layout == PageBarLayout.centered;
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _PageButton(
-          label: previousLabel,
-          onPressed: index == 0 ? null : () => onPage(index - 1),
-          child: const Icon(Icons.chevron_left, size: 22),
-        ),
-        for (final slot in slotsFor(index, count, max: compact ? 5 : 7))
+        previous,
+        for (final slot in slotsFor(index, count, max: centered ? 5 : 7))
           if (slot == null)
             SizedBox(
               width: 24,
@@ -75,20 +112,23 @@ class PageBar extends StatelessWidget {
               onPressed: () => onPage(slot),
               child: Text('${slot + 1}'),
             ),
-        _PageButton(
-          label: nextLabel,
-          onPressed: index == count - 1 ? null : () => onPage(index + 1),
-          child: const Icon(Icons.chevron_right, size: 22),
-        ),
+        next,
       ],
     );
+    if (layout == PageBarLayout.inline) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.md,
+        children: [range, buttons],
+      );
+    }
     return SizedBox(
       width: double.infinity,
       child: Wrap(
-        alignment: compact ? WrapAlignment.center : WrapAlignment.spaceBetween,
+        alignment: centered ? WrapAlignment.center : WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         runSpacing: AppSpacing.xs,
-        children: [Text(rangeLabel, style: muted), buttons],
+        children: [range, buttons],
       ),
     );
   }

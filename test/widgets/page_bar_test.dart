@@ -13,17 +13,21 @@ void main() {
     );
   }
 
-  PageBar bar(int index, int count, ValueChanged<int> onPage, bool compact) =>
-      PageBar(
-        index: index,
-        count: count,
-        rangeLabel: 'range',
-        previousLabel: 'previous',
-        nextLabel: 'next',
-        pageLabel: (number) => 'page $number',
-        compact: compact,
-        onPage: onPage,
-      );
+  PageBar bar(
+    int index,
+    int count,
+    ValueChanged<int> onPage, [
+    PageBarLayout layout = PageBarLayout.spread,
+  ]) => PageBar(
+    index: index,
+    count: count,
+    rangeLabel: 'range',
+    previousLabel: 'previous',
+    nextLabel: 'next',
+    pageLabel: (number) => 'page $number',
+    layout: layout,
+    onPage: onPage,
+  );
 
   test('page numbers never take more places than allowed', () {
     expect(PageBar.slotsFor(0, 4, max: 5), [0, 1, 2, 3]);
@@ -47,7 +51,7 @@ void main() {
   testWidgets('buttons go to a page, one back and one forward', (tester) async {
     final semantics = tester.ensureSemantics();
     final opened = <int>[];
-    await pump(tester, bar(1, 4, opened.add, false));
+    await pump(tester, bar(1, 4, opened.add));
     await tester.tap(find.bySemanticsLabel('previous'));
     await tester.tap(find.bySemanticsLabel('page 4'));
     await tester.tap(find.bySemanticsLabel('next'));
@@ -66,24 +70,27 @@ void main() {
     );
 
     opened.clear();
-    await pump(tester, bar(0, 4, opened.add, false));
+    await pump(tester, bar(0, 4, opened.add));
     await tester.tap(find.bySemanticsLabel('previous'));
-    await pump(tester, bar(3, 4, opened.add, false));
+    await pump(tester, bar(3, 4, opened.add));
     await tester.tap(find.bySemanticsLabel('next'));
     expect(opened, isEmpty);
     semantics.dispose();
   });
 
   testWidgets('a long bill fits a 320 px phone', (tester) async {
-    await pump(
-      tester,
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: bar(50, 100, (_) {}, true),
-      ),
-      width: 320,
-    );
-    expect(tester.takeException(), isNull);
+    for (final layout in [PageBarLayout.centered, PageBarLayout.stepper]) {
+      await pump(
+        tester,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: bar(50, 100, (_) {}, layout),
+        ),
+        width: 320,
+      );
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('51 / 100'), findsOneWidget);
   });
 
   testWidgets('the button to the top shows only when asked', (tester) async {

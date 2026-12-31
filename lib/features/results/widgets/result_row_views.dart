@@ -441,20 +441,36 @@ class SourceGroupHeader extends StatelessWidget {
     required this.leading,
     required this.title,
     required this.subtitle,
-    required this.child,
+    required this.wide,
+    this.counts,
+    this.pager,
   });
 
   final Widget leading;
   final String title;
   final String subtitle;
-  final Widget child;
+  final bool wide;
+  final Widget? counts;
+  final Widget? pager;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final name = Text(
+      title,
+      style: textTheme.titleSmall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final about =
+        subtitle.isEmpty ? null : Text(subtitle, style: textTheme.bodySmall);
     return Container(
-      margin: const EdgeInsets.only(top: AppSpacing.xl),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: wide ? AppSpacing.sm : 10,
+      ),
+      constraints: const BoxConstraints(minHeight: 56),
+      alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
@@ -462,33 +478,51 @@ class SourceGroupHeader extends StatelessWidget {
           top: Radius.circular(AppRadius.medium),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              leading,
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: textTheme.titleSmall,
-                      overflow: TextOverflow.ellipsis,
+      child:
+          wide
+              ? Row(
+                spacing: AppSpacing.md,
+                children: [
+                  leading,
+                  Expanded(
+                    child: Row(
+                      spacing: AppSpacing.md,
+                      children: [
+                        Flexible(child: name),
+                        if (about != null) about,
+                        if (counts case final counts?) counts,
+                      ],
                     ),
-                    if (subtitle.isNotEmpty)
-                      Text(subtitle, style: textTheme.bodySmall),
-                  ],
-                ),
+                  ),
+                  if (pager case final pager?) pager,
+                ],
+              )
+              : Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: [
+                  Row(
+                    spacing: AppSpacing.md,
+                    children: [
+                      leading,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            name,
+                            Wrap(
+                              spacing: AppSpacing.md,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [about, counts].nonNulls.toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (pager case final pager?) pager,
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          child,
-        ],
-      ),
     );
   }
 }

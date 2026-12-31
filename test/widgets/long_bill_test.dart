@@ -92,11 +92,12 @@ void main() {
         findsAtLeastNWidgets(1),
       );
 
-      await reveal(tester, second);
-      await tapVisible(
-        tester,
-        pageButton(find.byType(PageBar).first, l10n.pageNumber(4)),
-      );
+      if (size == mobileSize) {
+        await reveal(tester, find.text('EF200000500TH'));
+      } else {
+        await reveal(tester, second);
+      }
+      await tapVisible(tester, pageButton(bars, l10n.pageNumber(4)));
       expect(find.text(l10n.pageRange('76', '100', '100')), findsWidgets);
       await reveal(tester, find.text('TH20100SYN0100'));
 
