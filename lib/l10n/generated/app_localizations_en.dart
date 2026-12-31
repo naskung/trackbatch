@@ -1242,4 +1242,23 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String pageRange(String from, String to, String total) {
+    return 'Showing $from–$to of $total';
+  }
+
+  @override
+  String get pagePrevious => 'Previous page';
+
+  @override
+  String get pageNext => 'Next page';
+
+  @override
+  String pageNumber(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get backToTop => 'Back to top';
 }

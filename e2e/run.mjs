@@ -300,6 +300,16 @@ async function findText(page, text, timeout = 30000) {
   throw new Error(`timed out finding "${text}"`);
 }
 
+async function scrollDownTo(page, text) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if ((await semanticsText(page)).includes(text)) {
+      return;
+    }
+    await scroll(page, 400);
+  }
+  throw new Error(`"${text}" is not further down`);
+}
+
 async function downloadTo(page, dir) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
@@ -1400,6 +1410,13 @@ try {
         `the header should show the Google name and picture: ${JSON.stringify(shownMember)}`,
       );
       const memberPicture = shownMember.src;
+      const memberCard = await account.$eval(".member-panel", async (node) => {
+        const image = node.querySelector("[data-panel-picture]");
+        await image.decode();
+        const name = node.querySelector("[data-panel-name]");
+        return { name: name.textContent, src: image.getAttribute("src"), above: name.getBoundingClientRect().bottom <= node.querySelector("[data-member-code]").getBoundingClientRect().top, wide: node.scrollWidth > node.clientWidth };
+      });
+      assert(memberCard.name === googleName && memberCard.src === memberPicture && memberCard.above && !memberCard.wide, `the account page should show the Google name and picture above the member code: ${JSON.stringify(memberCard)}`);
       const code = await account.$eval("[data-member-code]", (node) => node.textContent.trim());
       assert(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code), `member code ${code}`);
       for (const viewport of [viewports.mobile, viewports.desktop]) {
@@ -2567,6 +2584,66 @@ try {
     assert(!live.log().includes("EF000000003TH") && !live.log().includes("KEXSYN000000009"), "typed numbers found in server log");
     assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
     await page.close();
+  });
+
+  await scenario("a bill with 100 names is split into pages of 25; checking, searching and Excel cover every page", async () => {
+    const numbers = Array.from({ length: 100 }, (_, index) => {
+      const padded = String(index + 1).padStart(4, "0");
+      return [`TH2${padded}SYN${padded}`, `EF2000${padded}0TH`, `KEXSYN2${padded}`][index % 3];
+    });
+    const range = (from, to) => format(th.pageRange, { from, to, total: 100 });
+    for (const viewport of Object.keys(viewports)) {
+      const { page, requests, errors } = await openTrack(browser, live.base, { viewport });
+      await upload(page, th.pickFilesButton, [path.join(fixtures, "long_bill.pdf")]);
+      await waitForText(page, format(th.resultsCount, { count: 100 }));
+      if (viewport === "mobile") {
+        const postBefore = mock.calls.thailandpost.flat().length;
+        await click(page, format(th.checkAllButton, { count: 33 }));
+        await waitForText(page, format(th.checkFinished, { done: 33, total: 33 }), 60000);
+        const sent = new Set(mock.calls.thailandpost.flat().slice(postBefore));
+        assert(sent.size === 33 && numbers.filter((number) => number.startsWith("EF")).every((number) => sent.has(number)), `post lookups ${sent.size}`);
+      }
+      await scrollDownTo(page, range(1, 25));
+      await scrollDownTo(page, numbers[0]);
+      await scrollDownTo(page, numbers[24]);
+      assert(!(await semanticsText(page)).includes(numbers[25]), "row 26 should wait on the next page");
+      await waitForText(page, th.backToTop);
+      await click(page, th.pageNext, { exact: true });
+      await waitForText(page, range(26, 50));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await scrollDownTo(page, numbers[25]);
+      assert(!(await semanticsText(page)).includes(numbers[24]), "page 2 should not show row 25");
+      await page.screenshot({ path: path.join(out, `long-bill-${viewport}.png`) });
+      await click(page, format(th.pageNumber, { page: 4 }), { exact: true });
+      await waitForText(page, range(76, 100));
+      await scrollDownTo(page, numbers[99]);
+
+      await waitForText(page, th.backToTop);
+      await click(page, th.backToTop, { exact: true });
+      await waitForText(page, th.dropZoneTitle);
+      for (let attempt = 0; (await semanticsText(page)).includes(th.backToTop); attempt += 1) {
+        assert(attempt < 25, "the button to the top should go away at the top");
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await scrollDownTo(page, th.searchHint);
+      await typeInto(page, th.searchHint, numbers[59]);
+      await scrollDownTo(page, numbers[59]);
+      const found = await semanticsText(page);
+      assert(!found.includes(numbers[58]) && !found.includes(th.pageNext), "searching should look on every page and show one row");
+      await typeInto(page, th.searchHint, "");
+
+      const dir = path.join(out, `download-long-${viewport}`);
+      await downloadTo(page, dir);
+      await click(page, th.downloadExcelButton);
+      const sheet = inspectWorkbook(await waitForDownload(dir)).long_bill;
+      assert(sheet.length === 101 && numbers.every((number, index) => sheet[index + 1][1] === number), `long bill sheet has ${sheet.length} rows`);
+      assertPrivacy(requests, numbers);
+      assertAppRequests(requests, live.base);
+      assert(errors.length === 0, `console errors: ${errors.join(" | ")}`);
+      await page.close();
+    }
   });
 
   if (realBill) {

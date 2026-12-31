@@ -19,13 +19,22 @@ class ResultsFilter extends Equatable {
     this.carrier,
     this.group,
     this.view = ResultsView.bySource,
+    this.pages = const {},
   });
+
+  static const combinedGroup = '';
 
   final String query;
   final String? sourceId;
   final Carrier? carrier;
   final StatusGroup? group;
   final ResultsView view;
+  final Map<String, int> pages;
+
+  int pageOf(String group) => pages[group] ?? 0;
+
+  String groupOf(ResultRow row) =>
+      view == ResultsView.combined ? combinedGroup : row.source.id;
 
   bool get isActive =>
       query.trim().isNotEmpty ||
@@ -63,14 +72,16 @@ class ResultsFilter extends Equatable {
     Carrier? Function()? carrier,
     StatusGroup? Function()? group,
     ResultsView? view,
+    Map<String, int> pages = const {},
   }) => ResultsFilter(
     query: query ?? this.query,
     sourceId: sourceId == null ? this.sourceId : sourceId(),
     carrier: carrier == null ? this.carrier : carrier(),
     group: group == null ? this.group : group(),
     view: view ?? this.view,
+    pages: pages,
   );
 
   @override
-  List<Object?> get props => [query, sourceId, carrier, group, view];
+  List<Object?> get props => [query, sourceId, carrier, group, view, pages];
 }

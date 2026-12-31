@@ -1214,4 +1214,23 @@ class AppLocalizationsTh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String pageRange(String from, String to, String total) {
+    return 'แสดง $from–$to จาก $total รายการ';
+  }
+
+  @override
+  String get pagePrevious => 'หน้าก่อนหน้า';
+
+  @override
+  String get pageNext => 'หน้าถัดไป';
+
+  @override
+  String pageNumber(int page) {
+    return 'หน้า $page';
+  }
+
+  @override
+  String get backToTop => 'ขึ้นบนสุด';
 }

@@ -23,6 +23,7 @@ import 'package:trackbatch/features/bill_import/widgets/edit_entry_dialog.dart';
 import 'package:trackbatch/features/bill_import/widgets/excel_mapping_panel.dart';
 import 'package:trackbatch/features/bill_import/widgets/file_drop_zone.dart';
 import 'package:trackbatch/features/bill_import/widgets/import_notices_panel.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_badge.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_card.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/bill_import/widgets/typed_number_bar.dart';
@@ -30,6 +31,7 @@ import 'package:trackbatch/features/export/bloc/export_cubit.dart';
 import 'package:trackbatch/features/export/widgets/export_labels_factory.dart';
 import 'package:trackbatch/features/presence/data/presence_reporter.dart';
 import 'package:trackbatch/features/results/bloc/results_filter_cubit.dart';
+import 'package:trackbatch/features/results/domain/result_page.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/result_selectors.dart';
 import 'package:trackbatch/features/results/domain/results_filter.dart';
@@ -53,8 +55,10 @@ import 'package:trackbatch/features/tracking/bloc/tracking_check_bloc.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
 import 'package:trackbatch/features/tracking/widgets/check_actions_bar.dart';
 import 'package:trackbatch/features/tracking/widgets/service_banner.dart';
+import 'package:trackbatch/shared/widgets/composites/back_to_top_button.dart';
 import 'package:trackbatch/shared/widgets/composites/confirm_dialog.dart';
 import 'package:trackbatch/shared/widgets/composites/empty_state.dart';
+import 'package:trackbatch/shared/widgets/composites/page_bar.dart';
 
 class TrackPage extends StatefulWidget {
   const TrackPage({
@@ -78,6 +82,8 @@ class _TrackPageState extends State<TrackPage> {
   StreamSubscription<BillImportState>? _entries;
   AppLifecycleListener? _lifecycle;
   final _scroll = ScrollController();
+  final _farDown = ValueNotifier(false);
+  final _groupKeys = <String, GlobalKey>{};
   ConsentChoice? _consent;
   final _closedAds = <String>{};
 
@@ -86,6 +92,7 @@ class _TrackPageState extends State<TrackPage> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     final bloc = context.read<BillImportBloc>();
     _drops = context.read<BrowserServices>().dropTarget.drops.listen(
       (files) => bloc.add(BillFilesAdded(files)),
@@ -131,7 +138,67 @@ class _TrackPageState extends State<TrackPage> {
     _entries?.cancel();
     _lifecycle?.dispose();
     _scroll.dispose();
+    _farDown.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    final position = _scroll.position;
+    _farDown.value =
+        position.pixels > math.max(600, position.viewportDimension);
+  }
+
+  void _toTop() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+      return;
+    }
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  GlobalKey _keyOfGroup(String group) =>
+      _groupKeys.putIfAbsent(group, GlobalKey.new);
+
+  void _showPageOf(String entryId) {
+    final filter = context.read<ResultsFilterCubit>();
+    final place = pageOfEntry(
+      buildResultRows(
+        context.read<BillImportBloc>().state,
+        context.read<TrackingCheckBloc>().state,
+      ),
+      filter.state,
+      entryId,
+    );
+    if (place != null) {
+      filter.showPage(place.group, place.page);
+    }
+  }
+
+  void _showPage(String group, int page, {required bool scroll}) {
+    context.read<ResultsFilterCubit>().showPage(group, page);
+    if (!scroll) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _groupKeys[group]?.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(
+          target,
+          duration:
+              MediaQuery.disableAnimationsOf(target)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _chooseConsent(ConsentChoice choice) {
@@ -188,13 +255,7 @@ class _TrackPageState extends State<TrackPage> {
       SitePage.track => null,
     };
     if (path == null) {
-      if (_scroll.hasClients) {
-        await _scroll.animateTo(
-          0,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
+      _toTop();
       return;
     }
     if (await _mayLeave()) {
@@ -321,6 +382,9 @@ class _TrackPageState extends State<TrackPage> {
         if (typed.numbers.contains(entry.trackingNumber)) entry,
     ];
     _checkFreeNow(entries);
+    if (added > 0) {
+      _showPageOf(entries.last.id);
+    }
     if (typed.numbers.length == 1) {
       final entry = entries.firstWhere(
         (entry) => entry.trackingNumber == typed.numbers.single,
@@ -562,6 +626,8 @@ class _TrackPageState extends State<TrackPage> {
         language: language,
         maxFileMb: widget.maxFileMb,
         scrollController: _scroll,
+        keyOfGroup: _keyOfGroup,
+        onPage: _showPage,
         onPick: _pickFiles,
         onTakePhoto: _takePhoto,
         onClear: _clearAll,
@@ -628,6 +694,12 @@ class _TrackPageState extends State<TrackPage> {
                   left: compact ? 12 : null,
                   child: ChatDock(
                     support: site.support,
+                    leading: BackToTopButton(
+                      visible: _farDown,
+                      label: l10n.backToTop,
+                      compact: compact,
+                      onPressed: _toTop,
+                    ),
                     ad:
                         corner == null
                             ? null
@@ -661,6 +733,8 @@ class _TrackBody extends StatelessWidget {
     required this.language,
     required this.maxFileMb,
     required this.scrollController,
+    required this.keyOfGroup,
+    required this.onPage,
     required this.footer,
     this.topAd,
     this.middleAd,
@@ -679,6 +753,8 @@ class _TrackBody extends StatelessWidget {
   final AppLanguage language;
   final int maxFileMb;
   final ScrollController scrollController;
+  final GlobalKey Function(String group) keyOfGroup;
+  final void Function(String group, int page, {required bool scroll}) onPage;
   final Widget footer;
   final Widget? topAd;
   final Widget? middleAd;
@@ -918,14 +994,124 @@ class _TrackBody extends StatelessWidget {
           ],
         ];
 
-        final items = _resultItems(
-          rows,
-          visible,
-          imports.sources,
-          filter,
-          desktop,
-          l10n,
+        final groups = _resultGroups(visible, imports.sources, filter);
+        final order = _orderOf(rows, filter);
+        final compact = SiteLayout.isCompact(context);
+        Widget pageBar(_ResultGroup group, {required bool scroll}) => PageBar(
+          index: group.page.index,
+          count: group.page.count,
+          rangeLabel: l10n.pageRange(
+            formats.number(group.page.from),
+            formats.number(group.page.to),
+            formats.number(group.page.total),
+          ),
+          previousLabel: l10n.pagePrevious,
+          nextLabel: l10n.pageNext,
+          pageLabel: l10n.pageNumber,
+          compact: compact,
+          onPage: (page) => onPage(group.id, page, scroll: scroll),
         );
+        Widget rowOf(ResultRow row, {required bool showSource}) => _Bordered(
+          child:
+              desktop
+                  ? ResultTableRow(
+                    row: row,
+                    order: order[row.entry.id] ?? 0,
+                    showSource: showSource,
+                    formats: formats,
+                    onTap: () => onShowDetail(row.entry.id),
+                    onOpenCarrier: () => onOpenCarrier(row),
+                    onCheckInSite: checkInSite(row),
+                    onChooseCarrier: chooseCarrier(row),
+                  )
+                  : ResultListTile(
+                    row: row,
+                    order: order[row.entry.id] ?? 0,
+                    showSource: showSource,
+                    formats: formats,
+                    onTap: () => onShowDetail(row.entry.id),
+                    onChooseCarrier: chooseCarrier(row),
+                  ),
+        );
+        List<Widget> groupSlivers(_ResultGroup group) {
+          final source = group.source;
+          final split = group.page.isSplit;
+          final headerRows = desktop ? 1 : 0;
+          return [
+            SliverPadding(
+              padding: padding,
+              sliver: SliverToBoxAdapter(
+                child: KeyedSubtree(
+                  key: keyOfGroup(group.id),
+                  child:
+                      source == null
+                          ? Padding(
+                            padding: EdgeInsets.only(
+                              top: AppSpacing.lg,
+                              bottom: split ? AppSpacing.sm : 0,
+                            ),
+                            child: split ? pageBar(group, scroll: false) : null,
+                          )
+                          : SourceGroupHeader(
+                            leading: SourceBadge(source: source),
+                            title: l10n.sourceTitle(source),
+                            subtitle: l10n.sourceKindLabel(source),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SummaryStrip(summary: group.summary),
+                                if (split) ...[
+                                  const SizedBox(height: AppSpacing.md),
+                                  pageBar(group, scroll: false),
+                                ],
+                              ],
+                            ),
+                          ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: padding,
+              sliver: SliverList.builder(
+                itemCount: headerRows + group.page.items.length,
+                itemBuilder:
+                    (context, index) =>
+                        index < headerRows
+                            ? ClipRRect(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(
+                                  source == null ? AppRadius.medium : 0,
+                                ),
+                              ),
+                              child: _Bordered(
+                                child: ResultsTableHeader(
+                                  showSource: source == null,
+                                ),
+                              ),
+                            )
+                            : rowOf(
+                              group.page.items[index - headerRows],
+                              showSource: source == null,
+                            ),
+              ),
+            ),
+            if (split)
+              SliverPadding(
+                padding: padding,
+                sliver: SliverToBoxAdapter(
+                  child: _TableFoot(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: pageBar(group, scroll: true),
+                    ),
+                  ),
+                ),
+              ),
+          ];
+        }
 
         return CustomScrollView(
           controller: scrollController,
@@ -950,60 +1136,7 @@ class _TrackBody extends StatelessWidget {
                   ),
                 ),
               ),
-            SliverPadding(
-              padding: padding,
-              sliver: SliverList.builder(
-                itemCount: items.length,
-                itemBuilder:
-                    (context, index) => switch (items[index]) {
-                      _SpacerItem() => const SizedBox(height: AppSpacing.lg),
-                      _GroupItem(
-                        :final title,
-                        :final subtitle,
-                        :final summary,
-                      ) =>
-                        SourceGroupHeader(
-                          title: title,
-                          subtitle: subtitle,
-                          child: SummaryStrip(summary: summary),
-                        ),
-                      _TableHeaderItem(:final showSource, :final topRounded) =>
-                        ClipRRect(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(
-                              topRounded ? AppRadius.medium : 0,
-                            ),
-                          ),
-                          child: _Bordered(
-                            child: ResultsTableHeader(showSource: showSource),
-                          ),
-                        ),
-                      _RowItem(:final row, :final order, :final showSource) =>
-                        _Bordered(
-                          child:
-                              desktop
-                                  ? ResultTableRow(
-                                    row: row,
-                                    order: order,
-                                    showSource: showSource,
-                                    formats: formats,
-                                    onTap: () => onShowDetail(row.entry.id),
-                                    onOpenCarrier: () => onOpenCarrier(row),
-                                    onCheckInSite: checkInSite(row),
-                                    onChooseCarrier: chooseCarrier(row),
-                                  )
-                                  : ResultListTile(
-                                    row: row,
-                                    order: order,
-                                    showSource: showSource,
-                                    formats: formats,
-                                    onTap: () => onShowDetail(row.entry.id),
-                                    onChooseCarrier: chooseCarrier(row),
-                                  ),
-                        ),
-                    },
-              ),
-            ),
+            for (final group in groups) ...groupSlivers(group),
             SliverFillRemaining(
               hasScrollBody: false,
               child: Column(
@@ -1031,94 +1164,61 @@ class _TrackBody extends StatelessWidget {
     );
   }
 
-  List<_ResultItem> _resultItems(
-    List<ResultRow> rows,
-    List<ResultRow> visible,
-    List<BillSource> sources,
-    ResultsFilter filter,
-    bool desktop,
-    AppLocalizations l10n,
-  ) {
-    if (visible.isEmpty) {
-      return const [];
-    }
+  static Map<String, int> _orderOf(List<ResultRow> rows, ResultsFilter filter) {
     final order = <String, int>{};
     final counts = <String, int>{};
     for (final row in rows) {
-      final group = filter.view == ResultsView.combined ? '' : row.source.id;
       order[row.entry.id] = counts.update(
-        group,
+        filter.groupOf(row),
         (count) => count + 1,
         ifAbsent: () => 1,
       );
     }
-    _RowItem item(ResultRow row, {required bool showSource}) =>
-        _RowItem(row, order: order[row.entry.id] ?? 0, showSource: showSource);
+    return order;
+  }
+
+  static List<_ResultGroup> _resultGroups(
+    List<ResultRow> visible,
+    List<BillSource> sources,
+    ResultsFilter filter,
+  ) {
+    if (visible.isEmpty) {
+      return const [];
+    }
+    _ResultGroup group(String id, List<ResultRow> rows, BillSource? source) =>
+        _ResultGroup(
+          id: id,
+          source: source,
+          summary: StatusSummary.of(rows),
+          page: ResultPage.of(rows, filter.pageOf(id)),
+        );
     if (filter.view == ResultsView.combined) {
-      return [
-        const _SpacerItem(),
-        if (desktop) const _TableHeaderItem(showSource: true, topRounded: true),
-        for (final row in visible) item(row, showSource: true),
-      ];
+      return [group(ResultsFilter.combinedGroup, visible, null)];
     }
-    final items = <_ResultItem>[];
-    for (final source in sources) {
-      final group = [
-        for (final row in visible)
-          if (row.source.id == source.id) row,
-      ];
-      if (group.isEmpty) {
-        continue;
-      }
-      items.add(
-        _GroupItem(
-          title: l10n.sourceTitle(source),
-          subtitle: l10n.sourceKindLabel(source),
-          summary: StatusSummary.of(group),
-        ),
-      );
-      if (desktop) {
-        items.add(const _TableHeaderItem(showSource: false, topRounded: false));
-      }
-      items.addAll([for (final row in group) item(row, showSource: false)]);
+    final bySource = <String, List<ResultRow>>{};
+    for (final row in visible) {
+      bySource.putIfAbsent(row.source.id, () => []).add(row);
     }
-    return items;
+    return [
+      for (final source in sources)
+        if (bySource[source.id] case final rows?)
+          group(source.id, rows, source),
+    ];
   }
 }
 
-sealed class _ResultItem {
-  const _ResultItem();
-}
-
-class _SpacerItem extends _ResultItem {
-  const _SpacerItem();
-}
-
-class _GroupItem extends _ResultItem {
-  const _GroupItem({
-    required this.title,
-    required this.subtitle,
+class _ResultGroup {
+  const _ResultGroup({
+    required this.id,
+    required this.source,
     required this.summary,
+    required this.page,
   });
 
-  final String title;
-  final String subtitle;
+  final String id;
+  final BillSource? source;
   final StatusSummary summary;
-}
-
-class _TableHeaderItem extends _ResultItem {
-  const _TableHeaderItem({required this.showSource, required this.topRounded});
-
-  final bool showSource;
-  final bool topRounded;
-}
-
-class _RowItem extends _ResultItem {
-  const _RowItem(this.row, {required this.order, required this.showSource});
-
-  final ResultRow row;
-  final int order;
-  final bool showSource;
+  final ResultPage<ResultRow> page;
 }
 
 class _Bordered extends StatelessWidget {
@@ -1130,6 +1230,26 @@ class _Bordered extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
       border: Border.symmetric(vertical: BorderSide(color: AppColors.border)),
+    ),
+    child: child,
+  );
+}
+
+class _TableFoot extends StatelessWidget {
+  const _TableFoot({required this.child});
+
+  static const _side = BorderSide(color: AppColors.border);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      border: Border(left: _side, right: _side, bottom: _side),
+      borderRadius: BorderRadius.vertical(
+        bottom: Radius.circular(AppRadius.medium),
+      ),
     ),
     child: child,
   );

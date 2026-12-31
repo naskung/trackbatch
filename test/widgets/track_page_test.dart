@@ -4,6 +4,9 @@ import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/core/l10n/app_language.dart';
 import 'package:trackbatch/features/bill_import/data/bill_file_reader.dart';
+import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_badge.dart';
+import 'package:trackbatch/features/results/widgets/result_row_views.dart';
 import 'package:trackbatch/features/site/domain/site_info.dart';
 import 'package:trackbatch/features/site/widgets/site_header.dart';
 import 'package:trackbatch/features/tracking/domain/service_info.dart';
@@ -13,6 +16,7 @@ import 'package:trackbatch/l10n/generated/app_localizations.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/composites/carrier_dropdown.dart';
 import 'package:trackbatch/shared/widgets/composites/carrier_picker.dart';
+import 'package:trackbatch/shared/widgets/composites/file_type_stack.dart';
 import 'package:trackbatch/shared/widgets/composites/photo_snippet.dart';
 
 import '../helpers/app_harness.dart';
@@ -786,14 +790,30 @@ void main() {
       repository: FakeTrackingRepository(info: configured),
     );
     final l10n = lookupAppLocalizations(AppLanguage.th.locale);
+    FileTypeStack files() => tester.widget(find.byType(FileTypeStack));
+    expect(files().spread, isFalse);
+    expect(files().cardWidth, 54);
     browser.drop.hoverController.add(true);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text(l10n.dropZoneActive), findsOneWidget);
+    expect(files().spread, isTrue);
     browser.drop.hoverController.add(false);
     browser.drop.dropController.add([fixtureFile('orders_with_carrier.xlsx')]);
     await tester.pumpAndSettle();
+    expect(files().cardWidth, lessThan(54));
+    expect(
+      tester.widget<SourceBadge>(find.byType(SourceBadge).first).source.kind,
+      SourceKind.excel,
+    );
     await reveal(tester, find.text('EF000000003TH'));
     expect(find.text('TH10002SYN0002'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SourceGroupHeader),
+        matching: find.text('XLSX'),
+      ),
+      findsOneWidget,
+    );
 
     final search = find.widgetWithText(TextField, l10n.searchHint);
     await reveal(tester, search);

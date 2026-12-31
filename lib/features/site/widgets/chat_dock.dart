@@ -14,10 +14,11 @@ import 'package:trackbatch/features/site/widgets/site_footer.dart';
 import 'package:trackbatch/features/site/widgets/site_layout.dart';
 
 class ChatDock extends StatelessWidget {
-  const ChatDock({super.key, this.support, this.ad});
+  const ChatDock({super.key, this.support, this.ad, this.leading});
 
   final SupportInfo? support;
   final Widget? ad;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +31,8 @@ class ChatDock extends StatelessWidget {
       );
     }
     final ad = this.ad;
-    if (!state.enabled && ad == null) {
+    final leading = this.leading;
+    if (!state.enabled && ad == null && leading == null) {
       return const SizedBox.shrink();
     }
     return Align(
@@ -41,8 +43,16 @@ class ChatDock extends StatelessWidget {
         children: [
           if (ad != null) ad,
           if (ad != null && state.enabled) const SizedBox(height: 10),
-          if (state.enabled)
-            _ChatLauncher(unread: state.unread, compact: compact),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) leading,
+              if (state.enabled) ...[
+                const SizedBox(width: 10),
+                _ChatLauncher(unread: state.unread, compact: compact),
+              ],
+            ],
+          ),
         ],
       ),
     );

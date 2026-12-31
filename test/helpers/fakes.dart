@@ -29,6 +29,7 @@ class FixturePdfExtractor implements PdfTextExtractor {
     'synthetic_bill.pdf',
     'scanned_bill.pdf',
     'mixed_bill.pdf',
+    'long_bill.pdf',
   ];
 
   @override

@@ -299,5 +299,10 @@
   "meteredSignInButton": "登录以使用点数",
   "meteredTopUpButton": "充值点数",
   "meteredAccountNewTab": "在新标签页打开，本页列表会保留。",
-  "checkInSiteCreditHint": "{count, plural, other{剩余 {count} 点。}}"
+  "checkInSiteCreditHint": "{count, plural, other{剩余 {count} 点。}}",
+  "pageRange": "第 {from}–{to} 条，共 {total} 条",
+  "pagePrevious": "上一页",
+  "pageNext": "下一页",
+  "pageNumber": "第 {page} 页",
+  "backToTop": "回到顶部"
 }

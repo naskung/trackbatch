@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 
@@ -20,10 +19,3 @@ extension SourceTexts on AppLocalizations {
     SourceKind.manual => sourceManualLabel,
   };
 }
-
-IconData sourceIcon(SourceKind kind) => switch (kind) {
-  SourceKind.pdf => Icons.picture_as_pdf_outlined,
-  SourceKind.excel => Icons.table_chart_outlined,
-  SourceKind.image => Icons.photo_outlined,
-  SourceKind.manual => Icons.keyboard_outlined,
-};

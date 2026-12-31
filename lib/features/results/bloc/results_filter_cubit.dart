@@ -19,9 +19,14 @@ class ResultsFilterCubit extends Cubit<ResultsFilter> {
 
   void selectView(ResultsView view) => emit(state.copyWith(view: view));
 
+  void showPage(String group, int page) =>
+      emit(state.copyWith(pages: {...state.pages, group: page}));
+
   void sourceRemoved(String sourceId) {
     if (state.sourceId == sourceId) {
       emit(state.copyWith(sourceId: () => null));
+    } else if (state.pages.containsKey(sourceId)) {
+      emit(state.copyWith(pages: {...state.pages}..remove(sourceId)));
     }
   }
 

@@ -1183,4 +1183,23 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String pageRange(String from, String to, String total) {
+    return '第 $from–$to 条，共 $total 条';
+  }
+
+  @override
+  String get pagePrevious => '上一页';
+
+  @override
+  String get pageNext => '下一页';
+
+  @override
+  String pageNumber(int page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String get backToTop => '回到顶部';
 }

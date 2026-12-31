@@ -913,6 +913,26 @@ $ curl https://track-batch.com/track/
 - ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 353 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 27/27 ผ่าน (ข้าม "real bill") รอบแรกล้มหนึ่งข้อเพราะตัวทดสอบเปิดรูปหลังออกจากระบบ (404 ตามที่ควร) ก่อนนับ error ใน console จึงย้ายลำดับ
 - ขึ้นเว็บจริงแล้ว 2026-12-31 เวอร์ชัน `2026.12.31-1316` พร้อมเซิร์ฟเวอร์ (ข้อ 87 ใน `../api-trackbatch/docs/WORK_LOG.md`)
 
+## 85. แผ่นไฟล์ PDF / XLSX / JPG ในหน้าเช็กพัสดุ ให้เหมือนภาพขั้นตอนหน้าแรก (2026-12-31)
+
+- เหตุผล: เจ้าของเว็บเห็นว่าภาพขั้นตอนหน้าแรกมีแผ่นไฟล์สี แต่หน้าใช้งานจริงเป็นไอคอนไฟล์สีฟ้าอันเดียว ขอให้เหมือนกัน
+- ใหม่: `shared/widgets/atoms/file_type_card.dart` (`FileTypeCard`), `shared/widgets/composites/file_type_stack.dart` (`FileTypeStack`), `bill_import/widgets/source_badge.dart` (`SourceBadge`) สีอยู่ใน `AppColors.file*` และ `dropZone*` ตรงกับ `.file-*` และ `.step-shot` ใน `site.css`
+- `FileDropZone`: แผ่นซ้อนแทนไอคอน พื้นฟ้าอ่อนตอนยังไม่มีบิล แผ่นกางออกเมื่อลากไฟล์มา (ไม่ขยับเมื่อปิดภาพเคลื่อนไหว) `SourceCard` และ `SourceGroupHeader` มีป้ายตามชนิดไฟล์จริง (รูปขึ้น JPG, PNG หรือ WEBP เลขที่พิมพ์เองขึ้น 123) ลบ `sourceIcon`
+- ปุ่มขอบ (`outlinedButtonTheme`) มีพื้นขาว เพราะเดิมโปร่งใสและจมในพื้นฟ้า
+- ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 357 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 27/27 ผ่าน (ข้าม "real bill"), ดูภาพ 3 ภาษาที่ 1280, 390, 320 px ไม่ล้น ไม่มี error ใน console
+- ค้าง: ยังไม่ commit และยังไม่ขึ้นเว็บจริง
+
+## 86. แบ่งรายการหน้าละ 25 และปุ่มขึ้นบนสุด (2026-12-31)
+
+- เหตุผล: บิล 100 ชื่อยาวลงไปเป็นรายการเดียว เจ้าของเว็บขอหน้าละ 25 และปุ่มกลับขึ้นบนสุดที่ขึ้นเองเมื่อเลื่อนลงไกล
+- ใหม่: `results/domain/result_page.dart` (`ResultPage`), `shared/widgets/composites/page_bar.dart` (`PageBar`), `back_to_top_button.dart` (`BackToTopButton`) ข้อความ `pageRange`, `pagePrevious`, `pageNext`, `pageNumber`, `backToTop` ครบ 3 ภาษา
+- แก้: `results_filter.dart` และ cubit จำหน้าของแต่ละบิล, `result_selectors.dart` (`pageOfEntry`), `chat_dock.dart` (`leading`), `track_page.dart` (ตารางแยกเป็นกลุ่มต่อบิลแทน `_ResultItem`, ท้ายตารางมีพื้นขาวมุมมน)
+- พิมพ์เลขเองจนเกิน 25 เลข ตารางไปหน้าที่มีเลขใหม่ให้
+- เทสต์ใหม่: `result_page_test`, `page_bar_test`, `long_bill_test` และ E2E "a bill with 100 names is split into pages of 25" ใช้บิลสังเคราะห์ `long_bill.pdf` (`make_fixtures.mjs` รับชื่อไฟล์ต่อท้ายได้) helper `scrollDownTo` ใน `run.mjs` เลื่อนลงทางเดียว เพราะ `findText` กลับทิศเมื่อความยาวข้อความบนจอเท่าเดิม
+- ปัญหาที่เจอ: E2E กดปุ่มหน้า 4 ตอนหน้ากำลังเลื่อน 250 ms จึงไปโดนแถว และพิมพ์ช่องค้นหาก่อนเลื่อนถึงบนสุด แก้ที่ตัวทดสอบให้รอ 600 ms
+- ผล: `fvm flutter analyze` ไม่มีปัญหา, `fvm flutter test` 377 ผ่าน ข้าม 2, `dart format` 0 ไฟล์เปลี่ยน, build web ผ่าน, E2E 28/28 ผ่าน (ข้าม "real bill"), ดูภาพบิล 100 ชื่อ 3 ภาษาที่ 1280, 390, 320 px ไม่ล้น ไม่มี error ใน console
+- ค้าง: ยังไม่ commit และยังไม่ขึ้นเว็บจริง
+
 ## ผลการทดสอบล่าสุด (2026-12-20)
 
 ```text

@@ -299,5 +299,10 @@
   "meteredSignInButton": "Sign in to use credits",
   "meteredTopUpButton": "Top up credits",
   "meteredAccountNewTab": "Opens in a new tab. Your list here stays.",
-  "checkInSiteCreditHint": "{count, plural, =1{1 credit left.} other{{count} credits left.}}"
+  "checkInSiteCreditHint": "{count, plural, =1{1 credit left.} other{{count} credits left.}}",
+  "pageRange": "Showing {from}–{to} of {total}",
+  "pagePrevious": "Previous page",
+  "pageNext": "Next page",
+  "pageNumber": "Page {page}",
+  "backToTop": "Back to top"
 }

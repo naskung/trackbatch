@@ -23,6 +23,7 @@ widget ที่ใช้ซ้ำทั้งแอปอยู่ใน `lib/s
 | `StatusBadge` | ป้ายสถานะสั้น ๆ มีไอคอนตามความหมาย (`progress` เป็นวงหมุน) ที่อื่นที่แสดงสถานะใช้ `StatusBadge.iconFor(tone)` และ `StatusBadge.colorsFor(tone)` ให้ไอคอนและสีตรงกัน | `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`, `progress`) |
 | `LoadingIndicator` | กำลังโหลดหรือความคืบหน้า | `label`, `value` (0–1 หรือ null = ไม่รู้ความคืบหน้า), `size` |
 | `CarrierLogo` | โลโก้จริงของขนส่งจาก `assets/carriers/<code>.png` (`CarrierBadges.logoAsset`) มุมโค้ง โหลดไม่ได้ใช้ป้ายตัวอักษรสีจาก `CarrierBadges` แทน `other` เป็นเครื่องหมาย ? สีเทา ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อขนส่งอยู่ข้าง ๆ เสมอ | `carrier`, `size` (ค่าเริ่มต้น 28) |
+| `FileTypeCard` | แผ่นชนิดไฟล์มีสี (PDF แดง XLSX เขียว รูปเหลือง เลขที่พิมพ์เองฟ้า) ซ่อนจากโปรแกรมอ่านหน้าจอเพราะชื่อไฟล์อยู่ข้าง ๆ สีต้องตรงกับ `.file-*` ใน `site.css` ของ repo Go | `kind` (`FileCardKind`), `label` (แทนชื่อชนิด เช่น PNG), `width` (ค่าเริ่มต้น 40), `raised` (มีเงา) |
 
 ```dart
 AppButton(
@@ -46,6 +47,9 @@ StatusBadge(label: l10n.statusDelivered, tone: BadgeTone.success);
 | `CarrierPicker` | ตารางปุ่มเลือกขนส่ง (โลโก้ + ชื่อ) 2 คอลัมน์ หรือ 3 คอลัมน์เมื่อกว้าง ≥ 480px แต่ละปุ่มเป็น `Semantics(button, selected, onTap)` | `carriers`, `nameOf`, `onSelected`, `selected` |
 | `CarrierDropdown` | dropdown ขนส่งที่มีโลโก้ (ช่องพิมพ์เลข และหน้าต่างแก้รายการ) | `value`, `carriers`, `nameOf`, `label`, `onChanged` |
 | `PhotoSnippet` | แสดงส่วนของรูปบิลที่อ่านเลขมา พร้อมกรอบรอบเลขและตัวที่ควรตรวจ | `bytes`, `imageWidth`, `imageHeight`, `region` (`Rect` เป็นสัดส่วน 0–1 ของภาพ), `label`, `text`, `highlights` (ตำแหน่งตัวอักษรที่ขีดเส้นใต้สี `AppColors.attention`), `hint` (แสดงเมื่อมี highlights), `maxHeight` (ค่าเริ่มต้น 120) |
+| `FileTypeStack` | แผ่น PDF, XLSX, JPG ซ้อนกันแบบภาพขั้นที่ 1 ของหน้าแรก | `cardWidth`, `spread` (กางออกเมื่อลากไฟล์มา) |
+| `PageBar` | ปุ่มเลือกหน้าของรายการยาว (ก่อนหน้า เลขหน้า ถัดไป) พร้อมข้อความช่วงแถว เลขหน้าที่เกินย่อเป็น `…` | `index`, `count`, `rangeLabel`, `previousLabel`, `nextLabel`, `pageLabel`, `onPage`, `compact` (มือถือ: จัดกลาง สูงสุด 5 ช่อง ไม่อย่างนั้น 7) |
+| `BackToTopButton` | ปุ่มลอย "ขึ้นบนสุด" ที่ขึ้นเองเมื่อเลื่อนลงไกล | `visible` (`ValueListenable<bool>`), `label`, `onPressed`, `compact` (มือถือ: วงกลมมีแค่ลูกศร) |
 
 `PhotoSnippet` ตัดภาพรอบกรอบ (เผื่อบนล่างเท่าความสูงตัวอักษร ซ้ายขวาสองเท่า) แล้วย่อด้วย `FittedBox` ไม่ใช้ `LayoutBuilder` จึงวางใน `AlertDialog` ได้ (dialog วัดขนาดด้วย `IntrinsicWidth`) ในฟีเจอร์ใช้ผ่าน `EntryPhoto.of(entry, image)` (`features/bill_import/widgets/entry_photo.dart`) ซึ่งคืน `null` เมื่อรายการไม่มีรูปหรือกรอบ
 
@@ -71,7 +75,8 @@ ErrorBox(
 
 | ฟีเจอร์ | widget กลางที่ใช้ |
 | --- | --- |
-| `bill_import/widgets/file_drop_zone.dart` | `AppButton`, `LoadingIndicator` (กำลังอ่านไฟล์) |
+| `bill_import/widgets/file_drop_zone.dart` | `AppButton`, `FileTypeStack`, `LoadingIndicator` (กำลังอ่านไฟล์) |
+| `bill_import/widgets/source_badge.dart` (ใช้ใน `source_card.dart` และหัวบิลของตารางผล) | `FileTypeCard` |
 | `bill_import/widgets/import_notices_panel.dart` | `ErrorBox` แสดงไฟล์และหน้าที่อ่านไม่ได้ |
 | `bill_import/widgets/edit_entry_dialog.dart` | `AppTextField`, `CarrierDropdown`, `AppButton` |
 | `tracking/widgets/service_banner.dart` | `ErrorBox` แถบยังไม่ตั้งค่าบริการ โควตา และข้อผิดพลาด |
@@ -83,7 +88,7 @@ ErrorBox(
 | `results/widgets/summary_strip.dart` | ไอคอนและสีของ `StatusBadge` |
 | `results/widgets/parcel_detail_view.dart` | `CarrierLogo`, `AppButton`, `ErrorBox` |
 | `results/widgets/carrier_links.dart` | `CarrierLogo`, `AppButton` (เปิดเว็บขนส่ง, คัดลอกเลข, เปิดหน้าค้นหาทางการ) |
-| `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState` |
+| `track_page/track_page.dart` | `ConfirmDialog` (ล้างทั้งหมด, ลบรายการ), `EmptyState`, `PageBar`, `BackToTopButton` |
 | `site/widgets/site_header.dart` | `LanguageMenu<AppLanguage>` |
 
 ## เพิ่ม widget กลางใหม่

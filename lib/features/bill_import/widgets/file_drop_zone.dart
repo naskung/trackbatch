@@ -3,6 +3,7 @@ import 'package:trackbatch/core/l10n/l10n.dart';
 import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/shared/widgets/atoms/app_button.dart';
 import 'package:trackbatch/shared/widgets/atoms/loading_indicator.dart';
+import 'package:trackbatch/shared/widgets/composites/file_type_stack.dart';
 
 class FileDropZone extends StatelessWidget {
   const FileDropZone({
@@ -29,10 +30,9 @@ class FileDropZone extends StatelessWidget {
       initialData: false,
       builder: (context, snapshot) {
         final active = snapshot.data ?? false;
-        final icon = Icon(
-          active ? Icons.file_download_outlined : Icons.upload_file_outlined,
-          size: compact ? 28 : 40,
-          color: AppColors.brand,
+        final files = FileTypeStack(
+          cardWidth: compact ? 26 : 54,
+          spread: active,
         );
         final texts = Column(
           mainAxisSize: MainAxisSize.min,
@@ -76,6 +76,14 @@ class FileDropZone extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
             color: active ? AppColors.brandSoft : AppColors.surface,
+            gradient:
+                compact || active
+                    ? null
+                    : const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.dropZoneTop, AppColors.dropZoneBottom],
+                    ),
             borderRadius: BorderRadius.circular(AppRadius.medium),
             border: Border.all(
               color: active ? AppColors.brand : AppColors.border,
@@ -96,8 +104,8 @@ class FileDropZone extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        icon,
-                        const SizedBox(width: AppSpacing.md),
+                        files,
+                        const SizedBox(width: AppSpacing.sm),
                         Flexible(child: texts),
                       ],
                     ),
@@ -105,8 +113,8 @@ class FileDropZone extends StatelessWidget {
                   ],
                 )
               else ...[
-                icon,
-                const SizedBox(height: AppSpacing.md),
+                Center(child: files),
+                const SizedBox(height: AppSpacing.sm),
                 texts,
                 const SizedBox(height: AppSpacing.lg),
                 Center(child: button),

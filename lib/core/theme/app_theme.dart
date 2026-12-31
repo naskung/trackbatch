@@ -18,6 +18,14 @@ abstract final class AppColors {
   static const danger = Color(0xFFB42318);
   static const dangerSoft = Color(0xFFFEECEB);
   static const neutralSoft = Color(0xFFF1F5F9);
+  static const filePdf = Color(0xFFB91C1C);
+  static const filePdfSoft = Color(0xFFFEE2E2);
+  static const fileExcel = Color(0xFF15803D);
+  static const fileExcelSoft = Color(0xFFDCFCE7);
+  static const fileImage = Color(0xFF92400E);
+  static const fileImageSoft = Color(0xFFFEF3C7);
+  static const dropZoneTop = Color(0xFFEEF3FF);
+  static const dropZoneBottom = Color(0xFFDFE8FF);
 }
 
 abstract final class AppSpacing {
@@ -118,6 +126,7 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           shape: shape,
           side: const BorderSide(color: AppColors.border),
+          backgroundColor: AppColors.surface,
           foregroundColor: AppColors.ink,
           textStyle: const TextStyle(
             fontFamily: fontFamily,

@@ -1899,6 +1899,36 @@ abstract class AppLocalizations {
   /// In th, this message translates to:
   /// **'{count, plural, other{เหลือ {count} เครดิต}}'**
   String checkInSiteCreditHint(int count);
+
+  /// No description provided for @pageRange.
+  ///
+  /// In th, this message translates to:
+  /// **'แสดง {from}–{to} จาก {total} รายการ'**
+  String pageRange(String from, String to, String total);
+
+  /// No description provided for @pagePrevious.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้าก่อนหน้า'**
+  String get pagePrevious;
+
+  /// No description provided for @pageNext.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้าถัดไป'**
+  String get pageNext;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In th, this message translates to:
+  /// **'หน้า {page}'**
+  String pageNumber(int page);
+
+  /// No description provided for @backToTop.
+  ///
+  /// In th, this message translates to:
+  /// **'ขึ้นบนสุด'**
+  String get backToTop;
 }
 
 class _AppLocalizationsDelegate

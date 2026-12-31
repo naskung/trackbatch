@@ -965,5 +965,30 @@
         "type": "int"
       }
     }
-  }
+  },
+  "pageRange": "แสดง {from}–{to} จาก {total} รายการ",
+  "@pageRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pagePrevious": "หน้าก่อนหน้า",
+  "pageNext": "หน้าถัดไป",
+  "pageNumber": "หน้า {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "backToTop": "ขึ้นบนสุด"
 }

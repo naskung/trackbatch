@@ -438,11 +438,13 @@ class ChooseCarrierLink extends StatelessWidget {
 class SourceGroupHeader extends StatelessWidget {
   const SourceGroupHeader({
     super.key,
+    required this.leading,
     required this.title,
     required this.subtitle,
     required this.child,
   });
 
+  final Widget leading;
   final String title;
   final String subtitle;
   final Widget child;
@@ -463,13 +465,27 @@ class SourceGroupHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: textTheme.titleSmall,
-            overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              leading,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleSmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (subtitle.isNotEmpty) Text(subtitle, style: textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           child,
         ],
       ),

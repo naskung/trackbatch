@@ -4,6 +4,7 @@ import 'package:trackbatch/core/theme/app_theme.dart';
 import 'package:trackbatch/features/bill_import/domain/bill_source.dart';
 import 'package:trackbatch/features/bill_import/domain/import_notice.dart';
 import 'package:trackbatch/features/bill_import/widgets/notice_texts.dart';
+import 'package:trackbatch/features/bill_import/widgets/source_badge.dart';
 import 'package:trackbatch/features/bill_import/widgets/source_texts.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 
@@ -40,8 +41,8 @@ class SourceCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(sourceIcon(source.kind), color: AppColors.brand),
-                const SizedBox(width: AppSpacing.sm),
+                SourceBadge(source: source),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

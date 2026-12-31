@@ -69,6 +69,21 @@ const guideSampleBill = `${style}<body>
   <div class="row"><span>ยอดสุทธิ</span><span>1,020.00</span></div>
 </body>`;
 
+const longBillLabels = [
+  [(n) => `TH2${n}SYN${n}`, "FLASH"],
+  [(n) => `EF2000${n}0TH`, "EMS"],
+  [(n) => `KEXSYN2${n}`, "KERRY"],
+];
+
+const longBill = `${style}<body>
+  ${header}
+  ${Array.from({ length: 100 }, (_, index) => {
+    const [number, label] = longBillLabels[index % longBillLabels.length];
+    return record(index + 1, number(String(index + 1).padStart(4, "0")), label);
+  }).join("")}
+  <div class="row"><span>ยอดสุทธิ</span><span>10,000.00</span></div>
+</body>`;
+
 function imagePage(lines) {
   return `<canvas id="c" width="600" height="400"></canvas>
   <script>
@@ -91,6 +106,7 @@ const mixedBill = `${style}<body>
   ${imagePage(["2. TH10006SYN0006 FLASH"])}
 </body>`;
 
+const wanted = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 try {
@@ -99,7 +115,11 @@ try {
     ["scanned_bill.pdf", scannedBill],
     ["mixed_bill.pdf", mixedBill],
     ["guide_sample_bill.pdf", guideSampleBill],
+    ["long_bill.pdf", longBill],
   ]) {
+    if (wanted.length > 0 && !wanted.includes(name)) {
+      continue;
+    }
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "load" });
     await new Promise((resolve) => setTimeout(resolve, 200));

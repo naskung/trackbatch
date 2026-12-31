@@ -1,6 +1,7 @@
 import 'package:trackbatch/core/carriers/carrier.dart';
 import 'package:trackbatch/core/carriers/tracking_key.dart';
 import 'package:trackbatch/features/bill_import/bloc/bill_import_state.dart';
+import 'package:trackbatch/features/results/domain/result_page.dart';
 import 'package:trackbatch/features/results/domain/result_row.dart';
 import 'package:trackbatch/features/results/domain/results_filter.dart';
 import 'package:trackbatch/features/tracking/bloc/tracking_check_state.dart';
@@ -33,6 +34,23 @@ List<ResultRow> filterRows(List<ResultRow> rows, ResultsFilter filter) => [
   for (final row in rows)
     if (filter.matches(row)) row,
 ];
+
+({String group, int page})? pageOfEntry(
+  List<ResultRow> rows,
+  ResultsFilter filter,
+  String entryId,
+) {
+  final counts = <String, int>{};
+  for (final row in filterRows(rows, filter)) {
+    final group = filter.groupOf(row);
+    final before = counts[group] ?? 0;
+    if (row.entry.id == entryId) {
+      return (group: group, page: before ~/ ResultPage.defaultSize);
+    }
+    counts[group] = before + 1;
+  }
+  return null;
+}
 
 List<TrackingKey> uniqueKeys(
   Iterable<ResultRow> rows, {
